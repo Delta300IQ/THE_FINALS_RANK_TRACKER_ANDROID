@@ -894,10 +894,19 @@ fun RankTrackerApp() {
                         val merged = (allSeasons.toMutableMap())
                         data.seasons.forEach { (sNum, newEntries) ->
                             val current = merged[sNum] ?: emptyList()
-                            val combined = (current + newEntries).distinctBy { it.timestamp }.sortedBy { it.timestamp }
+                            val manualTimestamps = current.map { it.timestamp }.toSet()
+                            val windowMs = 6L * 3600 * 1000 // 6 hours — site snapshots are periodic
+                            // Only keep new entries that don't duplicate an existing rank within the same time window
+                            val newOnly = newEntries.filter { newEntry ->
+                                val nearbyExisting = current.filter { kotlin.math.abs(it.timestamp - newEntry.timestamp) < windowMs }
+                                nearbyExisting.none { it.rank == newEntry.rank }
+                            }
+                            val combined = (current + newOnly).sortedBy { it.timestamp }
+                            // Remove consecutive duplicates (same rank) but always keep manual entries
                             val filtered = mutableListOf<RankEntry>()
                             for (entry in combined) {
-                                if (filtered.isEmpty() || filtered.last().rank != entry.rank) {
+                                val isManual = manualTimestamps.contains(entry.timestamp)
+                                if (filtered.isEmpty() || filtered.last().rank != entry.rank || isManual) {
                                     filtered.add(entry)
                                 }
                             }

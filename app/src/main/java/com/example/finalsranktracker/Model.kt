@@ -122,7 +122,7 @@ internal data class Strings(
 )
 
 internal val FR = Strings(
-    eyebrow = "THE FINALS · CLASSÉ", title = "DASHBOARD", statsTitle = "STATISTIQUES",
+    eyebrow = "THE FINALS · CLASSÉ", title = "ACCUEIL", statsTitle = "STATISTIQUES",
     historyTitle = "HISTORIQUE", currentRankLabel = "RANG ACTUEL", nextRankPrefix = "avant",
     rubyMax = "Top Monde :", best = "MEILLEUR", worst = "PLUS BAS", matches = "MATCHS",
     detailedStats = "Statistiques détaillées", avgProgress = "Progression moyenne", avgGain = "Gain moyen",
@@ -153,7 +153,7 @@ internal val FR = Strings(
     rankGoalEstimatePrefix = "Encore ~", rankGoalEstimateSuffix = "matchs avant", sortLabel = "⇅ Trier",
     filterLabel = "▤ Filtres", sortOldestFirst = "Ancien → récent", sortNewestFirst = "Récent → ancien",
     sortGainAsc = "Gain RS croissant", sortGainDesc = "Gain RS décroissant", filterAll = "Tous",
-    noMatchForFilter = "Aucun match correspondant", rankGoalAlreadyMax = "Tu es au rang max !",
+    noMatchForFilter = "Aucun match trouvé", rankGoalAlreadyMax = "Tu es au rang max !",
     previousSeasonDesc = "Précédent", nextSeasonDesc = "Suivant", closeDesc = "Fermer", editDesc = "Modifier",
     removeDesc = "Supprimer", compareSeasonsLabel = "Comparer", compareSeasonsPrompt = "Saison(s) à comparer :",
     compareSeasonsNoOthers = "Aucune autre donnée.", performanceByTimeTitle = "Performance par créneau",
@@ -737,14 +737,20 @@ internal fun saveCustomTags(context: Context, tags: List<String>) {
     prefs.edit().putString(KEY_CUSTOM_TAGS, arr.toString()).apply()
 }
 
+// Always store hidden tags in English to be language-independent
+internal fun normalizeTagToEn(tag: String): String = translateTag(tag, toEnglish = true)
+
 internal fun loadHiddenStatsTags(context: Context): Set<String> {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    return prefs.getStringSet(KEY_HIDDEN_STATS_TAGS, emptySet()) ?: emptySet()
+    val raw = prefs.getStringSet(KEY_HIDDEN_STATS_TAGS, emptySet()) ?: emptySet()
+    // Migrate any FR tags stored previously to EN
+    return raw.map { normalizeTagToEn(it) }.toSet()
 }
 
 internal fun saveHiddenStatsTags(context: Context, tags: Set<String>) {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    prefs.edit().putStringSet(KEY_HIDDEN_STATS_TAGS, tags).apply()
+    // Always persist in English
+    prefs.edit().putStringSet(KEY_HIDDEN_STATS_TAGS, tags.map { normalizeTagToEn(it) }.toSet()).apply()
 }
 
 internal fun loadAllSeasons(context: Context): Map<Int, List<RankEntry>> {

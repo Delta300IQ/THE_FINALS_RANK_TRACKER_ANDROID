@@ -36,7 +36,7 @@ internal fun TabStats(
     var compareSeasonIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var isShowingHiddenStatsTags by remember { mutableStateOf(false) }
     var chartPeriod by remember { mutableStateOf(ChartPeriod.ALL) }
-    var zoomScale by remember { mutableStateOf(1f) }
+    var zoomScale by remember(selectedSeason) { mutableStateOf(20f / minOf(75, maxOf(20, currentSeasonEntries.size)).toFloat()) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var chartEditingIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -88,8 +88,8 @@ internal fun TabStats(
                 currentSeasonEntries = currentSeasonEntries, lowRank = lowRank, peakRank = peakRank, isEnglish = isEnglish, isDarkMode = isDarkMode,
                 palette = palette, s = s, playerProfile = playerProfile,
                 onSelectPeriod = { chartPeriod = it; selectedIndex = null },
-                onZoomIn = { zoomScale = (zoomScale * 1.5f).coerceAtMost(100f) },
-                onZoomOut = { zoomScale = (zoomScale / 1.5f).coerceAtLeast(0.1f) },
+                onZoomIn = { zoomScale = (zoomScale * 1.5f).coerceAtMost(2f) },
+                onZoomOut = { zoomScale = (zoomScale / 1.5f).coerceAtLeast(0.125f) },
                 onSelectPoint = { selectedIndex = it },
                 onChartEditClick = { chartEditingIndex = it }
             )
@@ -174,20 +174,32 @@ internal fun TabStats(
                     Spacer(modifier = Modifier.height(6.dp))
                     val sortedTagStats = remember(tagStats) { tagStats.entries.sortedByDescending { (_, pair) -> (pair.first ?: 0.0) + (pair.second ?: 0.0) } }
                     sortedTagStats.forEach { (tag, pair) ->
-                        val isHidden = hiddenStatsTags.contains(tag)
-                        if (isHidden && !isEditingTags && !isShowingHiddenStatsTags) return@forEach
+                    val tagEn = normalizeTagToEn(tag)
+                    val priorityTags = setOf("SoloQ", "DuoQ", "Trio", "Seed 1/2", "Seed 3/5", "Seed 6/8")
+                        val effectivelyHidden = if (hiddenStatsTags.isEmpty()) {
+                            // Default: hide everything except queue/seed tags
+                            !priorityTags.contains(tagEn)
+                        } else {
+                            hiddenStatsTags.contains(tagEn)
+                        }
+                        if (effectivelyHidden && !isEditingTags && !isShowingHiddenStatsTags) return@forEach
                         val (avgG, avgL) = pair
                         val count = tagMatchCounts[tag] ?: 0
-                        Row(modifier = Modifier.fillMaxWidth().alpha(if (isHidden) 0.5f else 1f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(modifier = Modifier.fillMaxWidth().alpha(if (effectivelyHidden) 0.5f else 1f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(text = " • $tag ($count)", color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (avgG != null) { Text(text = "+${avgG.roundToInt()}", color = palette.green, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) }
                                 if (avgL != null) { Text(text = "${avgL.roundToInt()}", color = palette.red, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) }
-                                if (isEditingTags) { Text(text = if (isHidden) s.showWord else s.hideWord, color = palette.textMuted.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.clickable { onToggleHideTag(tag) }.padding(horizontal = 4.dp, vertical = 2.dp)) }
+                                if (isEditingTags) { Text(text = if (hiddenStatsTags.contains(tagEn)) s.showWord else s.hideWord, color = palette.textMuted.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.clickable { onToggleHideTag(tagEn) }.padding(horizontal = 4.dp, vertical = 2.dp)) }
                             }
                         }
                     }
-                    if (hiddenStatsTags.isNotEmpty() && !isEditingTags) {
+                    val hasHiddenTags = sortedTagStats.any { (tag, _) ->
+                            val tagEn = normalizeTagToEn(tag)
+                            val effectivelyHidden = if (hiddenStatsTags.isEmpty()) !setOf("SoloQ", "DuoQ", "Trio", "Seed 1/2", "Seed 3/5", "Seed 6/8").contains(tagEn) else hiddenStatsTags.contains(tagEn)
+                            effectivelyHidden
+                        }
+                        if (hasHiddenTags && !isEditingTags) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(text = if (isShowingHiddenStatsTags) s.hideHiddenTags else s.showHiddenTags, color = Color.White, fontSize = 11.sp, modifier = Modifier.clickable { isShowingHiddenStatsTags = !isShowingHiddenStatsTags })
                     }

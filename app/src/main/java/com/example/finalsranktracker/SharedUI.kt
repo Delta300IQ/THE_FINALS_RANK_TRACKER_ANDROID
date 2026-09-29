@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -257,6 +259,33 @@ internal fun PerformanceChart(
         val sState = rememberScrollState()
         LaunchedEffect(points.size) { sState.scrollTo(sState.maxValue) }
 
+        // Stable dynamic Y-axis based on viewport visible points, animated for smooth transitions
+        val slotPx = with(density) { slot.toPx() }
+        val viewportPx = with(density) { (maxWidth - lMargin).toPx() }
+        val stablePoints by remember(points, zoomScale) {
+            derivedStateOf {
+                if (zoomScale < 0.57f || points.isEmpty() || slotPx <= 0f) return@derivedStateOf points
+                val scrollX = sState.value.toFloat()
+                val startIdx = (scrollX / slotPx).toInt().coerceIn(0, points.size - 1)
+                val endIdx = ((scrollX + viewportPx) / slotPx).toInt().coerceIn(startIdx, points.size - 1)
+                val safeStart = (startIdx - 1).coerceAtLeast(0)
+                val safeEnd = (endIdx + 1).coerceAtMost(points.size - 1)
+                points.subList(safeStart, safeEnd + 1)
+            }
+        }
+        val rawMin = stablePoints.minOf { it.rank }.toFloat()
+        val rawMax = stablePoints.maxOf { it.rank }.toFloat()
+        val rawSp = rawMax - rawMin
+        val rawPad = if (rawSp == 0f) maxOf(rawMin * 0.05f, 200f) else maxOf(rawSp * 0.35f, 80f)
+        val targetDMin = (rawMin - rawPad).coerceAtLeast(0f)
+        val targetDMax = rawMax + rawPad
+        // Animate Y range for smooth zoom transitions
+        val animDMin by animateFloatAsState(targetValue = targetDMin, animationSpec = tween(durationMillis = 300), label = "dMin")
+        val animDMax by animateFloatAsState(targetValue = targetDMax, animationSpec = tween(durationMillis = 300), label = "dMax")
+        val visibleDMin = animDMin
+        val visibleDMax = animDMax
+        val visibleDSpan = (visibleDMax - visibleDMin).coerceAtLeast(1f)
+
         val pointColors = remember(points) {
             points.mapIndexed { i, p ->
                 if (i == 0) palette.cyan
@@ -271,8 +300,8 @@ internal fun PerformanceChart(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val lm = lMargin.toPx()
                 val ch = size.height - 16.dp.toPx()
-                fun y(v: Float) = ch - ((v - dMin) / dSpan * ch)
-                val visible = RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }
+                fun y(v: Float) = ch - ((v - visibleDMin) / visibleDSpan * ch)
+                val visible = RANK_TIERS.filter { it.first.toFloat() in visibleDMin..visibleDMax }
 
                 if (visible.isNotEmpty()) {
                     var lastY = Float.POSITIVE_INFINITY
@@ -289,7 +318,7 @@ internal fun PerformanceChart(
                         val gy = ch / 4 * i
                         drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 2f)
                         drawIntoCanvas { canvas ->
-                            val v = (dMax - (dSpan / 4) * i).roundToInt()
+                            val v = (visibleDMax - (visibleDSpan / 4) * i).roundToInt()
                             canvas.nativeCanvas.drawText(numberFormat.format(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 12.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
                         }
                     }
@@ -304,7 +333,7 @@ internal fun PerformanceChart(
                     val ch = size.height - 16.dp.toPx()
                     val sl = size.width / points.size
                     val cW = (sl * 0.5f).coerceIn(4f, 40.dp.toPx())
-                    fun y(v: Float) = ch - ((v - dMin) / dSpan * ch)
+                    fun y(v: Float) = ch - ((v - visibleDMin) / visibleDSpan * ch)
 
                     when (type) {
                         ChartType.CANDLESTICK -> {
@@ -312,9 +341,12 @@ internal fun PerformanceChart(
                                 val cx = sl * i + sl / 2f
                                 val r = p.rank.toFloat()
                                 val yT: Float; val yB: Float
-                                if (i == 0) { val mH = dSpan * 0.015f; yT = y(r + mH / 2f); yB = y(r - mH / 2f) }
+                                if (i == 0) { val mH = visibleDSpan * 0.015f; yT = y(r + mH / 2f); yB = y(r - mH / 2f) }
                                 else { val pr = points[i - 1].rank.toFloat(); yT = y(maxOf(pr, r)); yB = y(minOf(pr, r)) }
-                                drawRoundRect(color = pointColors[i], topLeft = Offset(cx - cW / 2f, yT), size = Size(cW, (yB - yT).coerceAtLeast(3f)), cornerRadius = CornerRadius(3f, 3f))
+                                val top = yT.coerceIn(0f, ch)
+                                val bot = yB.coerceIn(0f, ch)
+                                val height = (bot - top).coerceAtLeast(3f)
+                                drawRoundRect(color = pointColors[i], topLeft = Offset(cx - cW / 2f, top), size = Size(cW, height), cornerRadius = CornerRadius(3f, 3f))
                             }
                         }
                         ChartType.STRAIGHT_LINE -> {

@@ -382,7 +382,7 @@ internal fun CurrentRankCard(
 
                 if (progressInfo != null) {
                     val (percentage, _, _) = progressInfo
-                    Box(modifier = Modifier.width(12.dp).fillMaxHeight().padding(vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(palette.surfaceAlt)) {
+                    Box(modifier = Modifier.width(12.dp).fillMaxHeight().padding(vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(palette.surfaceAlt.copy(alpha = 0.7f).let { androidx.compose.ui.graphics.lerp(it, androidx.compose.ui.graphics.Color.White, 0.15f) })) {
                         Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(fraction = percentage / 100f).align(Alignment.BottomCenter).clip(RoundedCornerShape(6.dp)).background(verticalProgressBrush))
                     }
                 } else {
