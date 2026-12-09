@@ -254,4 +254,8 @@
     <string name="backupChannel">Backups</string>
     <string name="remindersChannel">Reminders</string>
     <string name="sessionOneMatch">in 1 match %1$s</string>
+    <string name="patchCardTitle">LATEST UPDATE</string>
+    <string name="patchEnglishOnly"></string>
+    <string name="patchReadFull">Read the full article</string>
+    <string name="patchNoHighlights">Tap to read what changed.</string>
 </resources>

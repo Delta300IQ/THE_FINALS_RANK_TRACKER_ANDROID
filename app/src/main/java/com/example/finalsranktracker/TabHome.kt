@@ -246,6 +246,18 @@ internal fun TabHome(
 
             Spacer(modifier = Modifier.height(Ui.xl))
             LinkRow(text = s.patchNotesLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri("https://www.reachthefinals.com/patchnotes") }
+
+            // Résumé de la dernière mise à jour (site officiel, mis en cache 6 h)
+            val patchContext = androidx.compose.ui.platform.LocalContext.current
+            var patch by remember { mutableStateOf(loadCachedPatch(patchContext)) }
+            LaunchedEffect(Unit) {
+                val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fetchLatestPatch(patchContext) }
+                if (fresh != null) patch = fresh
+            }
+            patch?.let { pn ->
+                Spacer(modifier = Modifier.height(Ui.sm))
+                PatchSummaryCard(pn, palette, isEnglish) { uriHandler.openUri(pn.url) }
+            }
             Spacer(modifier = Modifier.height(Ui.sm))
             LinkRow(text = s.top10kLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }
         }
@@ -420,5 +432,60 @@ private fun SessionCard(session: GameSession, live: Boolean, now: Long, palette:
             if (session.matches == 1) st.sessionOneMatch.format(sessionWhen(session.start, now, st)) else st.sessionMatches.format(session.matches, sessionWhen(session.start, now, st)),
             style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textPrimary
         )
+    }
+}
+
+@Composable
+private fun PatchSummaryCard(patch: PatchSummary, palette: Palette, isEnglish: Boolean, onOpen: () -> Unit) {
+    val st = stringsFor(isEnglish)
+    val dateStr = remember(patch.date, isEnglish) {
+        if (patch.date <= 0) "" else java.text.SimpleDateFormat(if (isEnglish) "MMM d" else "d MMM", if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(java.util.Date(patch.date))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, Ui.radius)
+            .clickable(onClickLabel = st.patchReadFull) { onOpen() }
+            .padding(Ui.lg)
+    ) {
+        Text(
+            text = st.patchCardTitle + if (dateStr.isNotEmpty()) " · " + dateStr.uppercase() else "",
+            style = Ui.label, color = palette.textMuted
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(patch.title.uppercase(), style = Ui.headline.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = palette.textPrimary)
+
+        if (patch.highlights.isEmpty()) {
+            Spacer(Modifier.height(Ui.xs))
+            Text(st.patchNoHighlights, style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textMuted)
+        }
+        patch.highlights.forEach { h ->
+            Spacer(Modifier.height(Ui.md))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val isStore = h.tag.contains("STORE") || h.tag.contains("DLC")
+                Box(
+                    modifier = Modifier
+                        .background(if (isStore) palette.accent else Ui.inkRaised, Ui.radius)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(h.tag, style = Ui.label.copy(fontSize = 12.sp, letterSpacing = 0.8.sp), color = if (isStore) Color.Black else Color.White, maxLines = 1)
+                }
+                Spacer(Modifier.width(Ui.sm))
+                Text(h.title, style = Ui.body, color = palette.textPrimary, maxLines = 2, modifier = Modifier.weight(1f))
+            }
+            if (h.blurb != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(h.blurb, style = Ui.caption, color = palette.textMuted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+
+        Spacer(Modifier.height(Ui.md))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = st.patchReadFull + if (!isEnglish) "  ·  " + st.patchEnglishOnly.lowercase() else "",
+                style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = palette.accent, modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.accent)
+        }
     }
 }

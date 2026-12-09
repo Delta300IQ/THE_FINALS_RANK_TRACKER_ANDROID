@@ -314,6 +314,10 @@ internal class Strings(r: android.content.res.Resources) {
     val backupChannel: String = r.getString(R.string.backupChannel)
     val remindersChannel: String = r.getString(R.string.remindersChannel)
     val sessionOneMatch: String = r.getString(R.string.sessionOneMatch)
+    val patchCardTitle: String = r.getString(R.string.patchCardTitle)
+    val patchEnglishOnly: String = r.getString(R.string.patchEnglishOnly)
+    val patchReadFull: String = r.getString(R.string.patchReadFull)
+    val patchNoHighlights: String = r.getString(R.string.patchNoHighlights)
 }
 
 private var stringsEn: Strings? = null

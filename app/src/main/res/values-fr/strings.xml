@@ -253,4 +253,8 @@
     <string name="backupChannel">Sauvegardes</string>
     <string name="remindersChannel">Rappels</string>
     <string name="sessionOneMatch">en 1 match %1$s</string>
+    <string name="patchCardTitle">DERNIÈRE MISE À JOUR</string>
+    <string name="patchEnglishOnly">Texte officiel en anglais</string>
+    <string name="patchReadFull">Lire l\'article complet</string>
+    <string name="patchNoHighlights">Touche pour voir ce qui a changé.</string>
 </resources>
