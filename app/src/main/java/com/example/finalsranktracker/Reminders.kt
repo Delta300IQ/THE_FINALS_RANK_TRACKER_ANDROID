@@ -198,7 +198,7 @@ private fun postNotification(c: Context, id: Int, channel: String, title: String
 // Sauvegarde automatique (dossier choisi via le sélecteur Android)
 // ─────────────────────────────────────────────────────────────
 private const val BACKUP_PREFIX = "THE_FINALS_backup_"
-private const val BACKUP_KEEP = 8
+private const val BACKUP_KEEP = 4
 
 internal fun backupFolderName(c: Context, tree: Uri): String? = try {
     val doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -217,7 +217,7 @@ internal fun runAutoBackup(c: Context): Boolean {
         val doc = DocumentsContract.createDocument(c.contentResolver, parent, "application/json", name) ?: return false
         c.contentResolver.openOutputStream(doc, "w")?.use { it.write(json.toByteArray()) } ?: return false
 
-        // On ne garde que les 8 dernières sauvegardes de l'app (les autres fichiers du dossier ne sont jamais touchés)
+        // On ne garde que les 4 dernières sauvegardes (1 mois) de l'app (les autres fichiers du dossier ne sont jamais touchés)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
         val ours = mutableListOf<Pair<String, String>>()
         c.contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
