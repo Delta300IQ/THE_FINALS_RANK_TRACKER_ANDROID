@@ -72,32 +72,59 @@ internal object NewsMedia {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // Lecteur muet en boucle, qui lit d'abord dans le cache (listes de lecture, clés et segments).
-    // Les liens signés du site expirent : on les range dans le cache sans leur signature.
+    // Lecteurs réutilisés : créer puis libérer un ExoPlayer bloque l'interface quelques millisecondes,
+    // ce qui faisait saccader le défilement. On garde au plus POOL_MAX lecteurs inactifs prêts à resservir.
+    private const val POOL_MAX = 3
+    private val idlePlayers = ArrayDeque<ExoPlayer>()
+    @Volatile private var hlsFactory: HlsMediaSource.Factory? = null
+
     @OptIn(UnstableApi::class)
-    fun createLoopPlayer(context: Context, streamUrl: String): ExoPlayer {
+    private fun hlsFactory(ctx: Context): HlsMediaSource.Factory = hlsFactory ?: synchronized(this) {
+        hlsFactory ?: run {
+            val upstream = DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0 (Android) FinalsRankTracker")
+            // Les liens signés du site expirent : on range listes de lecture, clés et segments sans leur signature
+            val cached = CacheDataSource.Factory()
+                .setCache(videoCache(ctx))
+                .setUpstreamDataSourceFactory(upstream)
+                .setCacheKeyFactory { spec -> spec.key ?: spec.uri.buildUpon().clearQuery().build().toString() }
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            HlsMediaSource.Factory(HlsDataSourceFactory { cached.createDataSource() }).also { hlsFactory = it }
+        }
+    }
+
+    // Lecteur muet en boucle, qui lit d'abord dans le cache
+    @OptIn(UnstableApi::class)
+    fun acquirePlayer(context: Context, streamUrl: String): ExoPlayer {
         val ctx = context.applicationContext
-        val trackSelector = DefaultTrackSelector(ctx).apply {
-            setParameters(
-                buildUponParameters()
-                    .setForceLowestBitrate(true)               // version 360p : légère et fluide
-                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true) // vidéos muettes : on ne télécharge pas le son
-            )
-        }
-        val upstream = DefaultHttpDataSource.Factory().setUserAgent("Mozilla/5.0 (Android) FinalsRankTracker")
-        val cached = CacheDataSource.Factory()
-            .setCache(videoCache(ctx))
-            .setUpstreamDataSourceFactory(upstream)
-            .setCacheKeyFactory { spec -> spec.key ?: spec.uri.buildUpon().clearQuery().build().toString() }
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        val dataSources = HlsDataSourceFactory { cached.createDataSource() }
-        return ExoPlayer.Builder(ctx).setTrackSelector(trackSelector).build().apply {
-            volume = 0f
-            repeatMode = Player.REPEAT_MODE_ALL
-            setMediaSource(HlsMediaSource.Factory(dataSources).createMediaSource(MediaItem.fromUri(streamUrl)))
-            playWhenReady = true
-            prepare()
-        }
+        val player = idlePlayers.removeFirstOrNull() ?: ExoPlayer.Builder(ctx)
+            .setTrackSelector(DefaultTrackSelector(ctx).apply {
+                setParameters(
+                    buildUponParameters()
+                        .setForceLowestBitrate(true)                     // version 360p : légère et fluide
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)  // vidéos muettes : pas de son téléchargé
+                )
+            })
+            .build().apply {
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ALL
+            }
+        player.setMediaSource(hlsFactory(ctx).createMediaSource(MediaItem.fromUri(streamUrl)))
+        player.playWhenReady = true
+        player.prepare()
+        return player
+    }
+
+    // Rend un lecteur : arrêté (décodeur libéré) et gardé pour la prochaine vidéo
+    fun recyclePlayer(player: ExoPlayer) {
+        player.stop()
+        player.clearMediaItems()
+        player.clearVideoSurface()
+        if (idlePlayers.size < POOL_MAX) idlePlayers.addLast(player) else player.release()
+    }
+
+    // À la fermeture de l'écran Actus
+    fun releasePlayers() {
+        while (idlePlayers.isNotEmpty()) idlePlayers.removeFirst().release()
     }
 
     // Supprime les images et vidéos qui n'appartiennent pas aux articles de la 1re page

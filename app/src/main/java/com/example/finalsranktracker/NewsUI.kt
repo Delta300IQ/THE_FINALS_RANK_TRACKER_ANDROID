@@ -93,8 +93,14 @@ private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
                 visible = coords.size.height > 0 && shown >= coords.size.height / 4f
             }
     ) {
-        if (visible) {
-            val player = remember(streamUrl) { NewsMedia.createLoopPlayer(ctx, streamUrl) }
+        // Pendant un défilement rapide, les vidéos ne font que passer : on ne lance la lecture
+        // qu'après 0,3 s de visibilité continue
+        var active by remember(streamUrl) { mutableStateOf(false) }
+        LaunchedEffect(visible) {
+            if (visible) { kotlinx.coroutines.delay(300); active = true } else active = false
+        }
+        if (active) {
+            val player = remember(streamUrl) { NewsMedia.acquirePlayer(ctx, streamUrl) }
             DisposableEffect(player) {
                 val listener = object : androidx.media3.common.Player.Listener {
                     override fun onRenderedFirstFrame() { started = true }
@@ -102,7 +108,7 @@ private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
                 player.addListener(listener)
                 onDispose {
                     player.removeListener(listener)
-                    player.release()
+                    NewsMedia.recyclePlayer(player)
                     started = false
                 }
             }
@@ -153,6 +159,7 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
         var selected by remember { mutableIntStateOf(startIndex.coerceIn(0, (initial.articles.size - 1).coerceAtLeast(0))) }
         val scroll = rememberScrollState()
         LaunchedEffect(selected) { scroll.animateScrollTo(0) }
+        DisposableEffect(Unit) { onDispose { NewsMedia.releasePlayers() } }
 
         Box(
             modifier = Modifier
