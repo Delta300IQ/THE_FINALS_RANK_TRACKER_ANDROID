@@ -59,177 +59,285 @@ internal val DarkPalette = Palette(
     settingsRow = Color(0xFF651C2B)             // Couleur des lignes de settings
 )
 
-internal data class Strings(
-    val eyebrow: String, val title: String, val statsTitle: String, val historyTitle: String,
-    val currentRankLabel: String, val nextRankPrefix: String, val rubyMax: String,
-    val best: String, val worst: String, val matches: String, val detailedStats: String,
-    val avgProgress: String, val avgGain: String, val avgLoss: String, val biggestGain: String,
-    val biggestLoss: String, val emptyState: String, val emptyStats: String, val emptyHistory: String,
-    val emptyDashboardInfo: String, val noDataPeriod: String, val zoomOut: String, val zoomIn: String,
-    val periodWeek: String, val periodMonth: String, val periodAll: String, val vsPrevious: String,
-    val vsLowest: String, val vsHighest: String, val recordedAt: String,
-    val startingRankPlaceholder: String, val newRankPlaceholder: String, val startButton: String,
-    val saveButton: String, val undoLast: String, val historyShow: String, val historyHide: String,
-    val deleteConfirm: String, val confirmWord: String, val cancelWord: String, val resetAll: String,
-    val confirmResetAll: String, val season: String, val darkModeLabel: String, val lightModeLabel: String,
-    val exportButton: String, val exportedToClipboard: String, val importButton: String,
-    val importConfirmQuestion: String, val importFoundPrefix: String, val importSeasonsWord: String,
-    val importMatchesWord: String, val importErrorMsg: String, val importSuccessMsg: String,
-    val footer: String, val rsRemaining: String, val selectTags: String, val avgStatsByTag: String,
-    val exportJsonButton: String, val importJsonButton: String, val exportedToJson: String,
-    val importJsonErrorMsg: String, val winStreakLabel: String, val undoConfirmMsg: String,
-    val top10kLabel: String, val bestWinStreakLabel: String, val bestLoseStreakLabel: String,
-    val winRateLabel: String, val patchNotesLabel: String, val invalidScoreMsg: String,
-    val typoDetectedMsg: String, val rankSavedMsg: String, val progressTodayLabel: String,
-    val progressWeekLabel: String, val progressMonthLabel: String, val progressSeasonLabel: String,
-    val rankGoalTitle: String, val rankGoalPlaceholder: String, val rankGoalSet: String,
-    val rankGoalReached: String, val rankGoalNotEnoughData: String, val rankGoalEstimatePrefix: String,
-    val rankGoalEstimateSuffix: String, val sortLabel: String, val filterLabel: String,
-    val sortOldestFirst: String, val sortNewestFirst: String, val sortGainAsc: String,
-    val sortGainDesc: String, val filterAll: String, val noMatchForFilter: String,
-    val rankGoalAlreadyMax: String, val previousSeasonDesc: String, val nextSeasonDesc: String,
-    val closeDesc: String, val editDesc: String, val removeDesc: String, val compareSeasonsLabel: String,
-    val compareSeasonsPrompt: String, val compareSeasonsNoOthers: String, val performanceByTimeTitle: String,
-    val dayOfWeekLabel: String, val timeOfDayLabel: String, val exportReminderMessage: String,
-    val exportReminderDismiss: String, val addTagTitle: String, val addTagPlaceholder: String,
-    val addWord: String, val deleteTagTitle: String, val deleteTagDesc: String,
-    val showHiddenTags: String, val hideHiddenTags: String, val hideWord: String, val showWord: String,
-    val tabHome: String, val tabStats: String, val tabHistory: String, val recentMatches: String,
-    val addMatchTitle: String, val showAllMatches: String, val showLessMatches: String,
-    val importWebButton: String, val importWebTitle1: String, val importWebTitle2: String,
-    val importWebDesc: String, val importWebPlaceholder: String, val importWebLoading: String,
-    val importWebNotFound: String, val importWebConfirm: String, val searchWord: String,
-    val clipboardMenu: String, val jsonFileMenu: String, val settingsTitle: String,
-    val appearanceLabel: String, val languageLabel: String, val disableSplashLabel: String,
-    val autoUpdateLabel: String, val chartTypeLabel: String, val chartCandle: String,
-    val chartLine: String, val chartCurve: String, val updateAvailableTitle: String,
-    val updateAvailableDesc: String, val btnUpdate: String, val btnLater: String,
-    val emptyHomeImportBtn: String, val topWorldPrefix: String, val compTableRank: String,
-    val compTableWinrate: String, val compTableAvgMatch: String, val compTableGainLoss: String,
-    val compTableStreaks: String, val compTableCount: String, val autoUpdateBtnDialog: String,
-    val disclaimerTitle: String, val disclaimerDesc: String, val disclaimerBtn: String
-)
+// Textes de l'app : res/values/strings.xml (anglais) et res/values-fr/strings.xml (français)
+internal class Strings(r: android.content.res.Resources) {
+    val eyebrow: String = r.getString(R.string.eyebrow)
+    val title: String = r.getString(R.string.title)
+    val statsTitle: String = r.getString(R.string.statsTitle)
+    val historyTitle: String = r.getString(R.string.historyTitle)
+    val currentRankLabel: String = r.getString(R.string.currentRankLabel)
+    val nextRankPrefix: String = r.getString(R.string.nextRankPrefix)
+    val rubyMax: String = r.getString(R.string.rubyMax)
+    val best: String = r.getString(R.string.best)
+    val worst: String = r.getString(R.string.worst)
+    val matches: String = r.getString(R.string.matches)
+    val detailedStats: String = r.getString(R.string.detailedStats)
+    val avgProgress: String = r.getString(R.string.avgProgress)
+    val avgGain: String = r.getString(R.string.avgGain)
+    val avgLoss: String = r.getString(R.string.avgLoss)
+    val biggestGain: String = r.getString(R.string.biggestGain)
+    val biggestLoss: String = r.getString(R.string.biggestLoss)
+    val emptyState: String = r.getString(R.string.emptyState)
+    val emptyStats: String = r.getString(R.string.emptyStats)
+    val emptyHistory: String = r.getString(R.string.emptyHistory)
+    val emptyDashboardInfo: String = r.getString(R.string.emptyDashboardInfo)
+    val noDataPeriod: String = r.getString(R.string.noDataPeriod)
+    val zoomOut: String = r.getString(R.string.zoomOut)
+    val zoomIn: String = r.getString(R.string.zoomIn)
+    val periodWeek: String = r.getString(R.string.periodWeek)
+    val periodMonth: String = r.getString(R.string.periodMonth)
+    val periodAll: String = r.getString(R.string.periodAll)
+    val vsPrevious: String = r.getString(R.string.vsPrevious)
+    val vsLowest: String = r.getString(R.string.vsLowest)
+    val vsHighest: String = r.getString(R.string.vsHighest)
+    val recordedAt: String = r.getString(R.string.recordedAt)
+    val startingRankPlaceholder: String = r.getString(R.string.startingRankPlaceholder)
+    val newRankPlaceholder: String = r.getString(R.string.newRankPlaceholder)
+    val startButton: String = r.getString(R.string.startButton)
+    val saveButton: String = r.getString(R.string.saveButton)
+    val undoLast: String = r.getString(R.string.undoLast)
+    val historyShow: String = r.getString(R.string.historyShow)
+    val historyHide: String = r.getString(R.string.historyHide)
+    val deleteConfirm: String = r.getString(R.string.deleteConfirm)
+    val confirmWord: String = r.getString(R.string.confirmWord)
+    val cancelWord: String = r.getString(R.string.cancelWord)
+    val resetAll: String = r.getString(R.string.resetAll)
+    val confirmResetAll: String = r.getString(R.string.confirmResetAll)
+    val season: String = r.getString(R.string.season)
+    val darkModeLabel: String = r.getString(R.string.darkModeLabel)
+    val lightModeLabel: String = r.getString(R.string.lightModeLabel)
+    val exportButton: String = r.getString(R.string.exportButton)
+    val exportedToClipboard: String = r.getString(R.string.exportedToClipboard)
+    val importButton: String = r.getString(R.string.importButton)
+    val importConfirmQuestion: String = r.getString(R.string.importConfirmQuestion)
+    val importFoundPrefix: String = r.getString(R.string.importFoundPrefix)
+    val importSeasonsWord: String = r.getString(R.string.importSeasonsWord)
+    val importMatchesWord: String = r.getString(R.string.importMatchesWord)
+    val importErrorMsg: String = r.getString(R.string.importErrorMsg)
+    val importSuccessMsg: String = r.getString(R.string.importSuccessMsg)
+    val footer: String = r.getString(R.string.footer)
+    val rsRemaining: String = r.getString(R.string.rsRemaining)
+    val selectTags: String = r.getString(R.string.selectTags)
+    val avgStatsByTag: String = r.getString(R.string.avgStatsByTag)
+    val exportJsonButton: String = r.getString(R.string.exportJsonButton)
+    val importJsonButton: String = r.getString(R.string.importJsonButton)
+    val exportedToJson: String = r.getString(R.string.exportedToJson)
+    val importJsonErrorMsg: String = r.getString(R.string.importJsonErrorMsg)
+    val winStreakLabel: String = r.getString(R.string.winStreakLabel)
+    val undoConfirmMsg: String = r.getString(R.string.undoConfirmMsg)
+    val top10kLabel: String = r.getString(R.string.top10kLabel)
+    val bestWinStreakLabel: String = r.getString(R.string.bestWinStreakLabel)
+    val bestLoseStreakLabel: String = r.getString(R.string.bestLoseStreakLabel)
+    val winRateLabel: String = r.getString(R.string.winRateLabel)
+    val patchNotesLabel: String = r.getString(R.string.patchNotesLabel)
+    val invalidScoreMsg: String = r.getString(R.string.invalidScoreMsg)
+    val typoDetectedMsg: String = r.getString(R.string.typoDetectedMsg)
+    val rankSavedMsg: String = r.getString(R.string.rankSavedMsg)
+    val progressTodayLabel: String = r.getString(R.string.progressTodayLabel)
+    val progressWeekLabel: String = r.getString(R.string.progressWeekLabel)
+    val progressMonthLabel: String = r.getString(R.string.progressMonthLabel)
+    val progressSeasonLabel: String = r.getString(R.string.progressSeasonLabel)
+    val rankGoalTitle: String = r.getString(R.string.rankGoalTitle)
+    val rankGoalPlaceholder: String = r.getString(R.string.rankGoalPlaceholder)
+    val rankGoalSet: String = r.getString(R.string.rankGoalSet)
+    val rankGoalReached: String = r.getString(R.string.rankGoalReached)
+    val rankGoalNotEnoughData: String = r.getString(R.string.rankGoalNotEnoughData)
+    val rankGoalEstimatePrefix: String = r.getString(R.string.rankGoalEstimatePrefix)
+    val rankGoalEstimateSuffix: String = r.getString(R.string.rankGoalEstimateSuffix)
+    val sortLabel: String = r.getString(R.string.sortLabel)
+    val filterLabel: String = r.getString(R.string.filterLabel)
+    val sortOldestFirst: String = r.getString(R.string.sortOldestFirst)
+    val sortNewestFirst: String = r.getString(R.string.sortNewestFirst)
+    val sortGainAsc: String = r.getString(R.string.sortGainAsc)
+    val sortGainDesc: String = r.getString(R.string.sortGainDesc)
+    val filterAll: String = r.getString(R.string.filterAll)
+    val noMatchForFilter: String = r.getString(R.string.noMatchForFilter)
+    val rankGoalAlreadyMax: String = r.getString(R.string.rankGoalAlreadyMax)
+    val previousSeasonDesc: String = r.getString(R.string.previousSeasonDesc)
+    val nextSeasonDesc: String = r.getString(R.string.nextSeasonDesc)
+    val closeDesc: String = r.getString(R.string.closeDesc)
+    val editDesc: String = r.getString(R.string.editDesc)
+    val removeDesc: String = r.getString(R.string.removeDesc)
+    val compareSeasonsLabel: String = r.getString(R.string.compareSeasonsLabel)
+    val compareSeasonsPrompt: String = r.getString(R.string.compareSeasonsPrompt)
+    val compareSeasonsNoOthers: String = r.getString(R.string.compareSeasonsNoOthers)
+    val performanceByTimeTitle: String = r.getString(R.string.performanceByTimeTitle)
+    val dayOfWeekLabel: String = r.getString(R.string.dayOfWeekLabel)
+    val timeOfDayLabel: String = r.getString(R.string.timeOfDayLabel)
+    val exportReminderMessage: String = r.getString(R.string.exportReminderMessage)
+    val exportReminderDismiss: String = r.getString(R.string.exportReminderDismiss)
+    val addTagTitle: String = r.getString(R.string.addTagTitle)
+    val addTagPlaceholder: String = r.getString(R.string.addTagPlaceholder)
+    val addWord: String = r.getString(R.string.addWord)
+    val deleteTagTitle: String = r.getString(R.string.deleteTagTitle)
+    val deleteTagDesc: String = r.getString(R.string.deleteTagDesc)
+    val showHiddenTags: String = r.getString(R.string.showHiddenTags)
+    val hideHiddenTags: String = r.getString(R.string.hideHiddenTags)
+    val hideWord: String = r.getString(R.string.hideWord)
+    val showWord: String = r.getString(R.string.showWord)
+    val tabHome: String = r.getString(R.string.tabHome)
+    val tabStats: String = r.getString(R.string.tabStats)
+    val tabHistory: String = r.getString(R.string.tabHistory)
+    val recentMatches: String = r.getString(R.string.recentMatches)
+    val addMatchTitle: String = r.getString(R.string.addMatchTitle)
+    val showAllMatches: String = r.getString(R.string.showAllMatches)
+    val showLessMatches: String = r.getString(R.string.showLessMatches)
+    val importWebButton: String = r.getString(R.string.importWebButton)
+    val importWebTitle1: String = r.getString(R.string.importWebTitle1)
+    val importWebTitle2: String = r.getString(R.string.importWebTitle2)
+    val importWebDesc: String = r.getString(R.string.importWebDesc)
+    val importWebPlaceholder: String = r.getString(R.string.importWebPlaceholder)
+    val importWebLoading: String = r.getString(R.string.importWebLoading)
+    val importWebNotFound: String = r.getString(R.string.importWebNotFound)
+    val importWebConfirm: String = r.getString(R.string.importWebConfirm)
+    val searchWord: String = r.getString(R.string.searchWord)
+    val clipboardMenu: String = r.getString(R.string.clipboardMenu)
+    val jsonFileMenu: String = r.getString(R.string.jsonFileMenu)
+    val settingsTitle: String = r.getString(R.string.settingsTitle)
+    val appearanceLabel: String = r.getString(R.string.appearanceLabel)
+    val languageLabel: String = r.getString(R.string.languageLabel)
+    val disableSplashLabel: String = r.getString(R.string.disableSplashLabel)
+    val autoUpdateLabel: String = r.getString(R.string.autoUpdateLabel)
+    val chartTypeLabel: String = r.getString(R.string.chartTypeLabel)
+    val chartCandle: String = r.getString(R.string.chartCandle)
+    val chartLine: String = r.getString(R.string.chartLine)
+    val chartCurve: String = r.getString(R.string.chartCurve)
+    val updateAvailableTitle: String = r.getString(R.string.updateAvailableTitle)
+    val updateAvailableDesc: String = r.getString(R.string.updateAvailableDesc)
+    val btnUpdate: String = r.getString(R.string.btnUpdate)
+    val btnLater: String = r.getString(R.string.btnLater)
+    val emptyHomeImportBtn: String = r.getString(R.string.emptyHomeImportBtn)
+    val topWorldPrefix: String = r.getString(R.string.topWorldPrefix)
+    val compTableRank: String = r.getString(R.string.compTableRank)
+    val compTableWinrate: String = r.getString(R.string.compTableWinrate)
+    val compTableAvgMatch: String = r.getString(R.string.compTableAvgMatch)
+    val compTableGainLoss: String = r.getString(R.string.compTableGainLoss)
+    val compTableStreaks: String = r.getString(R.string.compTableStreaks)
+    val compTableCount: String = r.getString(R.string.compTableCount)
+    val autoUpdateBtnDialog: String = r.getString(R.string.autoUpdateBtnDialog)
+    val disclaimerTitle: String = r.getString(R.string.disclaimerTitle)
+    val disclaimerDesc: String = r.getString(R.string.disclaimerDesc)
+    val disclaimerBtn: String = r.getString(R.string.disclaimerBtn)
+    val back: String = r.getString(R.string.back)
+    val profile: String = r.getString(R.string.profile)
+    val playerName: String = r.getString(R.string.playerName)
+    val notSet: String = r.getString(R.string.notSet)
+    val display: String = r.getString(R.string.display)
+    val autoUpdate: String = r.getString(R.string.autoUpdate)
+    val checking: String = r.getString(R.string.checking)
+    val appIsUpTo: String = r.getString(R.string.appIsUpTo)
+    val checkForUpdates: String = r.getString(R.string.checkForUpdates)
+    val previousSeason: String = r.getString(R.string.previousSeason)
+    val live: String = r.getString(R.string.live)
+    val nextSeason: String = r.getString(R.string.nextSeason)
+    val syncFromLeaderboardTop: String = r.getString(R.string.syncFromLeaderboardTop)
+    val orEnterYourScore: String = r.getString(R.string.orEnterYourScore)
+    val lastSaved: String = r.getString(R.string.lastSaved)
+    val mmDdYyyyHh: String = r.getString(R.string.mmDdYyyyHh)
+    val theFinalsRankTracker: String = r.getString(R.string.theFinalsRankTracker)
+    val exportedOn: String = r.getString(R.string.exportedOn)
+    val season2: String = r.getString(R.string.season2)
+    val noDataN: String = r.getString(R.string.noDataN)
+    val editMatch: String = r.getString(R.string.editMatch)
+    val close: String = r.getString(R.string.close)
+    val details: String = r.getString(R.string.details)
+    val start: String = r.getString(R.string.start)
+    val deleteMatch: String = r.getString(R.string.deleteMatch)
+    val byDate: String = r.getString(R.string.byDate)
+    val allTime: String = r.getString(R.string.allTime)
+    val today: String = r.getString(R.string.today)
+    val thisWeek: String = r.getString(R.string.thisWeek)
+    val thisMonth: String = r.getString(R.string.thisMonth)
+    val custom: String = r.getString(R.string.custom)
+    val byTag: String = r.getString(R.string.byTag)
+    val yourData: String = r.getString(R.string.yourData)
+    val player: String = r.getString(R.string.player)
+    val selectDates: String = r.getString(R.string.selectDates)
+    val noMatchThisSeason: String = r.getString(R.string.noMatchThisSeason)
+    val addYourCurrentRank: String = r.getString(R.string.addYourCurrentRank)
+    val tiltWarning: String = r.getString(R.string.tiltWarning)
+    val lossesInARow: String = r.getString(R.string.lossesInARow)
+    val pickATargetRank: String = r.getString(R.string.pickATargetRank)
+    val today2: String = r.getString(R.string.today2)
+    val matchesToGo: String = r.getString(R.string.matchesToGo)
+    val changeGoal: String = r.getString(R.string.changeGoal)
+    val removeGoal: String = r.getString(R.string.removeGoal)
+    val last10Matches: String = r.getString(R.string.last10Matches)
+    val playOneMoreMatch: String = r.getString(R.string.playOneMoreMatch)
+    val lastMatch: String = r.getString(R.string.lastMatch)
+    val winStreak: String = r.getString(R.string.winStreak)
+    val chooseVisibleTags: String = r.getString(R.string.chooseVisibleTags)
+    val activity: String = r.getString(R.string.activity)
+    val eeeeMmmmDdYyyy: String = r.getString(R.string.eeeeMmmmDdYyyy)
+    val matches2: String = r.getString(R.string.matches2)
+    val progress: String = r.getString(R.string.progress)
+    val none: String = r.getString(R.string.none)
+    val seasonWrapped: String = r.getString(R.string.seasonWrapped)
+    val player2: String = r.getString(R.string.player2)
+    val matches3: String = r.getString(R.string.matches3)
+    val progress2: String = r.getString(R.string.progress2)
+    val bestStreak: String = r.getString(R.string.bestStreak)
+    val topTag: String = r.getString(R.string.topTag)
+    val sessionLive: String = r.getString(R.string.sessionLive)
+    val sessionLast: String = r.getString(R.string.sessionLast)
+    val sessionMatches: String = r.getString(R.string.sessionMatches)
+    val sessionRecord: String = r.getString(R.string.sessionRecord)
+    val sessionNotifTitle: String = r.getString(R.string.sessionNotifTitle)
+    val sessionNotifText: String = r.getString(R.string.sessionNotifText)
+    val whenMorning: String = r.getString(R.string.whenMorning)
+    val whenAfternoon: String = r.getString(R.string.whenAfternoon)
+    val whenEvening: String = r.getString(R.string.whenEvening)
+    val whenNight: String = r.getString(R.string.whenNight)
+    val whenYMorning: String = r.getString(R.string.whenYMorning)
+    val whenYAfternoon: String = r.getString(R.string.whenYAfternoon)
+    val whenYEvening: String = r.getString(R.string.whenYEvening)
+    val whenEarlier: String = r.getString(R.string.whenEarlier)
+    val seasonEndNotifTitle: String = r.getString(R.string.seasonEndNotifTitle)
+    val seasonEndNotifText: String = r.getString(R.string.seasonEndNotifText)
+    val seasonEndNotifTextDone: String = r.getString(R.string.seasonEndNotifTextDone)
+    val seasonEndsIn: String = r.getString(R.string.seasonEndsIn)
+    val notifSection: String = r.getString(R.string.notifSection)
+    val notifSessionLabel: String = r.getString(R.string.notifSessionLabel)
+    val notifSessionDesc: String = r.getString(R.string.notifSessionDesc)
+    val notifSeasonLabel: String = r.getString(R.string.notifSeasonLabel)
+    val notifSeasonDesc: String = r.getString(R.string.notifSeasonDesc)
+    val notifDenied: String = r.getString(R.string.notifDenied)
+    val backupSection: String = r.getString(R.string.backupSection)
+    val backupLabel: String = r.getString(R.string.backupLabel)
+    val backupChooseFolder: String = r.getString(R.string.backupChooseFolder)
+    val backupFolder: String = r.getString(R.string.backupFolder)
+    val backupLast: String = r.getString(R.string.backupLast)
+    val backupNever: String = r.getString(R.string.backupNever)
+    val backupNow: String = r.getString(R.string.backupNow)
+    val backupDone: String = r.getString(R.string.backupDone)
+    val backupFailed: String = r.getString(R.string.backupFailed)
+    val backupChannel: String = r.getString(R.string.backupChannel)
+    val remindersChannel: String = r.getString(R.string.remindersChannel)
+    val sessionOneMatch: String = r.getString(R.string.sessionOneMatch)
+}
 
-internal val FR = Strings(
-    eyebrow = "THE FINALS · CLASSÉ", title = "ACCUEIL", statsTitle = "STATISTIQUES",
-    historyTitle = "HISTORIQUE", currentRankLabel = "RANG ACTUEL", nextRankPrefix = "avant",
-    rubyMax = "Top Monde :", best = "MEILLEUR", worst = "PLUS BAS", matches = "MATCHS",
-    detailedStats = "Statistiques détaillées", avgProgress = "Progression moyenne", avgGain = "Gain moyen",
-    avgLoss = "Perte moyenne", biggestGain = "Plus gros gain", biggestLoss = "Plus grosse perte",
-    emptyState = "Entre ton rang actuel pour démarrer le suivi.", emptyStats = "Pas de statistiques pour le moment.",
-    emptyHistory = "Aucun match enregistré pour le moment.", emptyDashboardInfo = "Aucune donnée enregistrée.",
-    noDataPeriod = "Aucune donnée sur cette période.", zoomOut = "−", zoomIn = "+", periodWeek = "7 jours",
-    periodMonth = "30 jours", periodAll = "Saison", vsPrevious = "Vs match précédent", vsLowest = "Vs rang le plus bas",
-    vsHighest = "Vs rang le plus haut", recordedAt = "Enregistré le", startingRankPlaceholder = "Rang de départ",
-    newRankPlaceholder = "Nouveau rang", startButton = "Démarrer", saveButton = "Enregistrer",
-    undoLast = "↺ Supprimer le dernier match", historyShow = "Historique ▼", historyHide = "Historique ▲",
-    deleteConfirm = "Supprimer ce match ?", confirmWord = "Confirmer", cancelWord = "Annuler", resetAll = "Tout réinitialiser",
-    confirmResetAll = "Effacer tout l'historique ?", season = "Saison", darkModeLabel = "Mode sombre",
-    lightModeLabel = "Mode clair", exportButton = "Exporter les données", exportedToClipboard = "Export réalisé !",
-    importButton = "Importer des données", importConfirmQuestion = "Remplacer toutes les données actuelles ?",
-    importFoundPrefix = "Trouvé :", importSeasonsWord = "saison(s)", importMatchesWord = "match(s)",
-    importErrorMsg = "Presse-papiers invalide.", importSuccessMsg = "Données importées !", footer = "Made by Delta300IQ\nfeedback on discord : delta8771",
-    rsRemaining = "RS RESTANTS", selectTags = "Sélectionner des tags (optionnel) :", avgStatsByTag = "Moyenne par tag :",
-    exportJsonButton = "Exporter .json", importJsonButton = "Importer .json", exportedToJson = "JSON exporté !",
-    importJsonErrorMsg = "Impossible d'importer.", winStreakLabel = "WINSTREAK", undoConfirmMsg = "Supprimer le dernier match ?",
-    top10kLabel = "Voir le Top 10 000", bestWinStreakLabel = "Meilleure série (W)", bestLoseStreakLabel = "Pire série (L)",
-    winRateLabel = "Win rate", patchNotesLabel = "Voir le dernier patch notes", invalidScoreMsg = "Score invalide !",
-    typoDetectedMsg = "Variation de plus de 3500 RS détectée, vérifie ton score", rankSavedMsg = "Nouveau rang enregistré !",
-    progressTodayLabel = "Progression du jour", progressWeekLabel = "Progression de la semaine",
-    progressMonthLabel = "Progression du mois", progressSeasonLabel = "Progression de la saison (totale)",
-    rankGoalTitle = "OBJECTIF DE RANG", rankGoalPlaceholder = "Choisir un objectif", rankGoalSet = "Définir",
-    rankGoalReached = "Objectif atteint !", rankGoalNotEnoughData = "Impossible de faire une estimation",
-    rankGoalEstimatePrefix = "Encore ~", rankGoalEstimateSuffix = "matchs avant", sortLabel = "⇅ Trier",
-    filterLabel = "▤ Filtres", sortOldestFirst = "Ancien → récent", sortNewestFirst = "Récent → ancien",
-    sortGainAsc = "Gain RS croissant", sortGainDesc = "Gain RS décroissant", filterAll = "Tous",
-    noMatchForFilter = "Aucun match trouvé", rankGoalAlreadyMax = "Tu es au rang max !",
-    previousSeasonDesc = "Précédent", nextSeasonDesc = "Suivant", closeDesc = "Fermer", editDesc = "Modifier",
-    removeDesc = "Supprimer", compareSeasonsLabel = "Comparer", compareSeasonsPrompt = "Saison(s) à comparer :",
-    compareSeasonsNoOthers = "Aucune autre donnée.", performanceByTimeTitle = "Performance par créneau",
-    dayOfWeekLabel = "Par jour de la semaine", timeOfDayLabel = "Par moment de la journée",
-    exportReminderMessage = "Pensez à sauvegarder vos données !", exportReminderDismiss = "Plus tard",
-    addTagTitle = "Nouveau tag", addTagPlaceholder = "Nom du tag", addWord = "Ajouter",
-    deleteTagTitle = "Supprimer le tag", deleteTagDesc = "Voulez-vous supprimer ce tag personnalisé ?",
-    showHiddenTags = "Afficher les tags masqués", hideHiddenTags = "Cacher les tags masqués",
-    hideWord = "Masquer", showWord = "Afficher", tabHome = "Accueil", tabStats = "Statistiques",
-    tabHistory = "Historique", recentMatches = "Derniers matchs", addMatchTitle = "AJOUTER UN MATCH",
-    showAllMatches = "Afficher tout", showLessMatches = "Masquer",
-    importWebButton = "TOP 10 000", importWebTitle1 = "AUTO IMPORT", importWebTitle2 = "(TOP 10 000)",
-    importWebDesc = "Import auto depuis le top 10 000, vous devez être dans le top 10 000 pour utiliser cette fonctionnalité.",
-    importWebPlaceholder = "Nom (ex: Balise#2431) ou LIEN depuis le top 10 000", importWebLoading = "Récupération des données en cours...",
-    importWebNotFound = "Joueur introuvable. Assurez-vous qu'il est bien dans le Top 10 000.", importWebConfirm = "Importer toutes les saisons trouvées ?",
-    searchWord = "Importer", clipboardMenu = "Presse-papiers", jsonFileMenu = "Fichier .json",
-    settingsTitle = "PARAMÈTRES", appearanceLabel = "Apparence", languageLabel = "Langue",
-    disableSplashLabel = "Désactiver l'écran de démarrage", autoUpdateLabel = "Mise à jour auto du rang au démarrage",
-    chartTypeLabel = "Style de graphique", chartCandle = "Chandelier", chartLine = "Courbe Droite", chartCurve = "Courbe Arrondie",
-    updateAvailableTitle = "Mise à jour disponible", updateAvailableDesc = "Une nouvelle version de The Finals Rank Tracker est disponible sur GitHub !",
-    btnUpdate = "Mettre à jour", btnLater = "Plus tard", emptyHomeImportBtn = "Importer depuis le Top 10 000",
-    topWorldPrefix = "Top Monde :", compTableRank = "Meilleur\nPire", compTableWinrate = "Win Rate",
-    compTableAvgMatch = "Prog. Moyenne", compTableGainLoss = "Gain Moy.\nPerte Moy.", compTableStreaks = "Meilleure / Pire série",
-    compTableCount = "Nb. Matchs", autoUpdateBtnDialog = "Mise à jour auto\n(Top 10 000)",
-    disclaimerTitle = "DISCLAIMER", disclaimerDesc = "Cette application n'est pas officielle et n'est pas approuvée par Embark Studios. Elle est mise à disposition de la communauté THE FINALS gratuitement.", disclaimerBtn = "Fermer"
-)
+private var stringsEn: Strings? = null
+private var stringsFr: Strings? = null
 
-internal val EN = Strings(
-    eyebrow = "THE FINALS · RANKED", title = "DASHBOARD", statsTitle = "STATISTICS",
-    historyTitle = "HISTORY", currentRankLabel = "CURRENT RANK", nextRankPrefix = "to",
-    rubyMax = "Global Top:", best = "BEST", worst = "LOWEST", matches = "MATCHES",
-    detailedStats = "Detailed stats", avgProgress = "Average progression", avgGain = "Average gain",
-    avgLoss = "Average loss", biggestGain = "Biggest gain", biggestLoss = "Biggest loss",
-    emptyState = "Enter your current rank to start.", emptyStats = "No statistics available yet.",
-    emptyHistory = "No matches recorded yet.", emptyDashboardInfo = "No data recorded.",
-    noDataPeriod = "No data for this period.", zoomOut = "−", zoomIn = "+", periodWeek = "7 days",
-    periodMonth = "30 days", periodAll = "Season", vsPrevious = "Vs previous match", vsLowest = "Vs lowest rank",
-    vsHighest = "Vs highest rank", recordedAt = "Recorded on", startingRankPlaceholder = "Starting rank",
-    newRankPlaceholder = "Add a new rank", startButton = "Start", saveButton = "Save",
-    undoLast = "↺ Remove last match", historyShow = "History ▼", historyHide = "History ▲",
-    deleteConfirm = "Delete this match ?", confirmWord = "Confirm", cancelWord = "Cancel", resetAll = "Reset all",
-    confirmResetAll = "Clear all history ?", season = "Season", darkModeLabel = "Dark mode",
-    lightModeLabel = "Light mode", exportButton = "Export data", exportedToClipboard = "Export successful !",
-    importButton = "Import data", importConfirmQuestion = "Replace all current data ?",
-    importFoundPrefix = "Found:", importSeasonsWord = "season(s)", importMatchesWord = "match(es)",
-    importErrorMsg = "Invalid clipboard.", importSuccessMsg = "Data imported!", footer = "Made by Delta300IQ\nfeedback on discord : delta8771",
-    rsRemaining = "RS REMAINING", selectTags = "Select tags (optional):", avgStatsByTag = "Average by tag:",
-    exportJsonButton = "Export .json", importJsonButton = "Import .json", exportedToJson = "JSON exported!",
-    importJsonErrorMsg = "Import failed.", winStreakLabel = "WINSTREAK", undoConfirmMsg = "Remove last match ?",
-    top10kLabel = "View Top 10,000", bestWinStreakLabel = "Best win streak", bestLoseStreakLabel = "Worst lose streak",
-    winRateLabel = "Win rate", patchNotesLabel = "View latest patch notes", invalidScoreMsg = "Invalid score!",
-    typoDetectedMsg = "Change of more than 3500 RS detected, check your score", rankSavedMsg = "New rank recorded!",
-    progressTodayLabel = "Today's progress", progressWeekLabel = "This week's progress",
-    progressMonthLabel = "This month's progress", progressSeasonLabel = "Season progress (total)",
-    rankGoalTitle = "RANK GOAL", rankGoalPlaceholder = "Choose a goal", rankGoalSet = "Set",
-    rankGoalReached = "Goal reached !", rankGoalNotEnoughData = "Unable to estimate",
-    rankGoalEstimatePrefix = "About ~", rankGoalEstimateSuffix = "matches before", sortLabel = "⇅ Sort",
-    filterLabel = "▤ Filters", sortOldestFirst = "Oldest → newest", sortNewestFirst = "Newest → oldest",
-    sortGainAsc = "RS gain ascending", sortGainDesc = "RS gain descending", filterAll = "All",
-    noMatchForFilter = "No matches found", rankGoalAlreadyMax = "You are at max rank!",
-    previousSeasonDesc = "Prev", nextSeasonDesc = "Next", closeDesc = "Close", editDesc = "Edit",
-    removeDesc = "Remove", compareSeasonsLabel = "Compare", compareSeasonsPrompt = "Season(s) to compare:",
-    compareSeasonsNoOthers = "No other data.", performanceByTimeTitle = "Performance by time slot",
-    dayOfWeekLabel = "By day of week", timeOfDayLabel = "By time of day",
-    exportReminderMessage = "Remember to back up your data!", exportReminderDismiss = "Later",
-    addTagTitle = "New tag", addTagPlaceholder = "Tag name", addWord = "Add",
-    deleteTagTitle = "Delete tag", deleteTagDesc = "Do you want to delete this custom tag?",
-    showHiddenTags = "Show hidden tags", hideHiddenTags = "Hide hidden tags",
-    hideWord = "Hide", showWord = "Show", tabHome = "Dashboard", tabStats = "Statistics",
-    tabHistory = "History", recentMatches = "Recent matches", addMatchTitle = "ADD A MATCH",
-    showAllMatches = "Show all", showLessMatches = "Show less",
-    importWebButton = "TOP 10 000", importWebTitle1 = "AUTO IMPORT", importWebTitle2 = "(TOP 10 000)",
-    importWebDesc = "Auto import from the top 10 000, you must be in the top 10 000 to auto import.",
-    importWebPlaceholder = "Name (ex: Balise#2431) or LINK from the top 10 000", importWebLoading = "Fetching data...",
-    importWebNotFound = "Player not found. Make sure you are in the Top 10k.", importWebConfirm = "Import all found seasons?",
-    searchWord = "Import", clipboardMenu = "Clipboard", jsonFileMenu = ".json File",
-    settingsTitle = "SETTINGS", appearanceLabel = "Appearance", languageLabel = "Language",
-    disableSplashLabel = "Disable Splash Screen", autoUpdateLabel = "Auto-update rank on startup",
-    chartTypeLabel = "Chart Style", chartCandle = "Candlestick", chartLine = "Straight Line",
-    chartCurve = "Curved Line", updateAvailableTitle = "Update Available",
-    updateAvailableDesc = "A new version of The Finals Rank Tracker is available on GitHub!",
-    btnUpdate = "Update", btnLater = "Later", emptyHomeImportBtn = "Import from Top 10,000",
-    topWorldPrefix = "Global Top:", compTableRank = "Best\nLowest", compTableWinrate = "Win Rate",
-    compTableAvgMatch = "Avg. Prog.", compTableGainLoss = "Avg. Gain\nAvg. Loss",
-    compTableStreaks = "Best/Worst streak", compTableCount = "Total Matches", autoUpdateBtnDialog = "Auto Update\n(Top 10 000)",
-    disclaimerTitle = "DISCLAIMER", disclaimerDesc = "This application is not official and is not approved by Embark Studios. It is provided to the THE FINALS community for free.", disclaimerBtn = "Close"
-)
+// À appeler avant tout accès aux textes (Activity, Worker, Receiver)
+internal fun initStrings(context: Context) {
+    if (stringsEn != null) return
+    val app = context.applicationContext
+    fun res(locale: java.util.Locale): android.content.res.Resources {
+        val cfg = android.content.res.Configuration(app.resources.configuration)
+        cfg.setLocale(locale)
+        return app.createConfigurationContext(cfg).resources
+    }
+    stringsEn = Strings(res(java.util.Locale.ENGLISH))
+    stringsFr = Strings(res(java.util.Locale.FRENCH))
+}
+
+internal fun stringsFor(isEnglish: Boolean): Strings =
+    (if (isEnglish) stringsEn else stringsFr) ?: error("initStrings() non appelé")
+
+internal val FR: Strings get() = stringsFor(false)
+internal val EN: Strings get() = stringsFor(true)
+
 
 @Keep internal data class RankEntry(val rank: Int, val timestamp: Long, val notes: List<String> = emptyList())
 @Keep internal data class ChartPoint(val absoluteIndex: Int, val rank: Int, val timestamp: Long)
@@ -343,8 +451,10 @@ internal fun getLocalizedRankName(rawName: String, isEnglish: Boolean): String {
     return "$base $roman"
 }
 
-internal fun rankLogoResFor(rs: Int, globalRank: Int? = null): Int {
-    val name = rankNameFor(rs, globalRank)
+internal fun rankLogoResFor(rs: Int, globalRank: Int? = null): Int = rankLogoForTier(rankNameFor(rs, globalRank))
+
+// Logo d'un palier par son nom ("Gold 2", "Ruby"…), sans condition de classement (utile pour les objectifs)
+internal fun rankLogoForTier(name: String): Int {
     return when (name) {
         "Bronze 4" -> R.drawable.ic_bronze_4
         "Bronze 3" -> R.drawable.ic_bronze_3
@@ -369,6 +479,22 @@ internal fun rankLogoResFor(rs: Int, globalRank: Int? = null): Int {
         "Ruby" -> R.drawable.ic_ruby
         else -> R.drawable.ic_bronze_4
     }
+}
+
+// Couleurs de chaque rang, mesurées sur les logos (tons clair / moyen du métal)
+internal data class RankColors(val light: Color, val base: Color) {
+    val textBrush get() = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(light, base))
+    val barBrush get() = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, light))
+}
+
+internal fun rankColorsFor(rankName: String): RankColors = when (rankName.substringBefore(" ")) {
+    "Bronze" -> RankColors(Color(0xFFE3CEB7), Color(0xFFB98A68))
+    "Silver" -> RankColors(Color(0xFFEEF1F3), Color(0xFFB4B7BD))
+    "Gold" -> RankColors(Color(0xFFF0E3B4), Color(0xFFC9A455))
+    "Platinum" -> RankColors(Color(0xFFF2F0EC), Color(0xFFB3AEA6))
+    "Diamond" -> RankColors(Color(0xFFDDEFFA), Color(0xFF7FB3DA))
+    "Ruby" -> RankColors(Color(0xFFF08B9C), Color(0xFFC8283F))
+    else -> RankColors(Color.White, Color(0xFFBFC3CB))
 }
 
 internal fun getProgressToNextRank(rs: Int, globalRank: Int? = null): Triple<Int, Int, String>? {
@@ -916,6 +1042,11 @@ internal fun loadAllSeasons(context: Context): Map<Int, List<RankEntry>> {
 }
 
 internal fun saveAllSeasons(context: Context, seasons: Map<Int, List<RankEntry>>) {
+    writeAllSeasons(context, seasons)
+    onSeasonsSaved(context, seasons)
+}
+
+private fun writeAllSeasons(context: Context, seasons: Map<Int, List<RankEntry>>) {
     val jsonStr = buildAllSeasonsJson(seasons)
     if (parseAllSeasonsJson(jsonStr) == null) return
 
@@ -947,7 +1078,7 @@ internal fun saveAllSeasons(context: Context, seasons: Map<Int, List<RankEntry>>
 
 internal fun loadDarkMode(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_DARK_MODE, true)
 internal fun saveDarkMode(context: Context, isDark: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_DARK_MODE, isDark).apply()
-internal fun loadLanguage(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_LANGUAGE, true)
+internal fun loadLanguage(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_LANGUAGE, java.util.Locale.getDefault().language != "fr")
 internal fun saveLanguage(context: Context, isEnglish: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_LANGUAGE, isEnglish).apply()
 internal fun loadSelectedSeason(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_SELECTED_SEASON, CURRENT_SEASON)
 internal fun saveSelectedSeason(context: Context, s: Int) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_SELECTED_SEASON, s).apply()
@@ -992,7 +1123,7 @@ internal fun formatSigned(n: Int?): String {
 }
 
 internal fun formatDateTime(timestamp: Long, isEnglish: Boolean): String {
-    val pattern = if (isEnglish) "MM/dd/yyyy hh:mm a" else "dd/MM/yyyy HH:mm"
+    val pattern = stringsFor(isEnglish).mmDdYyyyHh
     val locale = if (isEnglish) Locale.US else Locale.FRANCE
     val sdf = SimpleDateFormat(pattern, locale)
     return sdf.format(Date(timestamp))
@@ -1051,17 +1182,17 @@ internal fun parseAllSeasonsJson(jsonStr: String): Map<Int, List<RankEntry>>? {
 
 internal fun buildExportText(allSeasons: Map<Int, List<RankEntry>>, isEnglish: Boolean): String {
     val sb = StringBuilder()
-    sb.append(if (isEnglish) "THE FINALS - Rank tracker export\n" else "THE FINALS - Export du suivi de rang\n")
-    sb.append(if (isEnglish) "Exported on " else "Exporté le ")
+    sb.append(stringsFor(isEnglish).theFinalsRankTracker)
+    sb.append(stringsFor(isEnglish).exportedOn)
     sb.append(formatDateTime(System.currentTimeMillis(), isEnglish))
     sb.append("\n\n")
     allSeasons.toSortedMap().forEach { (season, list) ->
         sb.append("=== ")
-        sb.append(if (isEnglish) "Season " else "Saison ")
+        sb.append(stringsFor(isEnglish).season2)
         sb.append(season)
         sb.append(" ===\n")
         if (list.isEmpty()) {
-            sb.append(if (isEnglish) "(no data)\n" else "(aucune donnée)\n")
+            sb.append(stringsFor(isEnglish).noDataN)
         } else {
             list.forEachIndexed { idx, entry ->
                 val delta = if (idx > 0) entry.rank - list[idx - 1].rank else null

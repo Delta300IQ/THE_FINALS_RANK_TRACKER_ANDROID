@@ -100,7 +100,8 @@ internal fun TabStats(
 
             Spacer(modifier = Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel(s.detailedStats, palette, forceWhite = true, largeText = true)
+                Box(modifier = Modifier.weight(1f)) { SectionLabel(s.detailedStats, palette, forceWhite = true, largeText = true) }
+                Spacer(modifier = Modifier.width(8.dp))
                 PeriodTab(label = s.compareSeasonsLabel + if (compareSeasonsEnabled) "  ▲" else "  ▼", selected = compareSeasonsEnabled, palette = palette) { compareSeasonsEnabled = !compareSeasonsEnabled; if (!compareSeasonsEnabled) compareSeasonIds = emptySet() }
             }
             if (compareSeasonsEnabled) {
@@ -173,7 +174,7 @@ internal fun TabStats(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = s.avgStatsByTag.uppercase(), style = Ui.label, color = palette.accent, modifier = Modifier.weight(1f))
                         Spacer(modifier = Modifier.width(8.dp))
-                        IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Choose visible tags" else "Choisir les tags affichés", tint = if (isEditingTags) palette.accent else palette.cyan, bordered = isEditingTags) { isEditingTags = !isEditingTags }
+                        IconTile(icon = Icons.Filled.Edit, contentDescription = stringsFor(isEnglish).chooseVisibleTags, tint = if (isEditingTags) palette.accent else palette.cyan, bordered = isEditingTags) { isEditingTags = !isEditingTags }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     val sortedTagStats = remember(tagStats) { tagStats.entries.sortedByDescending { (_, pair) -> (pair.first ?: 0.0) + (pair.second ?: 0.0) } }
@@ -247,7 +248,7 @@ internal fun TabStats(
                     TimePerformanceBarChart(labels = if (isEnglish) HOUR_BUCKET_LABELS_EN else HOUR_BUCKET_LABELS_FR, values = avgByHour, palette = palette)
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(text = (if (isEnglish) "Activity" else "Activité").uppercase(), style = Ui.label, color = palette.accent)
+                    Text(text = (stringsFor(isEnglish).activity).uppercase(), style = Ui.label, color = palette.accent)
                     Spacer(modifier = Modifier.height(8.dp))
                     CalendarHeatmap(entries = currentSeasonEntries, palette = palette, isEnglish = isEnglish, s = s)
                 }
@@ -432,7 +433,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
         if (selectedDayOffset != null) {
             val dOffset = selectedDayOffset!!
             val dateCal = java.util.Calendar.getInstance().apply { timeInMillis = startCal.timeInMillis + dOffset * 86400000L }
-            val dateStr = java.text.SimpleDateFormat(if (isEnglish) "EEEE, MMMM dd, yyyy" else "EEEE dd MMMM yyyy", if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(dateCal.time).replaceFirstChar { it.uppercase() }
+            val dateStr = java.text.SimpleDateFormat(stringsFor(isEnglish).eeeeMmmmDdYyyy, if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(dateCal.time).replaceFirstChar { it.uppercase() }
             val dDelta = deltasByDay[dOffset] ?: 0
             val dMatches = matchesByDay[dOffset] ?: 0
             Spacer(modifier = Modifier.height(12.dp))
@@ -441,8 +442,8 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                     Text(text = dateStr, color = palette.textMuted, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(text = "${if (isEnglish) "Matches:" else "Matchs:"} $dMatches", color = Color.White, fontSize = 14.sp)
-                        Text(text = "${if (isEnglish) "Progress:" else "Progression:"} ${if (dDelta > 0) "+$dDelta" else "$dDelta"}", color = if (dDelta > 0) palette.green else if (dDelta < 0) palette.red else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "${stringsFor(isEnglish).matches2} $dMatches", color = Color.White, fontSize = 14.sp)
+                        Text(text = "${stringsFor(isEnglish).progress} ${if (dDelta > 0) "+$dDelta" else "$dDelta"}", color = if (dDelta > 0) palette.green else if (dDelta < 0) palette.red else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

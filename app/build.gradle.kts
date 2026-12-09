@@ -87,6 +87,7 @@ dependencies {
 
     // Coroutines (utilisées dans MainActivity.kt : delay, launch)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     // Tests
     testImplementation("junit:junit:4.13.2")

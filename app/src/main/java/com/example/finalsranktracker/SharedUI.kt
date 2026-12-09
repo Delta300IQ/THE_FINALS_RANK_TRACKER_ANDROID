@@ -120,7 +120,8 @@ internal fun PeriodTab(label: String, selected: Boolean, palette: Palette, onCli
         Text(
             text = label.uppercase(),
             style = Ui.label.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
-            color = if (selected) Color.Black else Ui.idle
+            color = if (selected) Color.Black else Ui.idle,
+            maxLines = 1, softWrap = false
         )
     }
 }
@@ -174,8 +175,8 @@ internal fun PerformanceChartSection(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "MATCH ${point.absoluteIndex + 1} · ${formatNum(point.rank)} RS", color = Color.White, fontFamily = BarlowCondensed, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = if (isEnglish) "Edit match" else "Modifier le match", tint = palette.cyan, bordered = false) { onChartEditClick(point.absoluteIndex) }
-                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Close, contentDescription = if (isEnglish) "Close" else "Fermer", tint = palette.textMuted, bordered = false) { onSelectPoint(null) }
+                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = stringsFor(isEnglish).editMatch, tint = palette.cyan, bordered = false) { onChartEditClick(point.absoluteIndex) }
+                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringsFor(isEnglish).close, tint = palette.textMuted, bordered = false) { onSelectPoint(null) }
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -829,7 +830,7 @@ internal fun MatchCard(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .finalsCard(palette)
-            .clickable(onClickLabel = if (isEnglish) "Details" else "Détails") { onToggleExpand() }
+            .clickable(onClickLabel = stringsFor(isEnglish).details) { onToggleExpand() }
     ) {
         // Barre de résultat à gauche (vert = gain, rouge = perte)
         Box(modifier = Modifier.width(4.dp).fillMaxHeight().background(stripColor))
@@ -848,7 +849,7 @@ internal fun MatchCard(
                             color = if (delta >= 0) palette.green else palette.red
                         )
                     } else {
-                        Text(text = if (isEnglish) "start" else "départ", style = Ui.caption, color = palette.textMuted)
+                        Text(text = stringsFor(isEnglish).start, style = Ui.caption, color = palette.textMuted)
                     }
                 }
             }
@@ -882,9 +883,9 @@ internal fun MatchCard(
                 }
                 Spacer(modifier = Modifier.height(Ui.sm))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = if (isEnglish) "Edit match" else "Modifier le match", tint = palette.cyan, onClick = onEditClick)
+                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = stringsFor(isEnglish).editMatch, tint = palette.cyan, onClick = onEditClick)
                     Spacer(modifier = Modifier.width(Ui.sm))
-                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = if (isEnglish) "Delete match" else "Supprimer le match", tint = palette.red, onClick = onDeleteClick)
+                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = stringsFor(isEnglish).deleteMatch, tint = palette.red, onClick = onDeleteClick)
                 }
             }
         }

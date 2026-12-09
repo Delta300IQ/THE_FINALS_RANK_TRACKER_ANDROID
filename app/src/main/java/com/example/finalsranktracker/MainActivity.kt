@@ -23,6 +23,8 @@ import com.example.finalsranktracker.ui.PrimaryButton
 import com.example.finalsranktracker.ui.Ui
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -53,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -150,6 +153,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.argb(0xE6, 0x14, 0x18, 0x1E))
         )
         super.onCreate(savedInstanceState)
+        initStrings(this)
+        scheduleBackgroundWork(this)
 
         // Lock en Portrait
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -203,18 +208,9 @@ fun RankTrackerApp() {
     val animatedRankScore by animateIntAsState(targetValue = currentRank ?: 0, animationSpec = tween(1000, easing = FastOutSlowInEasing), label = "RSScore")
     val rankName = rankNameFor(currentRank ?: 0, playerProfile?.globalRank)
 
-    // Dégradé métallique de la couleur du rang (statique : lisible et sans animation permanente)
-    val animatedRankBrush = Brush.verticalGradient(
-        colors = when {
-            rankName.contains("Bronze") -> listOf(Color(0xFFF0C294), Color(0xFFCD7F32))
-            rankName.contains("Silver") || rankName.contains("Argent") -> listOf(Color(0xFFF2F4F4), Color(0xFFBDC3C7))
-            rankName.contains("Gold") || rankName.contains("Or") -> listOf(Color(0xFFFFF5D1), Color(0xFFE6C667))
-            rankName.contains("Platinum") || rankName.contains("Platine") -> listOf(Color(0xFFE0FAFF), Color(0xFF64DFDF))
-            rankName.contains("Diamond") || rankName.contains("Diamant") -> listOf(Color(0xFFEAF8FF), Color(0xFF4CC9F0))
-            rankName == "Ruby" -> listOf(Color(0xFFFFCCD5), Color(0xFFFF0F50))
-            else -> listOf(palette.textPrimary, palette.textPrimary)
-        }
-    )
+    // Couleur du rang = couleur du logo (dégradé clair → métal)
+    val rankColors = rankColorsFor(rankName)
+    val animatedRankBrush = rankColors.textBrush
 
 
 
@@ -299,8 +295,10 @@ fun RankTrackerApp() {
                                     ) {
                                         Text(
                                             text = label.uppercase(),
-                                            style = Ui.label.copy(fontSize = 16.sp, fontStyle = FontStyle.Italic),
-                                            color = if (isSelected) Color.Black else Ui.idle
+                                            // Libellé d'onglet : suit la police système jusqu'à +15 %, au-delà il déborderait
+                                            style = Ui.label.copy(fontSize = (16f * minOf(LocalDensity.current.fontScale, 1.15f) / LocalDensity.current.fontScale).sp, fontStyle = FontStyle.Italic),
+                                            color = if (isSelected) Color.Black else Ui.idle,
+                                            maxLines = 1, softWrap = false
                                         )
                                     }
                                 }
@@ -528,7 +526,7 @@ fun RankTrackerApp() {
                         ) {
                             IconTile(
                                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = if (isEnglish) "Back" else "Retour",
+                                contentDescription = stringsFor(isEnglish).back,
                                 bordered = false,
                                 onClick = { showSettings = false }
                             )
@@ -546,19 +544,19 @@ fun RankTrackerApp() {
                         Spacer(modifier = Modifier.height(24.dp))
 
                         // Section PROFILE
-                        SettingsSectionLabel(if (isEnglish) "PROFILE" else "PROFIL", palette)
+                        SettingsSectionLabel(stringsFor(isEnglish).profile, palette)
                         Spacer(modifier = Modifier.height(4.dp))
                         SettingsRow(palette, clickable = {
                             tempUsername = playerProfile?.name ?: ""
                             showUsernameDialog = true
                         }) {
-                            Text(if (isEnglish) "Player Name" else "Pseudo", color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(text = playerProfile?.name ?: if (isEnglish) "Not Set" else "Non défini", color = palette.textMuted, fontSize = 14.sp)
+                            Text(stringsFor(isEnglish).playerName, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(text = playerProfile?.name ?: stringsFor(isEnglish).notSet, color = palette.textMuted, fontSize = 14.sp)
                         }
                         Spacer(modifier = Modifier.height(20.dp))
 
                         // Section APPARENCE — sans mode sombre
-                        SettingsSectionLabel(if (isEnglish) "DISPLAY" else "AFFICHAGE", palette)
+                        SettingsSectionLabel(stringsFor(isEnglish).display, palette)
                         Spacer(modifier = Modifier.height(4.dp))
 
                         SettingsRow(palette) {
@@ -606,7 +604,7 @@ fun RankTrackerApp() {
 
                         if (playerProfile != null) {
                             Spacer(modifier = Modifier.height(20.dp))
-                            SettingsSectionLabel(if (isEnglish) "AUTO-UPDATE" else "MISE À JOUR", palette)
+                            SettingsSectionLabel(stringsFor(isEnglish).autoUpdate, palette)
                             Spacer(modifier = Modifier.height(4.dp))
                             SettingsRow(palette) {
                                 Text(s.autoUpdateLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -623,10 +621,91 @@ fun RankTrackerApp() {
                             }
                         }
 
+                        // Section NOTIFICATIONS
+                        val st = stringsFor(isEnglish)
+                        var notifSession by remember { mutableStateOf(loadNotifSession(context) && canPostNotifications(context)) }
+                        var notifSeason by remember { mutableStateOf(loadNotifSeason(context) && canPostNotifications(context)) }
+                        var pendingNotif by remember { mutableStateOf<String?>(null) }
+                        val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                            if (granted) {
+                                if (pendingNotif == "session") { notifSession = true; saveNotifSession(context, true) }
+                                if (pendingNotif == "season") { notifSeason = true; saveNotifSeason(context, true) }
+                            } else {
+                                android.widget.Toast.makeText(context, st.notifDenied, android.widget.Toast.LENGTH_LONG).show()
+                            }
+                            pendingNotif = null
+                        }
+                        fun enableNotif(kind: String, apply: () -> Unit) {
+                            if (canPostNotifications(context)) apply()
+                            else { pendingNotif = kind; notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+                        SettingsSectionLabel(st.notifSection, palette)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        SettingsToggleRow(palette, st.notifSessionLabel, st.notifSessionDesc, notifSession) { on ->
+                            if (on) enableNotif("session") { notifSession = true; saveNotifSession(context, true) }
+                            else { notifSession = false; saveNotifSession(context, false) }
+                        }
+                        SettingsToggleRow(palette, st.notifSeasonLabel, st.notifSeasonDesc, notifSeason) { on ->
+                            if (on) enableNotif("season") { notifSeason = true; saveNotifSeason(context, true) }
+                            else { notifSeason = false; saveNotifSeason(context, false) }
+                        }
+
+                        // Section SAUVEGARDE AUTO
+                        var backupTree by remember { mutableStateOf(loadBackupTree(context)) }
+                        var lastBackup by remember { mutableStateOf(loadLastAutoBackup(context)) }
+                        val backupScope = rememberCoroutineScope()
+                        fun backupNow() {
+                            backupScope.launch(Dispatchers.IO) {
+                                val ok = runAutoBackup(context)
+                                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                    lastBackup = loadLastAutoBackup(context)
+                                    android.widget.Toast.makeText(context, if (ok) st.backupDone else st.backupFailed, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                        val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                            if (uri != null) {
+                                try {
+                                    context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                                } catch (e: Exception) {}
+                                saveBackupTree(context, uri)
+                                backupTree = uri
+                                backupNow()
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+                        SettingsSectionLabel(st.backupSection, palette)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val folderName = remember(backupTree) { backupTree?.let { backupFolderName(context, it) } }
+                        SettingsRow(palette, clickable = { folderLauncher.launch(null) }) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(st.backupLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (backupTree != null) st.backupFolder.format(folderName ?: "?") else st.backupChooseFolder,
+                                    color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                        }
+                        if (backupTree != null) {
+                            SettingsRow(palette, clickable = { backupNow() }) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(st.backupNow, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        if (lastBackup > 0) st.backupLast.format(formatDateTime(lastBackup, isEnglish)) else st.backupNever,
+                                        color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(20.dp))
 
                         // Section STYLE DE GRAPHIQUE
-                        SettingsSectionLabel(s.chartTypeLabel, palette)
+                        SettingsSectionLabel(s.chartTypeLabel.uppercase(), palette)
                         Spacer(modifier = Modifier.height(4.dp))
 
                         listOf(
@@ -681,9 +760,9 @@ fun RankTrackerApp() {
                             }
                         }) {
                             Text(
-                                if (isCheckingUpdate) (if (isEnglish) "Checking..." else "Vérification...")
-                                else if (showUpToDateMsg) (if (isEnglish) "App is up to date" else "Application à jour")
-                                else (if (isEnglish) "Check for updates" else "Vérifier les mises à jour"),
+                                if (isCheckingUpdate) (stringsFor(isEnglish).checking)
+                                else if (showUpToDateMsg) (stringsFor(isEnglish).appIsUpTo)
+                                else (stringsFor(isEnglish).checkForUpdates),
                                 color = if (showUpToDateMsg) palette.green else Color.White,
                                 fontFamily = BarlowCondensed,
                                 fontSize = 16.sp,
@@ -755,7 +834,7 @@ fun RankTrackerApp() {
                 AlertDialog(
                     onDismissRequest = { showUsernameDialog = false },
                     containerColor = palette.surface,
-                    title = { Text(if (isEnglish) "Player Name" else "Pseudo", color = palette.textPrimary) },
+                    title = { Text(stringsFor(isEnglish).playerName, color = palette.textPrimary) },
                     text = {
                         OutlinedTextField(
                             value = tempUsername,
@@ -824,6 +903,26 @@ internal fun SettingsRow(
 }
 
 @Composable
+internal fun SettingsToggleRow(palette: Palette, title: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SettingsRow(palette, clickable = { onChange(!checked) }) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            if (description != null) Text(description, color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF9A6D78),
+                uncheckedThumbColor = Color.White.copy(alpha = 0.5f),
+                uncheckedTrackColor = Color(0xFF491B26)
+            )
+        )
+    }
+}
+
+@Composable
 internal fun HeaderSection(eyebrow: String, title: String, playerProfile: PlayerProfile?, palette: Palette, settingsLabel: String, onSettingsClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f)) {
@@ -860,7 +959,7 @@ internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, sea
     ) {
         IconTile(
             icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            contentDescription = if (isEnglish) "Previous season" else "Saison précédente",
+            contentDescription = stringsFor(isEnglish).previousSeason,
             tint = palette.accent, enabled = selectedSeason > 1, bordered = false, onClick = onPreviousSeason
         )
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -868,7 +967,7 @@ internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, sea
             if (selectedSeason == CURRENT_SEASON) {
                 Spacer(Modifier.width(Ui.sm))
                 Text(
-                    text = if (isEnglish) "LIVE" else "EN COURS",
+                    text = stringsFor(isEnglish).live,
                     style = Ui.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp),
                     color = Color.Black,
                     modifier = Modifier.background(palette.accent, Ui.radius).padding(horizontal = 6.dp, vertical = 1.dp)
@@ -877,7 +976,7 @@ internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, sea
         }
         IconTile(
             icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = if (isEnglish) "Next season" else "Saison suivante",
+            contentDescription = stringsFor(isEnglish).nextSeason,
             tint = palette.accent, enabled = selectedSeason < maxSeason, bordered = false, onClick = onNextSeason
         )
     }
@@ -903,14 +1002,14 @@ internal fun InputSection(
         if (playerProfile != null && playerProfile.name.isNotBlank()) {
             Spacer(modifier = Modifier.height(Ui.md))
             com.example.finalsranktracker.ui.SecondaryButton(
-                text = if (isEnglish) "Sync from leaderboard (Top 10k)" else "Synchroniser depuis le classement (Top 10k)",
+                text = stringsFor(isEnglish).syncFromLeaderboardTop,
                 icon = Icons.Filled.Refresh,
                 textColor = palette.accent,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onTriggerAutoUpdate
             )
             Spacer(modifier = Modifier.height(Ui.sm))
-            Text(if (isEnglish) "or enter your score manually:" else "ou saisis ton score à la main :", style = Ui.caption, color = palette.textMuted)
+            Text(stringsFor(isEnglish).orEnterYourScore, style = Ui.caption, color = palette.textMuted)
         }
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
@@ -931,7 +1030,7 @@ internal fun InputSection(
         val lastRankHint = currentSeasonEntries.lastOrNull()?.rank
         if (lastRankHint != null) {
             Spacer(modifier = Modifier.height(Ui.xs))
-            Text((if (isEnglish) "Last saved: " else "Dernier score : ") + formatNum(lastRankHint) + " RS", style = Ui.caption, color = palette.textMuted)
+            Text((stringsFor(isEnglish).lastSaved) + formatNum(lastRankHint) + " RS", style = Ui.caption, color = palette.textMuted)
         }
         if (showInvalidScoreMsg) {
             Spacer(modifier = Modifier.height(6.dp))

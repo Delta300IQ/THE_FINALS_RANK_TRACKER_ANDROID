@@ -217,15 +217,15 @@ internal fun TabHistory(
                     Spacer(modifier = Modifier.height(6.dp))
                     val availableFilterNotes = currentSeasonEntries.flatMap { it.notes }.map { translateTag(it, isEnglish) }.distinct().sortedWith(TAG_COMPARATOR)
                     Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt).padding(8.dp)) {
-                        Text(text = if (isEnglish) "BY DATE" else "PAR DATE", style = Ui.label, color = palette.textMuted)
+                        Text(text = stringsFor(isEnglish).byDate, style = Ui.label, color = palette.textMuted)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             val dateOptions = listOf(
-                                HistoryDateFilter.ALL to (if (isEnglish) "All Time" else "Tout"),
-                                HistoryDateFilter.TODAY to (if (isEnglish) "Today" else "Aujourd'hui"),
-                                HistoryDateFilter.THIS_WEEK to (if (isEnglish) "This Week" else "Cette Semaine"),
-                                HistoryDateFilter.THIS_MONTH to (if (isEnglish) "This Month" else "Ce Mois-ci"),
-                                HistoryDateFilter.CUSTOM_RANGE to (if (isEnglish) "Custom" else "Personnalisé")
+                                HistoryDateFilter.ALL to (stringsFor(isEnglish).allTime),
+                                HistoryDateFilter.TODAY to (stringsFor(isEnglish).today),
+                                HistoryDateFilter.THIS_WEEK to (stringsFor(isEnglish).thisWeek),
+                                HistoryDateFilter.THIS_MONTH to (stringsFor(isEnglish).thisMonth),
+                                HistoryDateFilter.CUSTOM_RANGE to (stringsFor(isEnglish).custom)
                             )
                             dateOptions.forEach { (filter, label) ->
                                 val isSelected = historyDateFilter == filter
@@ -252,7 +252,7 @@ internal fun TabHistory(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Text(text = if (isEnglish) "BY TAG" else "PAR TAG", style = Ui.label, color = palette.textMuted)
+                        Text(text = stringsFor(isEnglish).byTag, style = Ui.label, color = palette.textMuted)
                         Spacer(modifier = Modifier.height(4.dp))
                         TagChipsSelector(tags = if (isEnglish) DEFAULT_TAGS_EN else DEFAULT_TAGS_FR, selected = historyNoteFilter, customTags = availableFilterNotes.filter { !DEFAULT_TAGS_FR.contains(it) && !DEFAULT_TAGS_EN.contains(it) }, tagGroups = tagGroups, palette = palette, onToggle = { tag -> historyNoteFilter = if (historyNoteFilter.contains(tag)) historyNoteFilter - tag else historyNoteFilter + tag })
                         Spacer(modifier = Modifier.height(8.dp))
@@ -285,7 +285,7 @@ internal fun TabHistory(
             Spacer(modifier = Modifier.height(8.dp))
 
             Spacer(modifier = Modifier.height(Ui.lg))
-            SectionLabel(if (isEnglish) "YOUR DATA" else "TES DONNÉES", palette, forceWhite = true, largeText = true)
+            SectionLabel(stringsFor(isEnglish).yourData, palette, forceWhite = true, largeText = true)
             Spacer(modifier = Modifier.height(Ui.sm))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
                 PrimaryButton(text = s.exportButton, accent = palette.accent, modifier = Modifier.weight(1f)) {
@@ -379,7 +379,7 @@ internal fun TabHistory(
                         val seasonCount = webFetchedData!!.seasons.size
                         val totalMatches = webFetchedData!!.seasons.values.sumOf { it.size }
                         Column(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(12.dp)) {
-                            Text(text = (if (isEnglish) "Player: " else "Joueur : ") + "${webFetchedData!!.name ?: "Inconnu"}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(text = (stringsFor(isEnglish).player) + "${webFetchedData!!.name ?: "Inconnu"}", color = Color.White, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(text = "${s.importFoundPrefix} $seasonCount ${s.importSeasonsWord}, $totalMatches ${s.importMatchesWord}", color = palette.textPrimary, fontSize = 12.sp)
                             Spacer(modifier = Modifier.height(8.dp))
@@ -479,7 +479,7 @@ internal fun TabHistory(
                 Column {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { showCustomDateDialog = false }) { Text("✕", color = palette.textMuted, fontSize = 20.sp) }
-                        Text(text = if (isEnglish) "Select Dates" else "Sélectionner les dates", color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(text = stringsFor(isEnglish).selectDates, color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         TextButton(onClick = {
                             customStartDate = dateRangePickerState.selectedStartDateMillis
                             customEndDate = dateRangePickerState.selectedEndDateMillis

@@ -36,7 +36,7 @@ internal fun WrappedUI(
     val bestStreak = longestStreak(deltas) { it > 0 }
 
     val tags = countMatchesByTag(entries, isEnglish)
-    val topTag = tags.maxByOrNull { it.value }?.key ?: (if (isEnglish) "None" else "Aucun")
+    val topTag = tags.maxByOrNull { it.value }?.key ?: (stringsFor(isEnglish).none)
 
     val bgBrush = Brush.linearGradient(
         colors = listOf(palette.bg, palette.surfaceAlt, palette.accent.copy(alpha = 0.3f), palette.bg),
@@ -66,7 +66,7 @@ internal fun WrappedUI(
                     letterSpacing = 4.sp
                 )
                 Text(
-                    text = if (isEnglish) "SEASON $season WRAPPED" else "RÉCAP SAISON $season",
+                    text = stringsFor(isEnglish).seasonWrapped.format(season),
                     color = Color.White,
                     fontFamily = BarlowCondensed,
                     fontWeight = FontWeight.Bold,
@@ -78,7 +78,7 @@ internal fun WrappedUI(
             // PLAYER INFO
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = playerProfile?.name ?: (if (isEnglish) "PLAYER" else "JOUEUR"),
+                    text = playerProfile?.name ?: (stringsFor(isEnglish).player2),
                     color = Color.White,
                     fontFamily = BarlowCondensed,
                     fontWeight = FontWeight.Bold,
@@ -116,15 +116,15 @@ internal fun WrappedUI(
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    WrappedStat(if (isEnglish) "MATCHES" else "MATCHS", "$totalMatches", palette)
+                    WrappedStat(stringsFor(isEnglish).matches3, "$totalMatches", palette)
                     WrappedStat("WIN RATE", "$winRate%", palette)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    WrappedStat(if (isEnglish) "PROGRESS" else "PROGRESSION", "${if (endRank >= startRank) "+" else ""}${endRank - startRank}", palette)
-                    WrappedStat(if (isEnglish) "BEST STREAK" else "MEILLEURE SÉRIE", "$bestStreak W", palette)
+                    WrappedStat(stringsFor(isEnglish).progress2, "${if (endRank >= startRank) "+" else ""}${endRank - startRank}", palette)
+                    WrappedStat(stringsFor(isEnglish).bestStreak, "$bestStreak W", palette)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    WrappedStat(if (isEnglish) "TOP TAG" else "TAG FAVORI", topTag, palette)
+                    WrappedStat(stringsFor(isEnglish).topTag, topTag, palette)
                 }
             }
 

@@ -70,13 +70,12 @@ internal fun TabHome(
                 Image(painter = painterResource(id = R.drawable.namatama_dashboard), contentDescription = null, modifier = Modifier.size(180.dp))
                 Spacer(modifier = Modifier.height(Ui.lg))
                 Text(
-                    text = if (isEnglish) "NO MATCH THIS SEASON YET" else "AUCUN MATCH CETTE SAISON",
+                    text = stringsFor(isEnglish).noMatchThisSeason,
                     style = Ui.headline, color = palette.textPrimary, textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(Ui.xs))
                 Text(
-                    text = if (isEnglish) "Add your current Rank Score with the + button, or import your history if you are in the Top 10,000."
-                           else "Ajoute ton Rank Score actuel avec le bouton +, ou importe ton historique si tu es dans le Top 10 000.",
+                    text = stringsFor(isEnglish).addYourCurrentRank,
                     style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textMuted, textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(Ui.lg))
@@ -100,15 +99,37 @@ internal fun TabHome(
                         Image(painter = painterResource(id = R.drawable.namatama_stop), contentDescription = null, modifier = Modifier.size(48.dp))
                         Spacer(Modifier.width(Ui.md))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = if (isEnglish) "TILT WARNING" else "ALERTE TILT", style = Ui.label, color = palette.red)
+                            Text(text = stringsFor(isEnglish).tiltWarning, style = Ui.label, color = palette.red)
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = if (isEnglish) "$tiltCount losses in a row. A short break could save your rank."
-                                       else "$tiltCount défaites d'affilée. Une petite pause pourrait sauver ton rang.",
+                                text = stringsFor(isEnglish).lossesInARow.format(tiltCount),
                                 style = Ui.body.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp), color = palette.textPrimary
                             )
                         }
                     }
+                }
+            }
+
+            // ── Session de jeu (dernières 24 h) ──
+            val now = System.currentTimeMillis()
+            val session = remember(currentSeasonEntries) { lastSession(currentSeasonEntries) }
+            if (session != null && now - session.end < 24 * 3_600_000L) {
+                Spacer(modifier = Modifier.height(Ui.md))
+                SessionCard(session, live = now - session.end < SESSION_GAP_MS, now = now, palette = palette, isEnglish = isEnglish)
+            }
+
+            // ── Fin de saison ──
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val daysLeft = remember(selectedSeason) { if (selectedSeason == CURRENT_SEASON) daysUntilSeasonEnd(context) else null }
+            if (daysLeft != null && daysLeft <= 30) {
+                Spacer(modifier = Modifier.height(Ui.md))
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(Ui.ink, Ui.radius).padding(horizontal = Ui.lg, vertical = Ui.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(8.dp).background(if (daysLeft <= 7) palette.red else palette.accent, androidx.compose.foundation.shape.CircleShape))
+                    Spacer(Modifier.width(Ui.md))
+                    Text(stringsFor(isEnglish).seasonEndsIn.format(daysLeft), style = Ui.body, color = palette.textPrimary)
                 }
             }
 
@@ -130,7 +151,7 @@ internal fun TabHome(
                     } else if (qualifyingTiers.isEmpty()) {
                         Text(s.rankGoalAlreadyMax, style = Ui.body, color = palette.textMuted)
                     } else {
-                        Text(if (isEnglish) "Pick a target rank" else "Choisis un rang à atteindre", style = Ui.caption, color = palette.textMuted)
+                        Text(stringsFor(isEnglish).pickATargetRank, style = Ui.caption, color = palette.textMuted)
                         Spacer(Modifier.height(Ui.sm))
                         Column(modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
                             qualifyingTiers.forEach { (threshold, name) ->
@@ -142,7 +163,7 @@ internal fun TabHome(
                                         .padding(horizontal = Ui.xs),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Image(painter = painterResource(id = rankLogoResFor(threshold)), contentDescription = null, modifier = Modifier.size(32.dp))
+                                    Image(painter = painterResource(id = rankLogoForTier(name)), contentDescription = null, modifier = Modifier.size(32.dp))
                                     Spacer(Modifier.width(Ui.md))
                                     Text(getLocalizedRankName(name, isEnglish), style = Ui.body, color = palette.textPrimary, modifier = Modifier.weight(1f))
                                     Text("${formatNum(threshold)} RS", style = Ui.number.copy(fontSize = 15.sp), color = palette.textMuted)
@@ -157,13 +178,14 @@ internal fun TabHome(
                         )
                     }
                 } else {
-                    val goalRankName = getLocalizedRankName(rankNameFor(goalValue), isEnglish)
+                    val goalTierName = RANK_TIERS.lastOrNull { goalValue >= it.first }?.second ?: rankNameFor(goalValue)
+                    val goalRankName = getLocalizedRankName(goalTierName, isEnglish)
                     val isReached = currentRank != null && currentRank >= goalValue
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         if (isReached || (currentRank != null && currentRank >= 55000)) {
                             Image(painter = painterResource(id = R.drawable.namatama_objectif), contentDescription = null, modifier = Modifier.size(64.dp))
                         } else {
-                            Image(painter = painterResource(id = rankLogoResFor(goalValue)), contentDescription = null, modifier = Modifier.size(64.dp))
+                            Image(painter = painterResource(id = rankLogoForTier(goalTierName)), contentDescription = null, modifier = Modifier.size(64.dp))
                         }
                         Spacer(Modifier.width(Ui.md))
                         Column(modifier = Modifier.weight(1f)) {
@@ -179,11 +201,11 @@ internal fun TabHome(
                                     } else 0.0
                                     val dateStr = if (matchesPerDay > 0.5) {
                                         val daysRem = (estimatedMatchesToGoal / matchesPerDay).roundToInt()
-                                        if (daysRem == 0) " · " + if (isEnglish) "today" else "aujourd'hui"
+                                        if (daysRem == 0) " · " + stringsFor(isEnglish).today2
                                         else " · ~$daysRem " + if (isEnglish) (if (daysRem > 1) "days" else "day") else (if (daysRem > 1) "jours" else "jour")
                                     } else ""
                                     Text(
-                                        text = (if (isEnglish) "~$estimatedMatchesToGoal matches to go" else "~$estimatedMatchesToGoal matchs restants") + dateStr,
+                                        text = (stringsFor(isEnglish).matchesToGo.format(estimatedMatchesToGoal)) + dateStr,
                                         style = Ui.body, color = palette.accent
                                     )
                                 }
@@ -191,8 +213,8 @@ internal fun TabHome(
                             }
                         }
                         Column {
-                            IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Change goal" else "Modifier l'objectif", tint = palette.cyan, bordered = false, onClick = { showGoalSelector = true })
-                            IconTile(icon = Icons.Filled.Close, contentDescription = if (isEnglish) "Remove goal" else "Supprimer l'objectif", tint = palette.textMuted, bordered = false, onClick = onClearGoal)
+                            IconTile(icon = Icons.Filled.Edit, contentDescription = stringsFor(isEnglish).changeGoal, tint = palette.cyan, bordered = false, onClick = { showGoalSelector = true })
+                            IconTile(icon = Icons.Filled.Close, contentDescription = stringsFor(isEnglish).removeGoal, tint = palette.textMuted, bordered = false, onClick = onClearGoal)
                         }
                     }
                 }
@@ -200,7 +222,7 @@ internal fun TabHome(
 
             // ── Tendance récente ──
             Spacer(modifier = Modifier.height(Ui.xl))
-            SectionLabel(if (isEnglish) "LAST 10 MATCHES" else "10 DERNIERS MATCHS", palette, forceWhite = true, largeText = true)
+            SectionLabel(stringsFor(isEnglish).last10Matches, palette, forceWhite = true, largeText = true)
             Spacer(modifier = Modifier.height(Ui.sm))
             val sparklineEntries = remember(currentSeasonEntries) { currentSeasonEntries.takeLast(10) }
             if (sparklineEntries.size >= 2) {
@@ -218,7 +240,7 @@ internal fun TabHome(
                 }
             } else {
                 Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg), contentAlignment = Alignment.Center) {
-                    Text(if (isEnglish) "Play one more match to see your trend." else "Encore un match pour voir ta tendance.", style = Ui.body, color = palette.textMuted)
+                    Text(stringsFor(isEnglish).playOneMoreMatch, style = Ui.body, color = palette.textMuted)
                 }
             }
 
@@ -260,7 +282,7 @@ internal fun CurrentRankCard(
                 }
                 if (delta != null) {
                     Text(
-                        text = (if (delta >= 0) "▲ +" else "▼ −") + formatNum(abs(delta)) + if (isEnglish) "  last match" else "  dernier match",
+                        text = (if (delta >= 0) "▲ +" else "▼ −") + formatNum(abs(delta)) + stringsFor(isEnglish).lastMatch,
                         style = Ui.number.copy(fontSize = 15.sp),
                         color = if (delta >= 0) palette.green else palette.red
                     )
@@ -277,7 +299,7 @@ internal fun CurrentRankCard(
             val animatedPct by animateFloatAsState(pct / 100f, tween(700, easing = FastOutSlowInEasing), label = "RankProgress")
             Spacer(Modifier.height(Ui.md))
             Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(Ui.radius).background(Color.White.copy(alpha = 0.12f))) {
-                Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(animatedPct).background(rankBrush))
+                Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(animatedPct).background(rankColorsFor(rankName).barBrush))
             }
             Spacer(Modifier.height(Ui.xs))
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -296,7 +318,7 @@ internal fun CurrentRankCard(
         Row(modifier = Modifier.fillMaxWidth()) {
             KeyFigure(label = s.winRateLabel, value = winRate?.let { "$it %" } ?: "—", color = palette.textPrimary, modifier = Modifier.weight(1f))
             KeyFigure(
-                label = if (isEnglish) "Win streak" else "Série",
+                label = stringsFor(isEnglish).winStreak,
                 value = if (winStreak >= 2) "×$winStreak" else "—",
                 color = if (winStreak >= 3) palette.accent else palette.textPrimary,
                 modifier = Modifier.weight(1f)
@@ -374,5 +396,29 @@ internal fun SparklineChart(entries: List<RankEntry>, palette: Palette) {
             drawCircle(color = palette.surface, radius = 4f, center = androidx.compose.ui.geometry.Offset(cx, cy))
             drawCircle(color = pointColors[i], radius = 2.5f, center = androidx.compose.ui.geometry.Offset(cx, cy))
         }
+    }
+}
+@Composable
+private fun SessionCard(session: GameSession, live: Boolean, now: Long, palette: Palette, isEnglish: Boolean) {
+    val st = stringsFor(isEnglish)
+    val netColor = when { session.net > 0 -> palette.green; session.net < 0 -> palette.red; else -> palette.textPrimary }
+    Column(modifier = Modifier.fillMaxWidth().background(palette.surface, Ui.radius).padding(Ui.lg)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (live) {
+                Box(Modifier.size(8.dp).background(palette.green, androidx.compose.foundation.shape.CircleShape))
+                Spacer(Modifier.width(Ui.sm))
+            }
+            Text(if (live) st.sessionLive else st.sessionLast, style = Ui.label, color = if (live) palette.green else palette.textMuted, modifier = Modifier.weight(1f))
+            Text(st.sessionRecord.format(session.wins, session.losses), style = Ui.number, color = palette.textMuted)
+        }
+        Spacer(Modifier.height(Ui.xs))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(signedRs(session.net), style = Ui.display.copy(fontSize = 36.sp), color = netColor)
+            Text(" RS", style = Ui.label, color = palette.textMuted, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Text(
+            if (session.matches == 1) st.sessionOneMatch.format(sessionWhen(session.start, now, st)) else st.sessionMatches.format(session.matches, sessionWhen(session.start, now, st)),
+            style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textPrimary
+        )
     }
 }

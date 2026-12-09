@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de notification : chevron de rang, monochrome -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2L21,7V17L12,22L3,17V7Z M12,6.2L6.5,17H9.6L12,12.4L14.4,17H17.5Z"
+        android:fillType="evenOdd"/>
+</vector>
