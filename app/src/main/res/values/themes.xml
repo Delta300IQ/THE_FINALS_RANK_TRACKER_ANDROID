@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.THEFINALSTracker" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Thème sombre : évite le flash blanc au lancement et garde des icônes système claires -->
+    <style name="Theme.THEFINALSTracker" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+    </style>
 </resources>

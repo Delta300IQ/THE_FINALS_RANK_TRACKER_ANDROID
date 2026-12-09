@@ -7,25 +7,31 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.IconTile
+import com.example.finalsranktracker.ui.LinkRow
+import com.example.finalsranktracker.ui.PrimaryButton
+import com.example.finalsranktracker.ui.Ui
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -42,354 +48,271 @@ internal fun TabHome(
 
     val deltas = remember(currentSeasonEntries) { currentSeasonEntries.map { it.rank }.zipWithNext { a, b -> b - a } }
     val winStreak = remember(deltas) { deltas.asReversed().takeWhile { it > 0 }.size }
-    val totalGainRS = remember(deltas) { deltas.filter { it > 0 }.sum() }
-    val totalLossRS = remember(deltas) { deltas.filter { it < 0 }.sumOf { abs(it) } }
-    val winRate = remember(totalGainRS, totalLossRS) {
-        if (totalGainRS + totalLossRS > 0) ((totalGainRS.toFloat() / (totalGainRS + totalLossRS)) * 100).roundToInt() else null
+    // Win rate = part des matchs gagnés (RS en hausse), et non plus la part des RS gagnés
+    val winRate = remember(deltas) {
+        val decided = deltas.filter { it != 0 }
+        if (decided.isNotEmpty()) ((decided.count { it > 0 }.toFloat() / decided.size) * 100).roundToInt() else null
     }
-
-    val deltaScale by animateFloatAsState(targetValue = if (delta != null && delta >= 0) 1.1f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "DeltaPulse")
-    val streakFlameScale = remember { Animatable(1f) }
-    LaunchedEffect(winStreak) {
-        if (winStreak >= 2) {
-            streakFlameScale.snapTo(1.5f)
-            streakFlameScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
-        } else {
-            streakFlameScale.snapTo(1f)
-        }
-    }
-
-    val flameTransition = rememberInfiniteTransition(label = "Flicker")
-    val flameFlicker by flameTransition.animateFloat(initialValue = 0.9f, targetValue = 1.15f, animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "FlameFlicker")
-    val flameGlowAlpha by flameTransition.animateFloat(initialValue = 0.35f, targetValue = 0.65f, animationSpec = infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "FlameGlow")
 
     var showGoalSelector by remember { mutableStateOf(false) }
-    var isGoalExpanded by remember { mutableStateOf(false) }
     val goalValue = rankGoals[selectedSeason]
     val estimatedMatchesToGoal = remember(goalValue, currentRank, currentSeasonEntries) {
         if (goalValue != null && currentRank != null && goalValue > currentRank) estimateMatchesToGoal(currentSeasonEntries, currentRank, goalValue) else null
     }
 
-    var expandedMatchIndex by remember { mutableStateOf<Int?>(null) }
-    var deleteConfirmIndex by remember { mutableStateOf<Int?>(null) }
-
-    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 80.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
 
         if (currentSeasonEntries.isEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(24.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = s.emptyDashboardInfo, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { onNavigateToHistory() },
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.Black),
-                        shape = RoundedCornerShape(4.dp),
-                        elevation = ButtonDefaults.buttonElevation(0.dp)
-                    ) {
-                        Text(
-                            text = s.emptyHomeImportBtn.uppercase(),
-                            fontFamily = BarlowCondensed,
-                            fontWeight = FontWeight.Bold,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.5.sp,
-                            color = Color.Black
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(40.dp))
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(painter = painterResource(id = R.drawable.namatama_dashboard), contentDescription = "Empty Dashboard", modifier = Modifier.size(250.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.xl),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(painter = painterResource(id = R.drawable.namatama_dashboard), contentDescription = null, modifier = Modifier.size(180.dp))
+                Spacer(modifier = Modifier.height(Ui.lg))
+                Text(
+                    text = if (isEnglish) "NO MATCH THIS SEASON YET" else "AUCUN MATCH CETTE SAISON",
+                    style = Ui.headline, color = palette.textPrimary, textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(Ui.xs))
+                Text(
+                    text = if (isEnglish) "Add your current Rank Score with the + button, or import your history if you are in the Top 10,000."
+                           else "Ajoute ton Rank Score actuel avec le bouton +, ou importe ton historique si tu es dans le Top 10 000.",
+                    style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textMuted, textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(Ui.lg))
+                PrimaryButton(text = s.emptyHomeImportBtn, accent = palette.accent, modifier = Modifier.fillMaxWidth(), onClick = onNavigateToHistory)
             }
         } else {
-            CurrentRankCard(currentRank, playerProfile?.globalRank, animatedRankScore, animatedRankBrush, delta, deltaScale, winRate, winStreak, streakFlameScale.value, flameFlicker, flameGlowAlpha, palette, s, isEnglish, isDarkMode)
+            CurrentRankCard(currentRank, playerProfile?.globalRank, animatedRankScore, animatedRankBrush, delta, winRate, winStreak, currentSeasonEntries.size, palette, s, isEnglish)
 
             val tiltCount = deltas.asReversed().takeWhile { it < 0 }.size
-            val isTilting = tiltCount >= 3
-            if (isTilting) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Box(
+            if (tiltCount >= 3) {
+                Spacer(modifier = Modifier.height(Ui.md))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(palette.red.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-                        .border(1.dp, palette.red, RoundedCornerShape(8.dp))
-                        .padding(16.dp)
+                        .height(IntrinsicSize.Min)
+                        .background(palette.surface, Ui.radius)
+                        .border(1.dp, palette.red.copy(alpha = 0.6f), Ui.radius)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.namatama_stop),
-                            contentDescription = "Stop",
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(Modifier.width(16.dp))
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(palette.red))
+                    Row(modifier = Modifier.padding(Ui.md), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painter = painterResource(id = R.drawable.namatama_stop), contentDescription = null, modifier = Modifier.size(48.dp))
+                        Spacer(Modifier.width(Ui.md))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isEnglish) "TILT WARNING" else "ALERTE TILT",
-                                color = Color.White,
-                                fontFamily = BarlowCondensed,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
+                            Text(text = if (isEnglish) "TILT WARNING" else "ALERTE TILT", style = Ui.label, color = palette.red)
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = if (isEnglish) "You've lost $tiltCount matches in a row. Consider taking a break to preserve your rank!" else "Vous avez perdu $tiltCount matchs d'affilée. Faites une pause pour préserver votre rang !",
-                                color = palette.textPrimary,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp
+                                text = if (isEnglish) "$tiltCount losses in a row. A short break could save your rank."
+                                       else "$tiltCount défaites d'affilée. Une petite pause pourrait sauver ton rang.",
+                                style = Ui.body.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp), color = palette.textPrimary
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).clickable { isGoalExpanded = !isGoalExpanded }.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)) {
-                Column {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = s.rankGoalTitle, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        if (goalValue != null && !showGoalSelector && isGoalExpanded) {
-                            Row {
-                                Text(text = "✎", color = palette.cyan, fontSize = 15.sp, modifier = Modifier.clickable { showGoalSelector = true }.padding(4.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "✕", color = palette.red, fontSize = 16.sp, modifier = Modifier.clickable { onClearGoal(); isGoalExpanded = false }.padding(4.dp))
+            // ── Objectif de rang ──
+            Spacer(modifier = Modifier.height(Ui.xl))
+            SectionLabel(s.rankGoalTitle, palette, forceWhite = true, largeText = true)
+            Spacer(modifier = Modifier.height(Ui.sm))
+            Column(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg)) {
+                if (goalValue == null || showGoalSelector) {
+                    val qualifyingTiers = RANK_TIERS.filter { currentRank == null || it.first > currentRank }
+                    if (!showGoalSelector) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Ui.touch).clickable(role = Role.Button) { showGoalSelector = true },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(s.rankGoalPlaceholder, style = Ui.body, color = palette.accent, modifier = Modifier.weight(1f))
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.accent)
+                        }
+                    } else if (qualifyingTiers.isEmpty()) {
+                        Text(s.rankGoalAlreadyMax, style = Ui.body, color = palette.textMuted)
+                    } else {
+                        Text(if (isEnglish) "Pick a target rank" else "Choisis un rang à atteindre", style = Ui.caption, color = palette.textMuted)
+                        Spacer(Modifier.height(Ui.sm))
+                        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                            qualifyingTiers.forEach { (threshold, name) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = Ui.touch)
+                                        .clickable(role = Role.Button) { onSaveGoal(threshold); showGoalSelector = false }
+                                        .padding(horizontal = Ui.xs),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Image(painter = painterResource(id = rankLogoResFor(threshold)), contentDescription = null, modifier = Modifier.size(32.dp))
+                                    Spacer(Modifier.width(Ui.md))
+                                    Text(getLocalizedRankName(name, isEnglish), style = Ui.body, color = palette.textPrimary, modifier = Modifier.weight(1f))
+                                    Text("${formatNum(threshold)} RS", style = Ui.number.copy(fontSize = 15.sp), color = palette.textMuted)
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border.copy(alpha = 0.4f)))
+                            }
+                        }
+                        Spacer(Modifier.height(Ui.sm))
+                        Text(
+                            s.cancelWord, style = Ui.label, color = palette.textMuted,
+                            modifier = Modifier.clickable(role = Role.Button) { showGoalSelector = false }.padding(vertical = Ui.md)
+                        )
+                    }
+                } else {
+                    val goalRankName = getLocalizedRankName(rankNameFor(goalValue), isEnglish)
+                    val isReached = currentRank != null && currentRank >= goalValue
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (isReached || (currentRank != null && currentRank >= 55000)) {
+                            Image(painter = painterResource(id = R.drawable.namatama_objectif), contentDescription = null, modifier = Modifier.size(72.dp))
+                        } else {
+                            Image(painter = painterResource(id = rankLogoResFor(goalValue)), contentDescription = null, modifier = Modifier.size(72.dp))
+                        }
+                        Spacer(Modifier.width(Ui.md))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(goalRankName.uppercase(), style = Ui.headline, color = palette.textPrimary)
+                            Text("${formatNum(goalValue)} RS", style = Ui.number.copy(fontSize = 15.sp), color = palette.textMuted)
+                            Spacer(modifier = Modifier.height(Ui.xs))
+                            when {
+                                isReached -> Text(s.rankGoalReached, style = Ui.body, color = palette.green)
+                                estimatedMatchesToGoal != null -> {
+                                    val matchesPerDay = if (currentSeasonEntries.size > 1) {
+                                        val days = (currentSeasonEntries.last().timestamp - currentSeasonEntries.first().timestamp) / (1000.0 * 60 * 60 * 24)
+                                        if (days >= 0.1) currentSeasonEntries.size / days else 0.0
+                                    } else 0.0
+                                    val dateStr = if (matchesPerDay > 0.5) {
+                                        val daysRem = (estimatedMatchesToGoal / matchesPerDay).roundToInt()
+                                        if (daysRem == 0) " · " + if (isEnglish) "today" else "aujourd'hui"
+                                        else " · ~$daysRem " + if (isEnglish) (if (daysRem > 1) "days" else "day") else (if (daysRem > 1) "jours" else "jour")
+                                    } else ""
+                                    Text(
+                                        text = (if (isEnglish) "~$estimatedMatchesToGoal matches to go" else "~$estimatedMatchesToGoal matchs restants") + dateStr,
+                                        style = Ui.body, color = palette.accent
+                                    )
+                                }
+                                else -> Text(s.rankGoalNotEnoughData, style = Ui.caption, color = palette.textMuted)
                             }
                         }
                     }
-                    if (goalValue == null || showGoalSelector) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val qualifyingTiers = RANK_TIERS.filter { currentRank == null || it.first > currentRank }
-                        Text(text = s.rankGoalPlaceholder, color = palette.cyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { showGoalSelector = true })
-
-                        if (showGoalSelector) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            if (qualifyingTiers.isEmpty()) {
-                                Text(s.rankGoalAlreadyMax, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 12.sp)
-                            } else {
-                                Column(modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()).finalsCard(palette, baseColor = palette.surfaceAlt).padding(8.dp)) {
-                                    qualifyingTiers.forEach { (threshold, name) ->
-                                        Text(text = "${getLocalizedRankName(name, isEnglish)} · ${formatNum(threshold)} RS", color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clickable { onSaveGoal(threshold); showGoalSelector = false }.padding(vertical = 6.dp))
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        val goalRankName = getLocalizedRankName(rankNameFor(goalValue), isEnglish)
-                        val isReached = currentRank != null && currentRank >= goalValue
-                        Row(modifier = Modifier.fillMaxWidth().offset(y = (-4).dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "${formatNum(goalValue)} RS · $goalRankName", color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                when {
-                                    isReached -> { Text(s.rankGoalReached, color = palette.green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                                    estimatedMatchesToGoal != null -> {
-                                        val matchesPerDay = if (currentSeasonEntries.size > 1) {
-                                            val days = (currentSeasonEntries.last().timestamp - currentSeasonEntries.first().timestamp) / (1000.0 * 60 * 60 * 24)
-                                            if (days >= 0.1) currentSeasonEntries.size / days else 0.0
-                                        } else 0.0
-                                        val dateStr = if (matchesPerDay > 0.5) {
-                                            val daysRem = (estimatedMatchesToGoal / matchesPerDay).roundToInt()
-                                            if (daysRem == 0) " · " + if (isEnglish) "Today" else "Aujourd'hui"
-                                            else " · $daysRem " + if (isEnglish) (if (daysRem > 1) "days" else "day") else (if (daysRem > 1) "jours" else "jour")
-                                        } else ""
-                                        Text(text = "${s.rankGoalEstimatePrefix}$estimatedMatchesToGoal ${s.rankGoalEstimateSuffix} $goalRankName$dateStr", color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    else -> { Text(s.rankGoalNotEnoughData, color = palette.textMuted, fontSize = 12.sp) }
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            if (isReached || (currentRank != null && currentRank >= 55000)) {
-                                Image(painter = painterResource(id = R.drawable.namatama_objectif), contentDescription = "Goal Reached", modifier = Modifier.size(130.dp))
-                            } else {
-                                Image(painter = painterResource(id = rankLogoResFor(goalValue)), contentDescription = goalRankName, modifier = Modifier.size(130.dp))
-                            }
-                        }
+                    Spacer(Modifier.height(Ui.sm))
+                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                        IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Change goal" else "Modifier l'objectif", tint = palette.cyan, onClick = { showGoalSelector = true })
+                        Spacer(Modifier.width(Ui.sm))
+                        IconTile(icon = Icons.Filled.Close, contentDescription = if (isEnglish) "Remove goal" else "Supprimer l'objectif", tint = palette.red, onClick = onClearGoal)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-            SectionLabel(if (isEnglish) "RECENT TREND (LAST 10)" else "TENDANCE RÉCENTE (10 DERNIERS)", palette, forceWhite = true, largeText = true)
-            Spacer(modifier = Modifier.height(8.dp))
-
+            // ── Tendance récente ──
+            Spacer(modifier = Modifier.height(Ui.xl))
+            SectionLabel(if (isEnglish) "LAST 10 MATCHES" else "10 DERNIERS MATCHS", palette, forceWhite = true, largeText = true)
+            Spacer(modifier = Modifier.height(Ui.sm))
             val sparklineEntries = remember(currentSeasonEntries) { currentSeasonEntries.takeLast(10) }
             if (sparklineEntries.size >= 2) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(110.dp)
-                        .finalsCard(palette)
-                        .padding(16.dp)
-                ) {
-                    SparklineChart(entries = sparklineEntries, palette = palette)
+                val net = sparklineEntries.last().rank - sparklineEntries.first().rank
+                Column(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(formatSigned(net), style = Ui.number.copy(fontSize = 24.sp), color = if (net >= 0) palette.green else palette.red)
+                        Spacer(Modifier.width(Ui.sm))
+                        Text("RS", style = Ui.caption, color = palette.textMuted, modifier = Modifier.padding(bottom = 3.dp))
+                    }
+                    Spacer(Modifier.height(Ui.sm))
+                    Box(modifier = Modifier.fillMaxWidth().height(96.dp)) {
+                        SparklineChart(entries = sparklineEntries, palette = palette)
+                    }
                 }
             } else {
-                Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(16.dp), contentAlignment = Alignment.Center) {
-                    Text(s.noDataPeriod, color = palette.textMuted, fontSize = 13.sp, fontFamily = BarlowCondensed)
+                Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg), contentAlignment = Alignment.Center) {
+                    Text(if (isEnglish) "Play one more match to see your trend." else "Encore un match pour voir ta tendance.", style = Ui.body, color = palette.textMuted)
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
-                    .border(1.dp, palette.border, RoundedCornerShape(4.dp))
-                    .clickable { uriHandler.openUri("https://www.reachthefinals.com/patchnotes") }
-                    .padding(14.dp)
-            ) {
-                Text(text = s.patchNotesLabel, color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, textAlign = TextAlign.Center, letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth())
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
-                    .border(1.dp, Color(0xFF3A4250), RoundedCornerShape(4.dp))
-                    .clickable { uriHandler.openUri(DAVG25_URL) }
-                    .padding(14.dp)
-            ) {
-                Text(text = s.top10kLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, textAlign = TextAlign.Center, letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth())
-            }
+            Spacer(modifier = Modifier.height(Ui.xl))
+            LinkRow(text = s.patchNotesLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri("https://www.reachthefinals.com/patchnotes") }
+            Spacer(modifier = Modifier.height(Ui.sm))
+            LinkRow(text = s.top10kLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }
         }
-    }
-
-    if (deleteConfirmIndex != null) {
-        val idx = deleteConfirmIndex!!
-        AlertDialog(
-            onDismissRequest = { deleteConfirmIndex = null },
-            containerColor = palette.surface,
-            title = { Text(s.deleteConfirm, color = palette.textPrimary) },
-            text = { Text("Match ${idx + 1}", color = palette.textMuted) },
-            confirmButton = { TextButton(onClick = { onDeleteClick(idx); deleteConfirmIndex = null }) { Text(s.confirmWord, color = palette.red) } },
-            dismissButton = { TextButton(onClick = { deleteConfirmIndex = null }) { Text(s.cancelWord, color = palette.textMuted) } }
-        )
     }
 }
 
 @Composable
 internal fun CurrentRankCard(
-    currentRank: Int?, globalRank: Int?, animatedRankScore: Int, animatedRankBrush: Brush, delta: Int?, deltaScale: Float,
-    winRate: Int?, winStreak: Int, streakFlameScale: Float, flameFlicker: Float, flameGlowAlpha: Float,
-    palette: Palette, s: Strings, isEnglish: Boolean, isDarkMode: Boolean
+    currentRank: Int?, globalRank: Int?, animatedRankScore: Int, rankBrush: Brush, delta: Int?,
+    winRate: Int?, winStreak: Int, matchCount: Int, palette: Palette, s: Strings, isEnglish: Boolean
 ) {
     val rankName = rankNameFor(currentRank ?: 0, globalRank)
     val isRuby = rankName == "Ruby"
+    val progressInfo = currentRank?.let { getProgressToNextRank(it, globalRank) }
 
-    val rankColors = remember(rankName, palette) {
-        when {
-            rankName.contains("Bronze") -> listOf(Color(0xFF7A4B28), Color(0xFFCD7F32), Color(0xFFF0C294), Color(0xFFCD7F32), Color(0xFF7A4B28))
-            rankName.contains("Silver") || rankName.contains("Argent") -> listOf(Color(0xFF707B7C), Color(0xFFBDC3C7), Color(0xFFF2F4F4), Color(0xFFBDC3C7), Color(0xFF707B7C))
-            rankName.contains("Gold") || rankName.contains("Or") -> listOf(Color(0xFF9A7B31), Color(0xFFE6C667), Color(0xFFFFF5D1), Color(0xFFE6C667), Color(0xFF9A7B31))
-            rankName.contains("Platinum") || rankName.contains("Platine") -> listOf(Color(0xFF3A506B), Color(0xFF64DFDF), Color(0xFFE0FAFF), Color(0xFF64DFDF), Color(0xFF3A506B))
-            rankName.contains("Diamond") || rankName.contains("Diamant") -> listOf(Color(0xFF480CA8), Color(0xFF4CC9F0), Color(0xFFEAF8FF), Color(0xFF4CC9F0), Color(0xFF480CA8))
-            isRuby -> listOf(Color(0xFF800020), Color(0xFFFF0F50), Color(0xFFFFCCD5), Color(0xFFFF0F50), Color(0xFF800020))
-            else -> listOf(palette.accent, palette.accentOn, palette.accent)
+    Column(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(s.currentRankLabel, style = Ui.label, color = palette.textMuted)
+                Text(
+                    getLocalizedRankName(rankName, isEnglish).uppercase(),
+                    style = Ui.headline.copy(fontSize = 24.sp, fontStyle = FontStyle.Italic, brush = rankBrush)
+                )
+                Spacer(Modifier.height(Ui.xs))
+                if (isRuby && globalRank != null) {
+                    Text("#${formatNum(globalRank)}", style = Ui.display.copy(brush = rankBrush))
+                    Text("${formatNum(currentRank)} RS", style = Ui.number, color = palette.textMuted)
+                } else {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(formatNum(animatedRankScore), style = Ui.display.copy(brush = rankBrush))
+                        Spacer(Modifier.width(Ui.xs))
+                        Text("RS", style = Ui.label, color = palette.textMuted, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                }
+                if (delta != null) {
+                    Text(
+                        text = (if (delta >= 0) "▲ +" else "▼ −") + formatNum(abs(delta)) + if (isEnglish) "  last match" else "  dernier match",
+                        style = Ui.number.copy(fontSize = 15.sp),
+                        color = if (delta >= 0) palette.green else palette.red
+                    )
+                }
+            }
+            if (currentRank != null) {
+                Image(painter = painterResource(id = rankLogoResFor(currentRank, globalRank)), contentDescription = getLocalizedRankName(rankName, isEnglish), modifier = Modifier.size(116.dp))
+            }
+        }
+
+        // Progression vers le rang suivant
+        if (progressInfo != null) {
+            val (pct, remaining, nextName) = progressInfo
+            val animatedPct by animateFloatAsState(pct / 100f, tween(700, easing = FastOutSlowInEasing), label = "RankProgress")
+            Spacer(Modifier.height(Ui.md))
+            Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(Ui.radius).background(Color.White.copy(alpha = 0.12f))) {
+                Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(animatedPct).background(rankBrush))
+            }
+            Spacer(Modifier.height(Ui.xs))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "${formatNum(remaining)} RS ${s.nextRankPrefix} ${getLocalizedRankName(nextName, isEnglish)}",
+                    style = Ui.caption, color = palette.textMuted, modifier = Modifier.weight(1f)
+                )
+                Text("$pct %", style = Ui.number.copy(fontSize = 13.sp), color = palette.textMuted)
+            }
+        }
+
+        // Chiffres clés
+        Spacer(Modifier.height(Ui.md))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border.copy(alpha = 0.5f)))
+        Spacer(Modifier.height(Ui.md))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            KeyFigure(label = s.winRateLabel, value = winRate?.let { "$it %" } ?: "—", color = palette.textPrimary, modifier = Modifier.weight(1f))
+            KeyFigure(
+                label = if (isEnglish) "Win streak" else "Série",
+                value = if (winStreak >= 2) "×$winStreak" else "—",
+                color = if (winStreak >= 3) palette.accent else palette.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            KeyFigure(label = s.matches, value = matchCount.toString(), color = palette.textPrimary, modifier = Modifier.weight(1f))
         }
     }
+}
 
-    val progressTransition = rememberInfiniteTransition(label = "ProgressShimmer")
-    val progressOffsetY by progressTransition.animateFloat(initialValue = 800f, targetValue = -400f, animationSpec = infiniteRepeatable(animation = tween(2500, easing = LinearEasing), repeatMode = RepeatMode.Restart), label = "ProgressOffset")
-    val verticalProgressBrush = Brush.verticalGradient(colors = rankColors, startY = progressOffsetY + 400f, endY = progressOffsetY)
-
-    Box(modifier = Modifier.fillMaxWidth().finalsCard(palette, cornerRadius = 4.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = s.currentRankLabel,
-                    color = palette.textMuted,
-                    fontFamily = BarlowCondensed,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-
-                if (isRuby && globalRank != null) {
-                    Text(
-                        text = "${s.topWorldPrefix} $globalRank",
-                        style = TextStyle(brush = animatedRankBrush, fontFamily = BarlowCondensed, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                    )
-                } else {
-                    Text(
-                        text = formatNum(animatedRankScore),
-                        style = TextStyle(brush = animatedRankBrush, fontFamily = BarlowCondensed, fontSize = 52.sp, fontWeight = FontWeight.Bold)
-                    )
-                }
-
-                if (delta != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = (if (delta >= 0) "▲ +" else "▼ -") + formatNum(abs(delta)),
-                        color = if (delta >= 0) palette.green else palette.red,
-                        fontFamily = BarlowCondensed,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        modifier = Modifier.scale(deltaScale)
-                    )
-                }
-
-                if (winRate != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "${s.winRateLabel}: $winRate%",
-                        color = palette.accent,
-                        fontFamily = BarlowCondensed,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                }
-
-                if (winStreak >= 2) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val streakIntensity = ((winStreak - 2).coerceIn(0, 8)) / 8f
-                    val streakColor = androidx.compose.ui.graphics.lerp(Color(0xFFFFA726), palette.red, streakIntensity)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.scale(streakFlameScale * flameFlicker)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Box(modifier = Modifier.size((22 + streakIntensity * 10).dp).background(brush = Brush.radialGradient(colors = listOf(streakColor.copy(alpha = flameGlowAlpha), Color.Transparent)), shape = CircleShape))
-                            Text(text = "🔥", fontSize = (14 + streakIntensity * 8).sp)
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "${s.winStreakLabel} x$winStreak", color = streakColor, fontSize = (13 + streakIntensity * 3).sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-
-            if (currentRank != null) {
-                val progressInfo = getProgressToNextRank(currentRank, globalRank)
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(end = 8.dp)) {
-                    Image(painter = painterResource(id = rankLogoResFor(currentRank, globalRank)), contentDescription = rankName, modifier = Modifier.size(140.dp))
-
-                    if (progressInfo != null) {
-                        val (_, remaining, nextName) = progressInfo
-                        val localizedNextName = getLocalizedRankName(nextName, isEnglish)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "${formatNum(remaining)} ${s.rsRemaining}\n${s.nextRankPrefix} $localizedNextName", color = palette.textMuted, fontSize = 12.sp, letterSpacing = 0.5.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
-                    } else if (isRuby && globalRank != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "${formatNum(currentRank)} RS", color = palette.cyan, fontSize = 13.sp, letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-                    } else {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = s.rubyMax, color = palette.cyan, fontSize = 12.sp, letterSpacing = 1.0.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
-                    }
-                }
-
-                if (progressInfo != null) {
-                    val (percentage, _, _) = progressInfo
-                    Box(modifier = Modifier.width(12.dp).fillMaxHeight().padding(vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(palette.surfaceAlt.copy(alpha = 0.7f).let { androidx.compose.ui.graphics.lerp(it, androidx.compose.ui.graphics.Color.White, 0.15f) })) {
-                        Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(fraction = percentage / 100f).align(Alignment.BottomCenter).clip(RoundedCornerShape(6.dp)).background(verticalProgressBrush))
-                    }
-                } else {
-                    Box(modifier = Modifier.width(12.dp).fillMaxHeight().padding(vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(verticalProgressBrush))
-                }
-            }
-        }
+@Composable
+private fun KeyFigure(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(label.uppercase(), style = Ui.caption.copy(letterSpacing = 1.sp), color = Ui.idle)
+        Text(value, style = Ui.number.copy(fontSize = 22.sp), color = color)
     }
 }
 

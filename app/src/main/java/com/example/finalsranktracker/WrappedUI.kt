@@ -101,7 +101,7 @@ internal fun WrappedUI(
                 Text(
                     text = "$endRank RS",
                     color = Color.White,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontFamily = BarlowCondensed,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp
                 )
@@ -153,7 +153,7 @@ private fun WrappedStat(label: String, value: String, palette: Palette) {
         Text(
             text = value,
             color = Color.White,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontFamily = BarlowCondensed,
             fontWeight = FontWeight.Bold,
             fontSize = 42.sp
         )

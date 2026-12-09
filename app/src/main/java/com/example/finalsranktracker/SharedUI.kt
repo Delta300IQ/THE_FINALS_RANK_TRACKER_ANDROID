@@ -39,6 +39,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.Ui
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
+import com.example.finalsranktracker.ui.IconTile
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -50,31 +55,18 @@ internal fun StatChip(
     Column(
         modifier = modifier
             .finalsCard(palette)
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = Ui.md, vertical = Ui.md)
     ) {
-        // Ligne accent en haut du chip
-        Box(modifier = Modifier.width(20.dp).height(2.dp).background(valueColor.copy(alpha = 0.8f), RoundedCornerShape(1.dp)))
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            label.uppercase(),
-            color = palette.textMuted,
-            fontFamily = BarlowCondensed,
-            fontSize = 11.sp,
-            letterSpacing = 1.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 11.sp
-        )
-        if (rankName != null) {
-            Text(rankName, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 11.sp, letterSpacing = 0.5.sp, lineHeight = 11.sp)
-        } else {
-            Text(" ", fontFamily = BarlowCondensed, fontSize = 11.sp, lineHeight = 11.sp)
-        }
-        Spacer(modifier = Modifier.height(4.dp))
+        Box(modifier = Modifier.width(20.dp).height(3.dp).background(valueColor))
+        Spacer(modifier = Modifier.height(Ui.sm))
+        Text(label.uppercase(), style = Ui.caption.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp), color = Ui.idle, maxLines = 1)
         if (valueBrush != null) {
-            Text(value, style = TextStyle(brush = valueBrush, fontSize = valueFontSize, fontWeight = FontWeight.Bold, fontFamily = BarlowCondensed))
+            Text(value, style = Ui.number.copy(fontSize = valueFontSize, brush = valueBrush))
         } else {
-            Text(value, color = valueColor, fontFamily = BarlowCondensed, fontSize = valueFontSize, fontWeight = FontWeight.Bold)
+            Text(value, style = Ui.number.copy(fontSize = valueFontSize), color = palette.textPrimary)
+        }
+        if (rankName != null) {
+            Text(rankName, style = Ui.caption, color = palette.textMuted, maxLines = 1)
         }
     }
 }
@@ -82,34 +74,32 @@ internal fun StatChip(
 
 @Composable
 internal fun DetailLine(label: String, value: Int?, palette: Palette, labelColor: Color = palette.textMuted) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = labelColor, fontFamily = BarlowCondensed, fontSize = 13.sp, letterSpacing = 0.5.sp)
-        val color = if (value == null) palette.textMuted else if (value >= 0) palette.green else palette.red
-        Text(text = formatSigned(value), color = color, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    }
+    val color = if (value == null) palette.textMuted else if (value >= 0) palette.green else palette.red
+    DetailLineText(label, formatSigned(value), color, palette, labelColor)
 }
 
 @Composable
-internal fun DetailLineText(label: String, value: String, valueColor: Color, palette: Palette) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 13.sp, letterSpacing = 0.5.sp)
-        Text(text = value, color = valueColor, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+internal fun DetailLineText(label: String, value: String, valueColor: Color, palette: Palette, labelColor: Color = palette.textMuted) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = Ui.body.copy(fontWeight = FontWeight.Medium, fontSize = 15.sp), color = labelColor, modifier = Modifier.weight(1f))
+        Text(text = value, style = Ui.number, color = valueColor)
     }
 }
 
-// Label de section style The Finals
+// Titre de section style THE FINALS : barre jaune + capitales
 @Composable
 internal fun SectionLabel(text: String, palette: Palette, forceWhite: Boolean = false, largeText: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.width(3.dp).height(if (largeText) 20.dp else 14.dp).background(palette.accent, RoundedCornerShape(1.dp)))
-        Spacer(modifier = Modifier.width(6.dp))
+        Box(modifier = Modifier.width(4.dp).height(if (largeText) 18.dp else 14.dp).background(palette.accent))
+        Spacer(modifier = Modifier.width(Ui.sm))
         Text(
             text = text.uppercase(),
-            color = if (forceWhite) Color.White else palette.textMuted,
-            fontFamily = BarlowCondensed,
-            fontSize = if (largeText) 16.sp else 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp
+            style = if (largeText) Ui.label.copy(fontSize = 17.sp, letterSpacing = 1.5.sp) else Ui.label,
+            color = if (forceWhite) Color.White else palette.textMuted
         )
     }
 }
@@ -117,30 +107,20 @@ internal fun SectionLabel(text: String, palette: Palette, forceWhite: Boolean = 
 
 @Composable
 internal fun PeriodTab(label: String, selected: Boolean, palette: Palette, onClick: () -> Unit) {
-    // Style exact The Finals : actif = blanc/noir, inactif = #2A3038/gris
+    // Onglet segmenté : actif = blanc/noir (comme le jeu), inactif = sombre/gris
     Box(
         modifier = Modifier
-            .background(
-                color = if (selected) Color.White else Color(0xFF2A3038),
-                shape = RoundedCornerShape(4.dp)
-            )
-            .border(
-                width = if (selected) 0.dp else 1.dp,
-                color = Color(0xFF3A4250),
-                shape = RoundedCornerShape(4.dp)
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .heightIn(min = 40.dp)
+            .background(if (selected) Color.White else Ui.inkRaised, Ui.radius)
+            .border(1.dp, if (selected) Color.White else Ui.line, Ui.radius)
+            .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onClick() }
+            .padding(horizontal = Ui.md),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label.uppercase(),
-            color = if (selected) Color.Black else Color(0xFF8C9DAA),
-            fontFamily = BarlowCondensed,
-            fontWeight = FontWeight.Bold,
-            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-            fontSize = 12.sp,
-            letterSpacing = 0.5.sp
+            style = Ui.label.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+            color = if (selected) Color.Black else Ui.idle
         )
     }
 }
@@ -161,9 +141,9 @@ internal fun PerformanceChartSection(
                 Spacer(modifier = Modifier.width(4.dp))
                 PeriodTab(s.periodAll, chartPeriod == ChartPeriod.ALL, palette) { onSelectPeriod(ChartPeriod.ALL) }
             }
-            Row {
-                Text(text = s.zoomOut, color = Color.White, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onZoomOut() }.padding(6.dp))
-                Text(text = s.zoomIn, color = Color.White, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onZoomIn() }.padding(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(Ui.xs)) {
+                Box(modifier = Modifier.size(44.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomOut) { onZoomOut() }, contentAlignment = Alignment.Center) { Text(text = s.zoomOut, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
+                Box(modifier = Modifier.size(44.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomIn) { onZoomIn() }, contentAlignment = Alignment.Center) { Text(text = s.zoomIn, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -193,9 +173,9 @@ internal fun PerformanceChartSection(
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "MATCH ${point.absoluteIndex + 1} · ${formatNum(point.rank)} RS", color = Color.White, fontFamily = BarlowCondensed, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "✎", color = palette.cyan, fontSize = 16.sp, modifier = Modifier.clickable { onChartEditClick(point.absoluteIndex) })
-                            Text(text = "✕", color = palette.textMuted, fontSize = 16.sp, modifier = Modifier.clickable { onSelectPoint(null) })
+                        Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = if (isEnglish) "Edit match" else "Modifier le match", tint = palette.cyan, bordered = false) { onChartEditClick(point.absoluteIndex) }
+                            IconTile(icon = androidx.compose.material.icons.Icons.Filled.Close, contentDescription = if (isEnglish) "Close" else "Fermer", tint = palette.textMuted, bordered = false) { onSelectPoint(null) }
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -207,7 +187,7 @@ internal fun PerformanceChartSection(
                             val sortedTags = correspondingEntry.notes.map { translateTag(it, isEnglish) }.sortedWith(TAG_COMPARATOR)
                             sortedTags.forEach { tag ->
                                 Text(
-                                    text = tag, color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    text = tag, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(2.dp))
                                         .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
@@ -455,10 +435,10 @@ internal fun TimePerformanceBarChart(labels: List<String>, values: List<Double?>
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = label, color = palette.textMuted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text(text = label, color = palette.textMuted, fontSize = 12.sp, fontFamily = BarlowCondensed)
                 val formatText = if (value != null) formatSigned(value.roundToInt()) else "—"
                 val formatColor = when { value == null -> palette.textMuted; value >= 0 -> palette.green; else -> palette.red }
-                Text(text = formatText, color = formatColor, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Text(text = formatText, color = formatColor, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -559,7 +539,7 @@ internal fun SeasonComparisonTable(
             Text(" ", fontSize = 12.sp, modifier = Modifier.width(130.dp))
             Row(modifier = Modifier.weight(1f).horizontalScroll(sState)) {
                 allKeys.forEachIndexed { idx, key ->
-                    Text("S$key", color = colors[idx], fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
+                    Text("S$key", color = colors[idx], fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = BarlowCondensed, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -619,10 +599,10 @@ internal fun SeasonComparisonTable(
 
         val drawRow = @Composable { label: String, key: String ->
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text(label, color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+                Text(label, color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
                 Row(modifier = Modifier.weight(1f).horizontalScroll(sState)) {
                     stats.forEachIndexed { idx, sMap ->
-                        Text(sMap[key] as androidx.compose.ui.text.AnnotatedString, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
+                        Text(sMap[key] as androidx.compose.ui.text.AnnotatedString, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -812,20 +792,21 @@ internal fun TagChip(
     tag: String, isSelected: Boolean, palette: Palette, fontSize: TextUnit,
     onLongClick: (() -> Unit)? = null, onClick: () -> Unit
 ) {
-    // Style identique à la carte export data : fond sombre, bordure
-    val bgColor = if (isSelected) Color.White else Color(0xFF1A1F26)
-    val borderColor = if (isSelected) Color.White else palette.border
-    val textColor = if (isSelected) Color.Black else palette.textPrimary
-    val textWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
-
+    // Tag : sélectionné = blanc/noir (même langage que les onglets), sinon sombre avec bordure
     Box(
         modifier = Modifier
-            .background(color = bgColor, shape = RoundedCornerShape(4.dp))
-            .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(4.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp) // padding plus large comme la carte
+            .heightIn(min = 40.dp)
+            .background(if (isSelected) Color.White else Ui.ink, Ui.radius)
+            .border(1.dp, if (isSelected) Color.White else palette.border, Ui.radius)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = androidx.compose.ui.semantics.Role.Checkbox)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text = tag, color = textColor, fontFamily = BarlowCondensed, fontSize = fontSize, fontWeight = textWeight, letterSpacing = 0.5.sp)
+        Text(
+            text = tag,
+            style = Ui.body.copy(fontSize = maxOf(fontSize.value, 13f).sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold),
+            color = if (isSelected) Color.Black else palette.textPrimary
+        )
     }
 }
 
@@ -839,107 +820,71 @@ internal fun MatchCard(
     val stripColor = when {
         delta == null -> palette.border
         delta > 0 -> palette.green
-        else -> palette.red
+        delta < 0 -> palette.red
+        else -> palette.border
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .finalsCard(palette)
-            .clickable { onToggleExpand() }
+            .clickable(onClickLabel = if (isEnglish) "Details" else "Détails") { onToggleExpand() }
     ) {
-        // Barre colorée gauche style The Finals
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .fillMaxHeight()
-                .background(stripColor)
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
+        // Barre de résultat à gauche (vert = gain, rouge = perte)
+        Box(modifier = Modifier.width(4.dp).fillMaxHeight().background(stripColor))
+        Column(modifier = Modifier.weight(1f).padding(horizontal = Ui.md, vertical = Ui.md)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MATCH ${absoluteIndex + 1}",
-                        color = palette.textPrimary,
-                        fontFamily = BarlowCondensed,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                    if (!isExpanded) {
-                        Text(text = formatDateTime(entry.timestamp, isEnglish), color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 12.sp)
-                    }
+                    Text(text = "MATCH ${absoluteIndex + 1}", style = Ui.label.copy(fontSize = 15.sp), color = palette.textPrimary)
+                    Text(text = formatDateTime(entry.timestamp, isEnglish), style = Ui.caption, color = palette.textMuted)
                 }
-                Text(
-                    text = "${formatNum(entry.rank)} RS",
-                    color = palette.textPrimary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(82.dp),
-                    textAlign = TextAlign.End
-                )
-                if (delta != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    val color = if (delta >= 0) palette.green else palette.red
-                    val symbol = if (delta >= 0) "▲+" else "▼-"
-                    Text(
-                        text = symbol + formatNum(abs(delta)),
-                        color = color,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.width(66.dp),
-                        textAlign = TextAlign.End
-                    )
-                } else {
-                    Spacer(modifier = Modifier.width(74.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(text = "${formatNum(entry.rank)} RS", style = Ui.number.copy(fontSize = 17.sp), color = palette.textPrimary)
+                    if (delta != null) {
+                        Text(
+                            text = (if (delta >= 0) "▲ +" else "▼ −") + formatNum(abs(delta)),
+                            style = Ui.number.copy(fontSize = 14.sp),
+                            color = if (delta >= 0) palette.green else palette.red
+                        )
+                    } else {
+                        Text(text = if (isEnglish) "start" else "départ", style = Ui.caption, color = palette.textMuted)
+                    }
                 }
             }
+            if (!isExpanded && entry.notes.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(Ui.xs))
+                Text(
+                    text = entry.notes.map { translateTag(it, isEnglish) }.sortedWith(TAG_COMPARATOR).joinToString(" · "),
+                    style = Ui.caption, color = Ui.idle, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
             if (isExpanded) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(palette.border))
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "${s.recordedAt} ${formatDateTime(entry.timestamp, isEnglish)}", color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(text = "✎", color = palette.cyan, fontSize = 15.sp, modifier = Modifier.clickable { onEditClick() })
-                        Text(text = "✕", color = palette.red, fontSize = 14.sp, modifier = Modifier.clickable { onDeleteClick() })
-                    }
-                }
                 if (entry.notes.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Ui.sm))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        val sortedTags = entry.notes.map { translateTag(it, isEnglish) }.sortedWith(TAG_COMPARATOR)
-                        sortedTags.forEach { tag ->
+                        entry.notes.map { translateTag(it, isEnglish) }.sortedWith(TAG_COMPARATOR).forEach { tag ->
                             Text(
-                                text = tag,
-                                color = palette.textPrimary,
-                                fontFamily = BarlowCondensed,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
-                                    .border(1.dp, palette.border, RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                text = tag, style = Ui.caption, color = palette.textPrimary,
+                                modifier = Modifier.background(Ui.ink, Ui.radius).border(1.dp, palette.border, Ui.radius).padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(Ui.md))
                 val vsLow = if (lowRank != null) entry.rank - lowRank else null
                 val vsHigh = if (peakRank != null) entry.rank - peakRank else null
-                Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.bg).padding(10.dp)) {
-                    val lighterText = Color.White.copy(alpha = 0.9f)
-                    DetailLine(s.vsPrevious, delta, palette, lighterText)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    DetailLine(s.vsLowest, vsLow, palette, lighterText)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    DetailLine(s.vsHighest, vsHigh, palette, lighterText)
+                Column(modifier = Modifier.fillMaxWidth().background(Ui.ink, Ui.radius).padding(horizontal = Ui.md, vertical = Ui.xs)) {
+                    DetailLine(s.vsPrevious, delta, palette, palette.textPrimary)
+                    DetailLine(s.vsLowest, vsLow, palette, palette.textPrimary)
+                    DetailLine(s.vsHighest, vsHigh, palette, palette.textPrimary)
+                }
+                Spacer(modifier = Modifier.height(Ui.sm))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Edit, contentDescription = if (isEnglish) "Edit match" else "Modifier le match", tint = palette.cyan, onClick = onEditClick)
+                    Spacer(modifier = Modifier.width(Ui.sm))
+                    IconTile(icon = androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = if (isEnglish) "Delete match" else "Supprimer le match", tint = palette.red, onClick = onDeleteClick)
                 }
             }
         }

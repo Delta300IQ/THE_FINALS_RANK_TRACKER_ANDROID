@@ -23,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.Ui
+import com.example.finalsranktracker.ui.IconTile
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -70,10 +74,10 @@ internal fun TabStats(
 
         if (currentSeasonEntries.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(painter = painterResource(id = R.drawable.namatama_analytics), contentDescription = "Empty Analytics", modifier = Modifier.size(400.dp).padding(top = 40.dp))
+                Image(painter = painterResource(id = R.drawable.namatama_analytics), contentDescription = null, modifier = Modifier.size(220.dp).padding(top = Ui.xl))
             }
             Spacer(modifier = Modifier.height(20.dp))
-            Text(text = s.emptyStats, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(text = s.emptyStats, style = Ui.headline, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val isPeak = currentRank != null && peakRank != null && currentRank == peakRank
@@ -97,7 +101,7 @@ internal fun TabStats(
             Spacer(modifier = Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel(s.detailedStats, palette, forceWhite = true, largeText = true)
-                Text(text = if (compareSeasonsEnabled) "${s.compareSeasonsLabel} ▲" else "${s.compareSeasonsLabel} ▼", color = Color.White, fontFamily = BarlowCondensed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { compareSeasonsEnabled = !compareSeasonsEnabled; if (!compareSeasonsEnabled) compareSeasonIds = emptySet() })
+                PeriodTab(label = s.compareSeasonsLabel + if (compareSeasonsEnabled) "  ▲" else "  ▼", selected = compareSeasonsEnabled, palette = palette) { compareSeasonsEnabled = !compareSeasonsEnabled; if (!compareSeasonsEnabled) compareSeasonIds = emptySet() }
             }
             if (compareSeasonsEnabled) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -167,9 +171,9 @@ internal fun TabStats(
                     val tagMatchCounts = remember(currentSeasonEntries, isEnglish) { countMatchesByTag(currentSeasonEntries, isEnglish) }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = s.avgStatsByTag, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(text = s.avgStatsByTag.uppercase(), style = Ui.label, color = palette.accent, modifier = Modifier.weight(1f))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "✎", color = palette.cyan, fontSize = 14.sp, modifier = Modifier.clickable { isEditingTags = !isEditingTags }.padding(4.dp))
+                        IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Choose visible tags" else "Choisir les tags affichés", tint = if (isEditingTags) palette.accent else palette.cyan, bordered = isEditingTags) { isEditingTags = !isEditingTags }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     val sortedTagStats = remember(tagStats) { tagStats.entries.sortedByDescending { (_, pair) -> (pair.first ?: 0.0) + (pair.second ?: 0.0) } }
@@ -186,11 +190,11 @@ internal fun TabStats(
                         val (avgG, avgL) = pair
                         val count = tagMatchCounts[tag] ?: 0
                         Row(modifier = Modifier.fillMaxWidth().alpha(if (effectivelyHidden) 0.5f else 1f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = " • $tag ($count)", color = palette.textMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Text(text = "$tag", style = Ui.body.copy(fontWeight = FontWeight.Medium, fontSize = 15.sp), color = palette.textPrimary, modifier = Modifier.weight(1f)); Text(text = "$count", style = Ui.caption, color = Ui.idle, modifier = Modifier.padding(end = Ui.md))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (avgG != null) { Text(text = "+${avgG.roundToInt()}", color = palette.green, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) }
-                                if (avgL != null) { Text(text = "${avgL.roundToInt()}", color = palette.red, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) }
-                                if (isEditingTags) { Text(text = if (hiddenStatsTags.contains(tagEn)) s.showWord else s.hideWord, color = palette.textMuted.copy(alpha = 0.5f), fontSize = 9.sp, modifier = Modifier.clickable { onToggleHideTag(tagEn) }.padding(horizontal = 4.dp, vertical = 2.dp)) }
+                                if (avgG != null) { Text(text = "+${avgG.roundToInt()}", color = palette.green, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold) }
+                                if (avgL != null) { Text(text = "${avgL.roundToInt()}", color = palette.red, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold) }
+                                if (isEditingTags) { Text(text = if (hiddenStatsTags.contains(tagEn)) s.showWord else s.hideWord, style = Ui.label, color = palette.accent, modifier = Modifier.clickable { onToggleHideTag(tagEn) }.padding(horizontal = Ui.sm, vertical = Ui.md)) }
                             }
                         }
                     }
@@ -201,7 +205,7 @@ internal fun TabStats(
                         }
                         if (hasHiddenTags && !isEditingTags) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(text = if (isShowingHiddenStatsTags) s.hideHiddenTags else s.showHiddenTags, color = Color.White, fontSize = 11.sp, modifier = Modifier.clickable { isShowingHiddenStatsTags = !isShowingHiddenStatsTags })
+                        Text(text = if (isShowingHiddenStatsTags) s.hideHiddenTags else s.showHiddenTags, style = Ui.label, color = palette.cyan, modifier = Modifier.clickable { isShowingHiddenStatsTags = !isShowingHiddenStatsTags }.padding(vertical = Ui.md))
                     }
                 }
 
@@ -209,7 +213,7 @@ internal fun TabStats(
                 val avgByHour = remember(currentSeasonEntries) { averageDeltaByHourBucket(currentSeasonEntries) }
                 if (avgByDay.any { it != null } || avgByHour.any { it != null }) {
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(text = s.performanceByTimeTitle, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(text = s.performanceByTimeTitle.uppercase(), style = Ui.label, color = palette.accent)
 
                     val todayStartMs = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
                     val weekStartMs = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0); val dayOfWeek = get(java.util.Calendar.DAY_OF_WEEK); if (dayOfWeek == java.util.Calendar.SUNDAY) { add(java.util.Calendar.DAY_OF_YEAR, -6) } else { add(java.util.Calendar.DAY_OF_YEAR, java.util.Calendar.MONDAY - dayOfWeek) } }.timeInMillis
@@ -233,17 +237,17 @@ internal fun TabStats(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(s.dayOfWeekLabel, color = palette.textMuted, fontSize = 11.sp)
+                    Text(s.dayOfWeekLabel, style = Ui.caption, color = palette.textMuted)
                     Spacer(modifier = Modifier.height(4.dp))
                     TimePerformanceBarChart(labels = if (isEnglish) DAY_LABELS_EN else DAY_LABELS_FR, values = avgByDay, palette = palette)
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(s.timeOfDayLabel, color = palette.textMuted, fontSize = 11.sp)
+                    Text(s.timeOfDayLabel, style = Ui.caption, color = palette.textMuted)
                     Spacer(modifier = Modifier.height(4.dp))
                     TimePerformanceBarChart(labels = if (isEnglish) HOUR_BUCKET_LABELS_EN else HOUR_BUCKET_LABELS_FR, values = avgByHour, palette = palette)
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(text = if (isEnglish) "Activity Heatmap" else "Activité (Heatmap)", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(text = (if (isEnglish) "Activity" else "Activité").uppercase(), style = Ui.label, color = palette.accent)
                     Spacer(modifier = Modifier.height(8.dp))
                     CalendarHeatmap(entries = currentSeasonEntries, palette = palette, isEnglish = isEnglish, s = s)
                 }
@@ -344,7 +348,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                                 Text(
                                     text = labels[d],
                                     color = palette.textMuted,
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontFamily = BarlowCondensed,
                                     fontWeight = FontWeight.Bold,
                                     style = androidx.compose.ui.text.TextStyle(
@@ -363,7 +367,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                     val monthName = java.text.SimpleDateFormat("MMMM yyyy", if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(cal.time).uppercase()
                     
                     Box(modifier = Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.BottomCenter) {
-                        Text(text = monthName, color = palette.textMuted, fontSize = 10.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold)
+                        Text(text = monthName, color = palette.textMuted, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     

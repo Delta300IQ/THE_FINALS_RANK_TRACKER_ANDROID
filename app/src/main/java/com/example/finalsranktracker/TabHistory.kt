@@ -32,6 +32,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.LinkRow
+import com.example.finalsranktracker.ui.PrimaryButton
+import com.example.finalsranktracker.ui.SecondaryButton
+import com.example.finalsranktracker.ui.Ui
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -183,21 +188,27 @@ internal fun TabHistory(
         item {
             if (currentSeasonEntries.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Image(painter = painterResource(id = R.drawable.namatama_history), contentDescription = "Empty History", modifier = Modifier.size(250.dp).padding(top = 40.dp))
+                    Image(painter = painterResource(id = R.drawable.namatama_history), contentDescription = null, modifier = Modifier.size(200.dp).padding(top = Ui.xl))
                 }
                 Spacer(modifier = Modifier.height(20.dp))
-                Text(text = s.emptyHistory, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(text = s.emptyHistory, style = Ui.headline, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(Ui.lg))
+                PrimaryButton(text = s.importWebButton, accent = palette.accent, modifier = Modifier.fillMaxWidth(), onClick = { showWebImportDialog = true })
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = s.sortLabel.uppercase(), color = if (showHistorySortMenu) palette.accent else palette.cyan, fontFamily = BarlowCondensed, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.finalsCard(palette).clickable { showHistorySortMenu = !showHistorySortMenu; showHistoryFilterMenu = false }.padding(horizontal = 10.dp, vertical = 6.dp))
-                    Text(text = s.filterLabel.uppercase(), color = if (showHistoryFilterMenu || historyNoteFilter.isNotEmpty()) palette.accent else palette.cyan, fontFamily = BarlowCondensed, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.finalsCard(palette).clickable { showHistoryFilterMenu = !showHistoryFilterMenu; showHistorySortMenu = false }.padding(horizontal = 10.dp, vertical = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(Ui.sm), verticalAlignment = Alignment.CenterVertically) {
+                    PeriodTab(label = s.sortLabel + "  ▾", selected = showHistorySortMenu, palette = palette) { showHistorySortMenu = !showHistorySortMenu; showHistoryFilterMenu = false }
+                    val activeFilters = historyNoteFilter.size + if (historyDateFilter != HistoryDateFilter.ALL) 1 else 0
+                    PeriodTab(label = s.filterLabel + (if (activeFilters > 0) " ($activeFilters)" else "") + "  ▾", selected = showHistoryFilterMenu || activeFilters > 0, palette = palette) { showHistoryFilterMenu = !showHistoryFilterMenu; showHistorySortMenu = false }
+                    Spacer(Modifier.weight(1f))
+                    Text("${currentSeasonEntries.size} " + s.matches.lowercase(), style = Ui.caption, color = Color.White.copy(alpha = 0.85f))
                 }
+
 
                 if (showHistorySortMenu) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt).padding(8.dp)) {
                         listOf(HistorySortMode.OLDEST_FIRST to s.sortOldestFirst, HistorySortMode.NEWEST_FIRST to s.sortNewestFirst, HistorySortMode.GAIN_ASC to s.sortGainAsc, HistorySortMode.GAIN_DESC to s.sortGainDesc).forEach { (mode, label) ->
-                            Text(text = label, color = if (historySortMode == mode) palette.accent else palette.textPrimary, fontWeight = if (historySortMode == mode) FontWeight.Bold else FontWeight.SemiBold, fontFamily = BarlowCondensed, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clickable { historySortMode = mode; showHistorySortMenu = false }.padding(vertical = 6.dp))
+                            Text(text = (if (historySortMode == mode) "● " else "   ") + label, style = Ui.body, color = if (historySortMode == mode) palette.accent else palette.textPrimary, modifier = Modifier.fillMaxWidth().clickable { historySortMode = mode; showHistorySortMenu = false }.padding(vertical = Ui.md, horizontal = Ui.xs))
                         }
                     }
                 }
@@ -206,7 +217,7 @@ internal fun TabHistory(
                     Spacer(modifier = Modifier.height(6.dp))
                     val availableFilterNotes = currentSeasonEntries.flatMap { it.notes }.map { translateTag(it, isEnglish) }.distinct().sortedWith(TAG_COMPARATOR)
                     Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt).padding(8.dp)) {
-                        Text(text = if (isEnglish) "BY DATE" else "PAR DATE", color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(text = if (isEnglish) "BY DATE" else "PAR DATE", style = Ui.label, color = palette.textMuted)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             val dateOptions = listOf(
@@ -223,9 +234,10 @@ internal fun TabHistory(
                                     color = if (isSelected) Color.Black else palette.textPrimary,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                     fontFamily = BarlowCondensed,
-                                    fontSize = 11.sp,
+                                    fontSize = 14.sp,
                                     modifier = Modifier
-                                        .background(if (isSelected) Color.White else Color(0xFF1A1F26), RoundedCornerShape(4.dp))
+                                        .heightIn(min = 40.dp)
+                                        .background(if (isSelected) Color.White else Ui.ink, Ui.radius)
                                         .border(1.dp, if (isSelected) Color.White else palette.border, RoundedCornerShape(4.dp))
                                         .clickable {
                                             if (filter == HistoryDateFilter.CUSTOM_RANGE) {
@@ -234,17 +246,17 @@ internal fun TabHistory(
                                                 historyDateFilter = filter
                                             }
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
                                 )
                             }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Text(text = if (isEnglish) "BY TAG" else "PAR TAG", color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(text = if (isEnglish) "BY TAG" else "PAR TAG", style = Ui.label, color = palette.textMuted)
                         Spacer(modifier = Modifier.height(4.dp))
                         TagChipsSelector(tags = if (isEnglish) DEFAULT_TAGS_EN else DEFAULT_TAGS_FR, selected = historyNoteFilter, customTags = availableFilterNotes.filter { !DEFAULT_TAGS_FR.contains(it) && !DEFAULT_TAGS_EN.contains(it) }, tagGroups = tagGroups, palette = palette, onToggle = { tag -> historyNoteFilter = if (historyNoteFilter.contains(tag)) historyNoteFilter - tag else historyNoteFilter + tag })
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = s.filterAll, color = palette.cyan, fontFamily = BarlowCondensed, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { historyNoteFilter = emptySet(); historyDateFilter = HistoryDateFilter.ALL })
+                        Text(text = s.filterAll.uppercase(), style = Ui.label, color = palette.cyan, modifier = Modifier.clickable { historyNoteFilter = emptySet(); historyDateFilter = HistoryDateFilter.ALL }.padding(vertical = Ui.md))
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -253,7 +265,7 @@ internal fun TabHistory(
 
 
         if (sortedEntries.isEmpty() && currentSeasonEntries.isNotEmpty()) {
-            item { Text(text = s.noMatchForFilter, color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp, modifier = Modifier.padding(8.dp)) }
+            item { Text(text = s.noMatchForFilter, style = Ui.body, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(Ui.sm)) }
         } else if (currentSeasonEntries.isNotEmpty()) {
             val displayCount = if (showAllMatches) sortedEntries.size else minOf(10, sortedEntries.size)
             
@@ -265,87 +277,49 @@ internal fun TabHistory(
                 }
             }
             if (sortedEntries.size > 10) {
-                item { Text(text = if (showAllMatches) s.showLessMatches else s.showAllMatches, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clickable { showAllMatches = !showAllMatches }.padding(12.dp)) }
+                item { SecondaryButton(text = if (showAllMatches) s.showLessMatches else (s.showAllMatches + " (${sortedEntries.size})"), modifier = Modifier.fillMaxWidth()) { showAllMatches = !showAllMatches } }
             }
         }
 
         item {
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (!showResetConfirm) {
-                TextButton(onClick = { showResetConfirm = true }) { Text(s.resetAll, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-            } else {
-                Row(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt, accentColor = palette.red).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.confirmResetAll, color = palette.textPrimary, fontSize = 13.sp)
-                    Row {
-                        TextButton(onClick = { onSaveSeason(emptyList()); showResetConfirm = false }) { Text(s.confirmWord, color = palette.red, fontWeight = FontWeight.SemiBold) }
-                        TextButton(onClick = { showResetConfirm = false }) { Text(s.cancelWord, color = palette.textMuted) }
-                    }
+            Spacer(modifier = Modifier.height(Ui.lg))
+            SectionLabel(if (isEnglish) "YOUR DATA" else "TES DONNÉES", palette, forceWhite = true, largeText = true)
+            Spacer(modifier = Modifier.height(Ui.sm))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+                PrimaryButton(text = s.exportButton, accent = palette.accent, modifier = Modifier.weight(1f)) {
+                    exportJsonLauncher.launch("finals_rank_tracker_export.json")
                 }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
-                    .border(1.dp, Color(0xFF3A4250), RoundedCornerShape(4.dp))
-                    .clickable { uriHandler.openUri(DAVG25_URL) }
-                    .padding(14.dp)
-            ) {
-                Text(text = s.top10kLabel, color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, textAlign = TextAlign.Center, letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth())
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Bouton EXPORT — CTA jaune style The Finals
                 Box(modifier = Modifier.weight(1f)) {
-                    Button(
-                        onClick = { exportJsonLauncher.launch("finals_rank_tracker_export.json") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.Black),
-                        shape = RoundedCornerShape(4.dp),
-                        elevation = ButtonDefaults.buttonElevation(0.dp)
-                    ) {
-                        Text(
-                            text = s.exportButton.uppercase(),
-                            fontFamily = BarlowCondensed,
-                            fontWeight = FontWeight.Bold,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.5.sp,
-                            color = Color.Black
-                        )
-                    }
-                }
-                // Bouton IMPORT — secondaire sombre style The Finals
-                Box(modifier = Modifier.weight(1f)) {
-                    Button(
-                        onClick = { importMenuExpanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A1F26), contentColor = Color.White),
-                        shape = RoundedCornerShape(4.dp),
-                        elevation = ButtonDefaults.buttonElevation(0.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3A4250))
-                    ) {
-                        Text(
-                            text = s.importButton.uppercase(),
-                            fontFamily = BarlowCondensed,
-                            fontWeight = FontWeight.Bold,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.5.sp
-                        )
-                    }
+                    SecondaryButton(text = s.importButton, modifier = Modifier.fillMaxWidth()) { importMenuExpanded = true }
                     DropdownMenu(expanded = importMenuExpanded, onDismissRequest = { importMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text(s.jsonFileMenu, fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold) }, onClick = { importMenuExpanded = false; importJsonLauncher.launch(arrayOf("*/*")) })
-                        DropdownMenuItem(text = { Text(s.importWebButton, color = Color.White, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold) }, onClick = { importMenuExpanded = false; showWebImportDialog = true })
+                        DropdownMenuItem(text = { Text(s.importWebButton, style = Ui.body) }, onClick = { importMenuExpanded = false; showWebImportDialog = true })
+                        DropdownMenuItem(text = { Text(s.jsonFileMenu, style = Ui.body) }, onClick = { importMenuExpanded = false; importJsonLauncher.launch(arrayOf("*/*")) })
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(Ui.sm))
+            LinkRow(text = s.top10kLabel, icon = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }
 
-            if (showExportConfirm) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.exportedToClipboard, color = palette.green, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) }
-            if (importError) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.importErrorMsg, color = palette.red, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) }
+            // Zone dangereuse, séparée et en bas
+            Spacer(modifier = Modifier.height(Ui.xl))
+            if (!showResetConfirm) {
+                SecondaryButton(text = s.resetAll, textColor = palette.red, modifier = Modifier.fillMaxWidth()) { showResetConfirm = true }
+            } else {
+                Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, accentColor = palette.red).padding(Ui.md)) {
+                    Text(s.confirmResetAll, style = Ui.body, color = palette.textPrimary)
+                    Spacer(modifier = Modifier.height(Ui.sm))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+                        SecondaryButton(text = s.cancelWord, modifier = Modifier.weight(1f)) { showResetConfirm = false }
+                        SecondaryButton(text = s.confirmWord, textColor = palette.red, modifier = Modifier.weight(1f)) { onSaveSeason(emptyList()); showResetConfirm = false }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(Ui.sm))
+
+            if (showExportConfirm) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.exportedToClipboard, color = palette.green, style = Ui.body, modifier = Modifier.fillMaxWidth()) }
+            if (importError) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.importErrorMsg, color = palette.red, style = Ui.body, modifier = Modifier.fillMaxWidth()) }
 
             if (showImportConfirm && pendingImport != null) {
                 val seasonCount = pendingImport!!.size; val totalMatches = pendingImport!!.values.sumOf { it.size }
@@ -360,7 +334,7 @@ internal fun TabHistory(
                 }
             }
 
-            if (showImportSuccess) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.importSuccessMsg, color = palette.green, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) }
+            if (showImportSuccess) { Spacer(modifier = Modifier.height(6.dp)); Text(text = s.importSuccessMsg, color = palette.green, style = Ui.body, modifier = Modifier.fillMaxWidth()) }
         }
     }
 

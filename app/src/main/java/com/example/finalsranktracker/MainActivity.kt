@@ -8,6 +8,19 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontStyle
+import com.example.finalsranktracker.ui.IconTile
+import com.example.finalsranktracker.ui.PrimaryButton
+import com.example.finalsranktracker.ui.Ui
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -129,6 +142,13 @@ internal fun DavG25ImportWebView(playerName: String, onResult: (ParsedDavG25Data
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Affichage bord à bord avec barres système sombres et lisibles.
+        // Les marges (insets) sont gérées dans RankTrackerApp pour que la barre d'onglets
+        // reste au-dessus de la barre de navigation Android, à 3 boutons comme en mode gestes.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.argb(0xE6, 0x14, 0x18, 0x1E))
+        )
         super.onCreate(savedInstanceState)
 
         // Lock en Portrait
@@ -183,24 +203,17 @@ fun RankTrackerApp() {
     val animatedRankScore by animateIntAsState(targetValue = currentRank ?: 0, animationSpec = tween(1000, easing = FastOutSlowInEasing), label = "RSScore")
     val rankName = rankNameFor(currentRank ?: 0, playerProfile?.globalRank)
 
-    val infiniteTransition = rememberInfiniteTransition(label = "Shimmer")
-    val offset by infiniteTransition.animateFloat(
-        initialValue = -600f, targetValue = 1200f,
-        animationSpec = infiniteRepeatable(animation = tween(4500, easing = LinearEasing), repeatMode = RepeatMode.Restart),
-        label = "Offset"
-    )
-
-    val animatedRankBrush = Brush.linearGradient(
+    // Dégradé métallique de la couleur du rang (statique : lisible et sans animation permanente)
+    val animatedRankBrush = Brush.verticalGradient(
         colors = when {
-            rankName.contains("Bronze") -> listOf(Color(0xFF7A4B28), Color(0xFFCD7F32), Color(0xFFF0C294), Color(0xFFCD7F32), Color(0xFF7A4B28))
-            rankName.contains("Silver") || rankName.contains("Argent") -> listOf(Color(0xFF707B7C), Color(0xFFBDC3C7), Color(0xFFF2F4F4), Color(0xFFBDC3C7), Color(0xFF707B7C))
-            rankName.contains("Gold") || rankName.contains("Or") -> listOf(Color(0xFF9A7B31), Color(0xFFE6C667), Color(0xFFFFF5D1), Color(0xFFE6C667), Color(0xFF9A7B31))
-            rankName.contains("Platinum") || rankName.contains("Platine") -> listOf(Color(0xFF3A506B), Color(0xFF64DFDF), Color(0xFFE0FAFF), Color(0xFF64DFDF), Color(0xFF3A506B))
-            rankName.contains("Diamond") || rankName.contains("Diamant") -> listOf(Color(0xFF480CA8), Color(0xFF4CC9F0), Color(0xFFEAF8FF), Color(0xFF4CC9F0), Color(0xFF480CA8))
-            rankName == "Ruby" -> listOf(Color(0xFF800020), Color(0xFFFF0F50), Color(0xFFFFCCD5), Color(0xFFFF0F50), Color(0xFF800020))
-            else -> listOf(palette.textPrimary, palette.textPrimary, palette.textPrimary)
-        },
-        start = Offset(offset, 0f), end = Offset(offset + 300f, 300f)
+            rankName.contains("Bronze") -> listOf(Color(0xFFF0C294), Color(0xFFCD7F32))
+            rankName.contains("Silver") || rankName.contains("Argent") -> listOf(Color(0xFFF2F4F4), Color(0xFFBDC3C7))
+            rankName.contains("Gold") || rankName.contains("Or") -> listOf(Color(0xFFFFF5D1), Color(0xFFE6C667))
+            rankName.contains("Platinum") || rankName.contains("Platine") -> listOf(Color(0xFFE0FAFF), Color(0xFF64DFDF))
+            rankName.contains("Diamond") || rankName.contains("Diamant") -> listOf(Color(0xFFEAF8FF), Color(0xFF4CC9F0))
+            rankName == "Ruby" -> listOf(Color(0xFFFFCCD5), Color(0xFFFF0F50))
+            else -> listOf(palette.textPrimary, palette.textPrimary)
+        }
     )
 
 
@@ -208,27 +221,14 @@ fun RankTrackerApp() {
     var showBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val fabScaleTransition = rememberInfiniteTransition()
-    val fabPulse by if (currentSeasonEntries.isEmpty() && !showSplash) {
-        fabScaleTransition.animateFloat(
-            initialValue = 1f, targetValue = 1.15f,
-            animationSpec = infiniteRepeatable(tween(800, easing = FastOutSlowInEasing), RepeatMode.Reverse)
-        )
-    } else remember { mutableStateOf(1f) }
-
     val fabInteractionSource = remember { MutableInteractionSource() }
     val isFabPressed by fabInteractionSource.collectIsPressedAsState()
-    val fabClickScale by animateFloatAsState(targetValue = if (isFabPressed) 0.85f else 1f)
+    val fabClickScale by animateFloatAsState(targetValue = if (isFabPressed) 0.92f else 1f, label = "FabPress")
 
-    // Animation de couleur (gauche vers droite) pour le bouton FAB
-    val fabOffset by fabScaleTransition.animateFloat(
-        initialValue = -300f, targetValue = 400f,
-        animationSpec = infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Restart)
-    )
-    val animatedFabBrush = Brush.linearGradient(
-        colors = listOf(palette.accent, Color(0xFFFFD54F), Color(0xFFFFF59D), Color(0xFFFFD54F), palette.accent),
-        start = Offset(fabOffset, 0f), end = Offset(fabOffset + 150f, 150f)
-    )
+    // Bouton retour système (3 boutons ou geste) : ferme d'abord ce qui est ouvert, puis revient à l'accueil
+    BackHandler(enabled = !showSettings && !showSplash && currentTab != AppTab.HOME) {
+        currentTab = AppTab.HOME
+    }
 
     var editingDialogIndex by remember { mutableStateOf<Int?>(null) }
     var tagToDelete by remember { mutableStateOf<String?>(null) }
@@ -274,120 +274,85 @@ fun RankTrackerApp() {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        // Bottom nav — style The Finals exact
-                        // Actif : rectangle BLANC, texte NOIR gras italic
-                        // Inactif : fond #2A3038, texte gris
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color(0xFF1A1F26))
-                        ) {
-                            // Ligne séparatrice top
-                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF3A4250)))
-                            val tabs = listOf(
-                                AppTab.HOME to s.tabHome,
-                                AppTab.STATS to s.tabStats,
-                                AppTab.HISTORY to s.tabHistory
-                            )
-                            val selectedIndex = tabs.indexOfFirst { it.first == currentTab }
-
-                            BoxWithConstraints(
+                        // Barre d'onglets style THE FINALS : onglet actif = bloc blanc, texte noir italique.
+                        // navigationBarsPadding() la place AU-DESSUS des boutons Android (3 boutons) ou de la barre de geste.
+                        val tabs = listOf(AppTab.HOME to s.tabHome, AppTab.STATS to s.tabStats, AppTab.HISTORY to s.tabHistory)
+                        Column(modifier = Modifier.fillMaxWidth().background(Ui.ink)) {
+                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Ui.line))
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = Ui.sm, vertical = Ui.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Ui.xs)
                             ) {
-                                val tabWidth = maxWidth / tabs.size
-                                val indicatorOffset by animateDpAsState(
-                                    targetValue = tabWidth * selectedIndex,
-                                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
-                                )
-
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    tabs.forEach { _ ->
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(horizontal = 3.dp)
-                                                .background(Color(0xFF2A3038), RoundedCornerShape(4.dp))
-                                                .height(38.dp)
+                                tabs.forEach { (tab, label) ->
+                                    val isSelected = currentTab == tab
+                                    val bg by animateColorAsState(if (isSelected) Color.White else Color.Transparent, tween(180), label = "TabBg")
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(Ui.touch)
+                                            .background(bg, Ui.radius)
+                                            .clickable(role = Role.Tab) { currentTab = tab },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label.uppercase(),
+                                            style = Ui.label.copy(fontSize = 16.sp, fontStyle = FontStyle.Italic),
+                                            color = if (isSelected) Color.Black else Ui.idle
                                         )
-                                    }
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = indicatorOffset)
-                                        .width(tabWidth)
-                                        .padding(horizontal = 3.dp)
-                                        .background(Color.White, RoundedCornerShape(4.dp))
-                                        .height(38.dp)
-                                )
-
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    tabs.forEach { (tab, label) ->
-                                        val isSelected = currentTab == tab
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .clickable { currentTab = tab },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label.uppercase(),
-                                                color = if (isSelected) Color.Black else Color(0xFF8C9DAA),
-                                                fontFamily = BarlowCondensed,
-                                                fontWeight = FontWeight.Bold,
-                                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                                fontSize = 13.sp,
-                                                letterSpacing = 0.5.sp
-                                            )
-                                        }
                                     }
                                 }
                             }
                         }
                     },
                     floatingActionButton = {
-                        Box(
+                        // Action principale : ajouter un match. Libellé visible tant que la saison est vide.
+                        val isEmptySeason = currentSeasonEntries.isEmpty()
+                        Row(
                             modifier = Modifier
-                                .scale(fabPulse * fabClickScale)
-                                .size(56.dp)
-                                .background(animatedFabBrush, RoundedCornerShape(4.dp))
+                                .scale(fabClickScale)
+                                .height(56.dp)
+                                .then(if (isEmptySeason) Modifier else Modifier.width(56.dp))
+                                .background(palette.accent, Ui.cut)
                                 .clickable(
                                     interactionSource = fabInteractionSource,
-                                    indication = null, // l'animation de scale suffit
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClickLabel = s.addMatchTitle,
                                     onClick = { showBottomSheet = true }
-                                ),
-                            contentAlignment = Alignment.Center
+                                )
+                                .padding(horizontal = if (isEmptySeason) 18.dp else 0.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "+",
-                                fontFamily = BarlowCondensed,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 28.sp,
-                                color = Color.Black
-                            )
+                            Icon(Icons.Default.Add, contentDescription = s.addMatchTitle, tint = Color.Black, modifier = Modifier.size(28.dp))
+                            if (isEmptySeason) {
+                                Spacer(Modifier.width(Ui.sm))
+                                Text(s.addMatchTitle.uppercase(), style = Ui.label.copy(fontSize = 16.sp, fontStyle = FontStyle.Italic), color = Color.Black)
+                            }
                         }
                     }
                 ) { innerPadding ->
-                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp)) {
-                        Spacer(modifier = Modifier.height(24.dp))
+                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = Ui.screenH)) {
+                        Spacer(modifier = Modifier.height(Ui.md))
                         val currentHeaderTitle = when(currentTab) {
                             AppTab.HOME -> s.title
                             AppTab.STATS -> s.statsTitle
                             AppTab.HISTORY -> s.historyTitle
                         }
-                        HeaderSection(s.eyebrow, currentHeaderTitle, playerProfile, palette) {
+                        HeaderSection(s.eyebrow, currentHeaderTitle, playerProfile, palette, settingsLabel = s.settingsTitle) {
                             showSettings = true
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SeasonLanguageSelector(selectedSeason, isEnglish, s.season, palette,
+                        Spacer(modifier = Modifier.height(Ui.md))
+                        val maxSeason = maxOf(CURRENT_SEASON, allSeasons.keys.maxOrNull() ?: CURRENT_SEASON)
+                        SeasonLanguageSelector(selectedSeason, isEnglish, s.season, palette, maxSeason = maxSeason,
                             onPreviousSeason = { if (selectedSeason > 1) { selectedSeason -= 1; saveSelectedSeason(context, selectedSeason) } },
-                            onNextSeason = { selectedSeason += 1; saveSelectedSeason(context, selectedSeason) },
+                            onNextSeason = { if (selectedSeason < maxSeason) { selectedSeason += 1; saveSelectedSeason(context, selectedSeason) } },
                             onToggleLanguage = { isEnglish = it; saveLanguage(context, isEnglish) }
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(Ui.md))
 
                         AnimatedContent(
                             targetState = Triple(currentTab, selectedSeason, isEnglish),
@@ -397,8 +362,8 @@ fun RankTrackerApp() {
                                 } else {
                                     if (targetState.first.ordinal > initialState.first.ordinal) 1 else -1
                                 }
-                                slideInHorizontally(tween(400)) { width -> direction * width } + fadeIn(tween(400)) togetherWith
-                                        slideOutHorizontally(tween(400)) { width -> -direction * width } + fadeOut(tween(400))
+                                slideInHorizontally(tween(260)) { width -> direction * width / 4 } + fadeIn(tween(260)) togetherWith
+                                        slideOutHorizontally(tween(200)) { width -> -direction * width / 4 } + fadeOut(tween(200))
                             }, label = "tab_anim"
                         ) { target ->
                             val (tab, season, _) = target
@@ -553,39 +518,26 @@ fun RankTrackerApp() {
                         .fillMaxSize()
                         .background(Brush.linearGradient(colors = listOf(Color(0xFFD21F3C), Color(0xFFBE2E34)), start = Offset.Zero, end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)))
                 ) {
-                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Spacer(modifier = Modifier.height(40.dp))
+                    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
+                        Spacer(modifier = Modifier.height(Ui.md))
 
-                        // Header style jeu
+                        // En-tête style jeu : retour à gauche (zone 48 dp), titre italique
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = Ui.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            IconTile(
+                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = if (isEnglish) "Back" else "Retour",
+                                bordered = false,
+                                onClick = { showSettings = false }
+                            )
+                            Spacer(Modifier.width(Ui.xs))
                             Text(
                                 text = s.settingsTitle.uppercase(),
-                                color = Color.White,
-                                fontFamily = BarlowCondensed,
-                                fontSize = 40.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                letterSpacing = 1.sp
+                                style = Ui.title.copy(fontSize = 36.sp, lineHeight = 38.sp),
+                                color = Color.White
                             )
-                            Box(
-                                modifier = Modifier
-                                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
-                                    .clickable { showSettings = false }
-                                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = if (isEnglish) "BACK" else "RETOUR",
-                                    color = Color.White,
-                                    fontFamily = BarlowCondensed,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    letterSpacing = 1.sp
-                                )
-                            }
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -858,6 +810,7 @@ internal fun SettingsRow(
 ) {
     val baseModifier = Modifier
         .fillMaxWidth()
+        .heightIn(min = 56.dp)
         .background(Color(0xFF651C2B))   // Couleur de ligne settings exacte, sans transparence
         .then(if (clickable != null) Modifier.clickable { clickable() } else Modifier)
         .padding(horizontal = 20.dp, vertical = 14.dp)
@@ -871,64 +824,63 @@ internal fun SettingsRow(
 }
 
 @Composable
-internal fun HeaderSection(eyebrow: String, title: String, playerProfile: PlayerProfile?, palette: Palette, onSettingsClick: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-        Column {
-            Text(
-                text = eyebrow.uppercase(),
-                color = Color.White,
-                fontFamily = BarlowCondensed,
-                fontSize = 16.sp, // Plus grand
-                fontWeight = FontWeight.Bold, // Gras
-                letterSpacing = 2.sp
-            )
-            Text(
-                text = title,
-                color = palette.accent,
-                fontFamily = BarlowCondensed,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-            if (playerProfile != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                    Text(text = playerProfile.name, color = Color.White, fontFamily = BarlowCondensed, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+internal fun HeaderSection(eyebrow: String, title: String, playerProfile: PlayerProfile?, palette: Palette, settingsLabel: String, onSettingsClick: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = eyebrow.uppercase(), style = Ui.caption.copy(letterSpacing = 2.sp, fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.85f))
+            Text(text = title.uppercase(), style = Ui.title, color = palette.accent)
+            if (playerProfile != null && playerProfile.name.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = playerProfile.name, style = Ui.body.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1)
                     if (playerProfile.globalRank != null && playerProfile.globalRank > 0) {
-                        Text(text = " · TOP ${formatNum(playerProfile.globalRank)}", color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp), letterSpacing = 0.5.sp)
-                        if (playerProfile.rankChange != null) {
-                            val changeColor = if (playerProfile.rankChange >= 0) palette.green else palette.red
-                            val symbol = if (playerProfile.rankChange >= 0) "▲+" else "▼"
-                            Text(text = " ($symbol${abs(playerProfile.rankChange)})", color = changeColor, fontFamily = BarlowCondensed, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                        Spacer(Modifier.width(Ui.sm))
+                        Text(text = "#${formatNum(playerProfile.globalRank)}", style = Ui.number.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.85f))
+                        if (playerProfile.rankChange != null && playerProfile.rankChange != 0) {
+                            val up = playerProfile.rankChange > 0
+                            Text(
+                                text = (if (up) " ▲" else " ▼") + abs(playerProfile.rankChange),
+                                style = Ui.number.copy(fontSize = 14.sp),
+                                color = if (up) palette.green else palette.red
+                            )
                         }
                     }
                 }
             }
         }
-        // Icône paramètres pure white
-        Box(
-            modifier = Modifier
-                .border(1.dp, palette.border, RoundedCornerShape(2.dp))
-                .clickable { onSettingsClick() }
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
-            Text(
-                text = "⚙",
-                color = Color.White,
-                fontSize = 16.sp
-            )
-        }
+        IconTile(icon = Icons.Filled.Settings, contentDescription = settingsLabel, onClick = onSettingsClick)
     }
 }
 
-
 @Composable
-internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, seasonLabel: String, palette: Palette, onPreviousSeason: () -> Unit, onNextSeason: () -> Unit, onToggleLanguage: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "◀", color = if (selectedSeason > 1) palette.accent else palette.border, fontFamily = BarlowCondensed, fontSize = 16.sp, modifier = Modifier.clickable(enabled = selectedSeason > 1) { onPreviousSeason() }.padding(6.dp))
-            Text(text = "$seasonLabel $selectedSeason".uppercase(), color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(text = "▶", color = palette.accent, fontFamily = BarlowCondensed, fontSize = 16.sp, modifier = Modifier.clickable { onNextSeason() }.padding(6.dp))
+internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, seasonLabel: String, palette: Palette, maxSeason: Int, onPreviousSeason: () -> Unit, onNextSeason: () -> Unit, onToggleLanguage: (Boolean) -> Unit) {
+    // Sélecteur de saison pleine largeur : flèches de 48 dp, saison en cours signalée
+    Row(
+        modifier = Modifier.fillMaxWidth().background(Ui.ink.copy(alpha = 0.85f), Ui.radius),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconTile(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            contentDescription = if (isEnglish) "Previous season" else "Saison précédente",
+            tint = palette.accent, enabled = selectedSeason > 1, bordered = false, onClick = onPreviousSeason
+        )
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "$seasonLabel $selectedSeason".uppercase(), style = Ui.label.copy(fontSize = 17.sp, fontStyle = FontStyle.Italic), color = Color.White)
+            if (selectedSeason == CURRENT_SEASON) {
+                Spacer(Modifier.width(Ui.sm))
+                Text(
+                    text = if (isEnglish) "LIVE" else "EN COURS",
+                    style = Ui.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp),
+                    color = Color.Black,
+                    modifier = Modifier.background(palette.accent, Ui.radius).padding(horizontal = 6.dp, vertical = 1.dp)
+                )
+            }
         }
+        IconTile(
+            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = if (isEnglish) "Next season" else "Saison suivante",
+            tint = palette.accent, enabled = selectedSeason < maxSeason, bordered = false, onClick = onNextSeason
+        )
     }
 }
 
@@ -948,53 +900,57 @@ internal fun InputSection(
     val saveButtonScale = remember { Animatable(1f) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).imePadding()) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(s.addMatchTitle, color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            if (playerProfile != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (isEnglish) "AUTO UPDATE" else "MISE À JOUR AUTO",
-                        color = palette.accent,
-                        fontFamily = BarlowCondensed,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.5.sp,
-                        modifier = Modifier.clickable { onTriggerAutoUpdate() }
-                    )
-                    Text(
-                        text = "(Top 10 000)",
-                        color = palette.textMuted,
-                        fontFamily = BarlowCondensed,
-                        fontSize = 10.sp
-                    )
-                }
-            }
+        Text(s.addMatchTitle.uppercase(), style = Ui.title.copy(fontSize = 26.sp), color = palette.textPrimary)
+        if (playerProfile != null && playerProfile.name.isNotBlank()) {
+            Spacer(modifier = Modifier.height(Ui.md))
+            com.example.finalsranktracker.ui.SecondaryButton(
+                text = if (isEnglish) "Sync from leaderboard (Top 10k)" else "Synchroniser depuis le classement (Top 10k)",
+                icon = Icons.Filled.Refresh,
+                textColor = palette.accent,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onTriggerAutoUpdate
+            )
+            Spacer(modifier = Modifier.height(Ui.sm))
+            Text(if (isEnglish) "or enter your score manually:" else "ou saisis ton score à la main :", style = Ui.caption, color = palette.textMuted)
         }
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
             value = inputValue,
             onValueChange = { inputValue = it.filter { c -> c.isDigit() } },
-            placeholder = { Text(if (currentSeasonEntries.isEmpty()) s.startingRankPlaceholder else s.newRankPlaceholder) },
+            placeholder = { Text(if (currentSeasonEntries.isEmpty()) s.startingRankPlaceholder else s.newRankPlaceholder, style = Ui.body) },
+            label = { Text("RS", style = Ui.caption) },
+            textStyle = Ui.display.copy(fontSize = 32.sp, lineHeight = 36.sp, color = palette.textPrimary),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
+            shape = Ui.radius,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = palette.accent, unfocusedBorderColor = palette.border,
+                focusedLabelColor = palette.accent, cursorColor = palette.accent
+            ),
             modifier = Modifier.fillMaxWidth()
         )
+        val lastRankHint = currentSeasonEntries.lastOrNull()?.rank
+        if (lastRankHint != null) {
+            Spacer(modifier = Modifier.height(Ui.xs))
+            Text((if (isEnglish) "Last saved: " else "Dernier score : ") + formatNum(lastRankHint) + " RS", style = Ui.caption, color = palette.textMuted)
+        }
         if (showInvalidScoreMsg) {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(s.invalidScoreMsg, color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.invalidScoreMsg, style = Ui.caption, color = palette.red)
         }
         if (showTypoErrorMsg) {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(s.typoDetectedMsg, color = palette.red, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.typoDetectedMsg, style = Ui.caption, color = palette.red)
         }
 
         if (inputValue.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            Text(s.selectTags, color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.selectTags.uppercase(), style = Ui.label, color = palette.textMuted)
             Spacer(modifier = Modifier.height(8.dp))
             TagChipsSelector(
                 tags = if (isEnglish) DEFAULT_TAGS_EN else DEFAULT_TAGS_FR,
                 selected = selectedNotes, customTags = customTags, tagGroups = tagGroups, palette = palette,
+                chipFontSize = 14.sp,
                 onToggle = { tag ->
                     val isSelected = selectedNotes.contains(tag)
                     selectedNotes = if (isSelected) selectedNotes - tag else {
@@ -1007,7 +963,11 @@ internal fun InputSection(
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
-        Button(
+        PrimaryButton(
+            text = if (currentSeasonEntries.isEmpty()) s.startButton else s.saveButton,
+            accent = palette.accent,
+            enabled = inputValue.toIntOrNull() != null,
+            modifier = Modifier.fillMaxWidth().scale(saveButtonScale.value),
             onClick = {
                 val parsed = inputValue.toIntOrNull()
                 if (parsed != null) {
@@ -1017,19 +977,14 @@ internal fun InputSection(
                     else if (lastRank != null && parsed == lastRank) { inputValue = "" }
                     else {
                         coroutineScope.launch {
-                            saveButtonScale.snapTo(0.85f)
+                            saveButtonScale.snapTo(0.95f)
                             saveButtonScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
                         }
                         onSave(parsed, selectedNotes)
                     }
                 }
-            },
-            enabled = inputValue.toIntOrNull() != null,
-            modifier = Modifier.fillMaxWidth().height(50.dp).scale(saveButtonScale.value),
-            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentOn)
-        ) {
-            Text(if (currentSeasonEntries.isEmpty()) s.startButton else s.saveButton, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
+            }
+        )
         Spacer(modifier = Modifier.height(32.dp))
     }
 
