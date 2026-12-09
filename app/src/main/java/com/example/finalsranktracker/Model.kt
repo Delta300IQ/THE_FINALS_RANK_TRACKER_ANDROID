@@ -318,6 +318,12 @@ internal class Strings(r: android.content.res.Resources) {
     val patchEnglishOnly: String = r.getString(R.string.patchEnglishOnly)
     val patchReadFull: String = r.getString(R.string.patchReadFull)
     val patchNoHighlights: String = r.getString(R.string.patchNoHighlights)
+    val newsTitle: String = r.getString(R.string.newsTitle)
+    val newsPrevious: String = r.getString(R.string.newsPrevious)
+    val newsLoadMore: String = r.getString(R.string.newsLoadMore)
+    val newsError: String = r.getString(R.string.newsError)
+    val newsNoSummary: String = r.getString(R.string.newsNoSummary)
+    val newsSeeAll: String = r.getString(R.string.newsSeeAll)
 }
 
 private var stringsEn: Strings? = null

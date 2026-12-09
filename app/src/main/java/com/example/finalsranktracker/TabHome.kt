@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,7 @@ internal fun TabHome(
     onDeleteClick: (Int) -> Unit, onNavigateToHistory: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val newsScope = rememberCoroutineScope()
     val previousRank = if (currentSeasonEntries.size > 1) currentSeasonEntries[currentSeasonEntries.size - 2].rank else null
     val delta = if (currentRank != null && previousRank != null) currentRank - previousRank else null
 
@@ -245,18 +247,35 @@ internal fun TabHome(
             }
 
             Spacer(modifier = Modifier.height(Ui.xl))
-            LinkRow(text = s.patchNotesLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri("https://www.reachthefinals.com/patchnotes") }
-
-            // Résumé de la dernière mise à jour (site officiel, mis en cache 6 h)
-            val patchContext = androidx.compose.ui.platform.LocalContext.current
-            var patch by remember { mutableStateOf(loadCachedPatch(patchContext)) }
+            // Actus : lien vers l'écran in-app + aperçu de la dernière mise à jour (cache 6 h)
+            val newsContext = androidx.compose.ui.platform.LocalContext.current
+            var news by remember { mutableStateOf(loadCachedNews(newsContext)) }
+            var newsOpenAt by remember { mutableStateOf<Int?>(null) }
+            var newsLoading by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
-                val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fetchLatestPatch(patchContext) }
-                if (fresh != null) patch = fresh
+                val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext) }
+                if (fresh != null) news = fresh
             }
-            patch?.let { pn ->
+            val latestUpdateIndex = news?.articles?.indexOfFirst { it.isUpdate }?.takeIf { it >= 0 } ?: 0
+            LinkRow(text = s.patchNotesLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
+                if (news != null) newsOpenAt = 0
+                else if (!newsLoading) {
+                    newsLoading = true
+                    newsScope.launch {
+                        val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext, force = true) }
+                        newsLoading = false
+                        if (fresh != null) { news = fresh; newsOpenAt = 0 } else uriHandler.openUri(NEWS_SITE + "/patchnotes")
+                    }
+                }
+            }
+            news?.articles?.getOrNull(latestUpdateIndex)?.let { latest ->
                 Spacer(modifier = Modifier.height(Ui.sm))
-                PatchSummaryCard(pn, palette, isEnglish) { uriHandler.openUri(pn.url) }
+                NewsPreviewCard(latest, palette, isEnglish) { newsOpenAt = latestUpdateIndex }
+            }
+            val openAt = newsOpenAt
+            val page = news
+            if (openAt != null && page != null) {
+                NewsScreen(page, openAt, palette, isEnglish) { newsOpenAt = null }
             }
             Spacer(modifier = Modifier.height(Ui.sm))
             LinkRow(text = s.top10kLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }
@@ -435,57 +454,3 @@ private fun SessionCard(session: GameSession, live: Boolean, now: Long, palette:
     }
 }
 
-@Composable
-private fun PatchSummaryCard(patch: PatchSummary, palette: Palette, isEnglish: Boolean, onOpen: () -> Unit) {
-    val st = stringsFor(isEnglish)
-    val dateStr = remember(patch.date, isEnglish) {
-        if (patch.date <= 0) "" else java.text.SimpleDateFormat(if (isEnglish) "MMM d" else "d MMM", if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(java.util.Date(patch.date))
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.surface, Ui.radius)
-            .clickable(onClickLabel = st.patchReadFull) { onOpen() }
-            .padding(Ui.lg)
-    ) {
-        Text(
-            text = st.patchCardTitle + if (dateStr.isNotEmpty()) " · " + dateStr.uppercase() else "",
-            style = Ui.label, color = palette.textMuted
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(patch.title.uppercase(), style = Ui.headline.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = palette.textPrimary)
-
-        if (patch.highlights.isEmpty()) {
-            Spacer(Modifier.height(Ui.xs))
-            Text(st.patchNoHighlights, style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textMuted)
-        }
-        patch.highlights.forEach { h ->
-            Spacer(Modifier.height(Ui.md))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val isStore = h.tag.contains("STORE") || h.tag.contains("DLC")
-                Box(
-                    modifier = Modifier
-                        .background(if (isStore) palette.accent else Ui.inkRaised, Ui.radius)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(h.tag, style = Ui.label.copy(fontSize = 12.sp, letterSpacing = 0.8.sp), color = if (isStore) Color.Black else Color.White, maxLines = 1)
-                }
-                Spacer(Modifier.width(Ui.sm))
-                Text(h.title, style = Ui.body, color = palette.textPrimary, maxLines = 2, modifier = Modifier.weight(1f))
-            }
-            if (h.blurb != null) {
-                Spacer(Modifier.height(2.dp))
-                Text(h.blurb, style = Ui.caption, color = palette.textMuted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-        }
-
-        Spacer(Modifier.height(Ui.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = st.patchReadFull + if (!isEnglish) "  ·  " + st.patchEnglishOnly.lowercase() else "",
-                style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = palette.accent, modifier = Modifier.weight(1f)
-            )
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.accent)
-        }
-    }
-}

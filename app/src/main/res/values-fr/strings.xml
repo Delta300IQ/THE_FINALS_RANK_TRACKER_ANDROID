@@ -68,7 +68,7 @@
     <string name="bestWinStreakLabel">Meilleure série (W)</string>
     <string name="bestLoseStreakLabel">Pire série (L)</string>
     <string name="winRateLabel">Win rate</string>
-    <string name="patchNotesLabel">Voir le dernier patch notes</string>
+    <string name="patchNotesLabel">Voir les dernières actus</string>
     <string name="invalidScoreMsg">Score invalide !</string>
     <string name="typoDetectedMsg">Variation de plus de 3500 RS détectée, vérifie ton score</string>
     <string name="rankSavedMsg">Nouveau rang enregistré !</string>
@@ -257,4 +257,10 @@
     <string name="patchEnglishOnly">Texte officiel en anglais</string>
     <string name="patchReadFull">Lire l\'article complet</string>
     <string name="patchNoHighlights">Touche pour voir ce qui a changé.</string>
+    <string name="newsTitle">ACTUS</string>
+    <string name="newsPrevious">ANCIENNES ACTUS ET PATCH NOTES</string>
+    <string name="newsLoadMore">Charger des articles plus anciens</string>
+    <string name="newsError">Impossible de charger les actus. Vérifie ta connexion.</string>
+    <string name="newsNoSummary">Pas de résumé pour cet article, ouvre-le pour tout lire.</string>
+    <string name="newsSeeAll">Voir toutes les nouveautés</string>
 </resources>

@@ -69,7 +69,7 @@
     <string name="bestWinStreakLabel">Best win streak</string>
     <string name="bestLoseStreakLabel">Worst lose streak</string>
     <string name="winRateLabel">Win rate</string>
-    <string name="patchNotesLabel">View latest patch notes</string>
+    <string name="patchNotesLabel">View latest news</string>
     <string name="invalidScoreMsg">Invalid score!</string>
     <string name="typoDetectedMsg">Change of more than 3500 RS detected, check your score</string>
     <string name="rankSavedMsg">New rank recorded!</string>
@@ -258,4 +258,10 @@
     <string name="patchEnglishOnly"></string>
     <string name="patchReadFull">Read the full article</string>
     <string name="patchNoHighlights">Tap to read what changed.</string>
+    <string name="newsTitle">NEWS</string>
+    <string name="newsPrevious">PREVIOUS NEWS &amp; PATCH NOTES</string>
+    <string name="newsLoadMore">Load older articles</string>
+    <string name="newsError">Couldn\'t load the news. Check your connection.</string>
+    <string name="newsNoSummary">No summary for this article, open it to read it all.</string>
+    <string name="newsSeeAll">See all the new stuff</string>
 </resources>
