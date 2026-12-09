@@ -210,5 +210,7 @@ internal fun refreshNews(c: Context, force: Boolean = false): NewsPage? {
     if (!force && cached != null && age < NEWS_REFRESH_MS) return cached
     val fresh = fetchNewsPage() ?: return cached
     saveCachedNews(c, fresh)
+    // Nouvelle liste : on supprime les images et vidéos des articles qui n'en font plus partie
+    try { NewsMedia.prune(c, fresh) } catch (e: Exception) {}
     return fresh
 }
