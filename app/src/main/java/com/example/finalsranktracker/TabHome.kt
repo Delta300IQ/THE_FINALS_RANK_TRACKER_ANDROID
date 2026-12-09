@@ -161,9 +161,9 @@ internal fun TabHome(
                     val isReached = currentRank != null && currentRank >= goalValue
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         if (isReached || (currentRank != null && currentRank >= 55000)) {
-                            Image(painter = painterResource(id = R.drawable.namatama_objectif), contentDescription = null, modifier = Modifier.size(72.dp))
+                            Image(painter = painterResource(id = R.drawable.namatama_objectif), contentDescription = null, modifier = Modifier.size(64.dp))
                         } else {
-                            Image(painter = painterResource(id = rankLogoResFor(goalValue)), contentDescription = null, modifier = Modifier.size(72.dp))
+                            Image(painter = painterResource(id = rankLogoResFor(goalValue)), contentDescription = null, modifier = Modifier.size(64.dp))
                         }
                         Spacer(Modifier.width(Ui.md))
                         Column(modifier = Modifier.weight(1f)) {
@@ -190,12 +190,10 @@ internal fun TabHome(
                                 else -> Text(s.rankGoalNotEnoughData, style = Ui.caption, color = palette.textMuted)
                             }
                         }
-                    }
-                    Spacer(Modifier.height(Ui.sm))
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Change goal" else "Modifier l'objectif", tint = palette.cyan, onClick = { showGoalSelector = true })
-                        Spacer(Modifier.width(Ui.sm))
-                        IconTile(icon = Icons.Filled.Close, contentDescription = if (isEnglish) "Remove goal" else "Supprimer l'objectif", tint = palette.red, onClick = onClearGoal)
+                        Column {
+                            IconTile(icon = Icons.Filled.Edit, contentDescription = if (isEnglish) "Change goal" else "Modifier l'objectif", tint = palette.cyan, bordered = false, onClick = { showGoalSelector = true })
+                            IconTile(icon = Icons.Filled.Close, contentDescription = if (isEnglish) "Remove goal" else "Supprimer l'objectif", tint = palette.textMuted, bordered = false, onClick = onClearGoal)
+                        }
                     }
                 }
             }

@@ -225,7 +225,7 @@ internal fun TabStats(
                     val progressSeason = remember(currentSeasonEntries) { if (currentSeasonEntries.size >= 2) { currentSeasonEntries.last().rank - currentSeasonEntries.first().rank } else null }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt).padding(10.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().background(Ui.ink, Ui.radius).padding(horizontal = Ui.md, vertical = Ui.xs)) {
                         val lighterText = Color.White.copy(alpha = 0.9f)
                         DetailLine(s.progressTodayLabel, progressToday, palette, lighterText)
                         Spacer(modifier = Modifier.height(6.dp))

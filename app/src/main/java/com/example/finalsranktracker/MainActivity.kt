@@ -827,26 +827,25 @@ internal fun SettingsRow(
 internal fun HeaderSection(eyebrow: String, title: String, playerProfile: PlayerProfile?, palette: Palette, settingsLabel: String, onSettingsClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = eyebrow.uppercase(), style = Ui.caption.copy(letterSpacing = 2.sp, fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.85f))
-            Text(text = title.uppercase(), style = Ui.title, color = palette.accent)
-            if (playerProfile != null && playerProfile.name.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = playerProfile.name, style = Ui.body.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1)
-                    if (playerProfile.globalRank != null && playerProfile.globalRank > 0) {
-                        Spacer(Modifier.width(Ui.sm))
-                        Text(text = "#${formatNum(playerProfile.globalRank)}", style = Ui.number.copy(fontSize = 15.sp), color = Color.White.copy(alpha = 0.85f))
-                        if (playerProfile.rankChange != null && playerProfile.rankChange != 0) {
-                            val up = playerProfile.rankChange > 0
-                            Text(
-                                text = (if (up) " ▲" else " ▼") + abs(playerProfile.rankChange),
-                                style = Ui.number.copy(fontSize = 14.sp),
-                                color = if (up) palette.green else palette.red
-                            )
-                        }
+            // Ligne du haut : pseudo + place au classement (ou l'accroche si pas de profil)
+            val hasName = playerProfile != null && playerProfile.name.isNotBlank()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (hasName) playerProfile!!.name.uppercase() else eyebrow.uppercase(),
+                    style = Ui.caption.copy(letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                    color = Color.White, maxLines = 1
+                )
+                val globalRank = playerProfile?.globalRank
+                if (hasName && globalRank != null && globalRank > 0) {
+                    Spacer(Modifier.width(Ui.sm))
+                    Text(text = "#${formatNum(globalRank)}", style = Ui.number.copy(fontSize = 14.sp), color = Color.White.copy(alpha = 0.8f))
+                    val change = playerProfile.rankChange
+                    if (change != null && change != 0) {
+                        Text(text = (if (change > 0) " ▲" else " ▼") + abs(change), style = Ui.number.copy(fontSize = 13.sp), color = if (change > 0) palette.green else palette.red)
                     }
                 }
             }
+            Text(text = title.uppercase(), style = Ui.title, color = palette.accent)
         }
         IconTile(icon = Icons.Filled.Settings, contentDescription = settingsLabel, onClick = onSettingsClick)
     }
