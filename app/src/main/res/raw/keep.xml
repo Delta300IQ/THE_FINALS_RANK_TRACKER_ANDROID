@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mascottes du splash chargées par nom (getIdentifier dans SplashUI.kt) :
+     empêche shrinkResources de les supprimer. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/namatama_*" />

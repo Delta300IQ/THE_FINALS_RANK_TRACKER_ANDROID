@@ -81,29 +81,29 @@ internal fun Modifier.finalsCard(
         .border(1.dp, borderColor, shape)
 }
 
-internal class GlobalWebInterface(private val onDataReceived: (String) -> Unit) {
+// Pont JS → Kotlin (gardé par R8 via proguard-rules.pro : @JavascriptInterface)
+internal class DavG25WebInterface(private val onDataReceived: (String) -> Unit) {
     @JavascriptInterface
     fun processJSON(json: String) {
         onDataReceived(json)
     }
 }
 
+// WebView invisible unique, utilisée par l'import manuel (Historique) ET la mise à jour auto.
+// Charge davg25.com puis exécute buildDavG25ImportScript() dans la page (même origine que l'API).
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
-internal fun DataFetcherWebView(playerName: String, onResult: (ParsedDavG25Data) -> Unit) {
+internal fun DavG25ImportWebView(playerName: String, onResult: (ParsedDavG25Data) -> Unit) {
     val coroutineScope = rememberCoroutineScope()
-    val urlToLoad = "https://www.davg25.com/app/the-finals-leaderboard-tracker/"
-
+    val currentOnResult by rememberUpdatedState(onResult)
     val jsInterface = remember {
-        GlobalWebInterface { jsonStr ->
+        DavG25WebInterface { jsonStr ->
             coroutineScope.launch(Dispatchers.Main) {
-                val parsed = parseDavG25JsonMultipleSeasons(jsonStr)
-                if (parsed.success || parsed.error != null) {
-                    onResult(parsed)
-                }
+                currentOnResult(parseDavG25JsonMultipleSeasons(jsonStr))
             }
         }
     }
+    val script = remember(playerName) { buildDavG25ImportScript(playerName) }
 
     Box(modifier = Modifier.size(1.dp).alpha(0f)) {
         AndroidView(
@@ -113,138 +113,16 @@ internal fun DataFetcherWebView(playerName: String, onResult: (ParsedDavG25Data)
                     settings.domStorageEnabled = true
                     settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
                     addJavascriptInterface(jsInterface, "Android")
-
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
-
-                            val safeName = android.net.Uri.encode(playerName)
-
-                            // Script Séquentiel (Saisons 1 à 11)
-                            val interceptScript = """
-                                javascript:(function() {
-                                    if (window.__scrapingStarted) return;
-                                    window.__scrapingStarted = true;
-                                    
-                                    async function fetchSeason(seasonId) {
-                                        const body = JSON.stringify({
-                                            meta: {
-                                                id: decodeURIComponent('$safeName'),
-                                                range: 15552000,
-                                                time: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'
-                                            },
-                                            stats: { extended: true, rename: true, latest: false, ban: true },
-                                            history: { name: true },
-                                            leagues: { unranked: false, elite: false }
-                                        });
-                                        const headers = {
-                                            'Accept': 'application/json',
-                                            'Content-Type': 'application/json',
-                                            'X-SeasonId': seasonId,
-                                            'X-Version': '1402'
-                                        };
-                                        const url = '/app/the-finals-leaderboard-tracker/api/vaiiya/player-overview/?stats=true&history=true&timestamps=true&seasonal=true&leagues=true&season=' + seasonId;
-                                        try {
-                                            const res = await fetch(url, { method: 'POST', body: body, headers: headers });
-                                            if (!res.ok) return null;
-                                            return await res.json();
-                                        } catch(e) { return null; }
-                                    }
-
-                                    async function scrapeAllSeasons() {
-                                        const seasons = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-                                        const results = { seasons: {} };
-                                        let playerStats = null;
-                                        let foundAny = false;
-
-                                        let s11History = null;
-                                        let seasonalData = null;
-                                        try {
-                                            const s11Data = await fetchSeason('s11');
-                                            if (s11Data) {
-                                                if (s11Data.history) s11History = s11Data.history;
-                                                if (s11Data.seasonal) seasonalData = s11Data.seasonal;
-                                                if (s11Data.stats) playerStats = s11Data.stats;
-                                            }
-                                        } catch(e) {}
-
-                                        for (let s of seasons) {
-                                            const sid = 's' + s;
-                                            let data = null;
-                                            try {
-                                                data = await fetchSeason(sid);
-                                            } catch(e) {}
-                                            
-                                            let historyArray = data ? (data.history || []) : [];
-                                            let isCopy = false;
-                                            if (data && s !== 11 && s11History && historyArray.length === s11History.length) {
-                                                if (historyArray.length === 0) {
-                                                    isCopy = true;
-                                                } else {
-                                                    let firstSame = historyArray[0].date === s11History[0].date && historyArray[0].rank === s11History[0].rank;
-                                                    let lastSame = historyArray[historyArray.length - 1].date === s11History[s11History.length - 1].date && historyArray[historyArray.length - 1].rank === s11History[s11History.length - 1].rank;
-                                                    if (firstSame && lastSame) isCopy = true;
-                                                }
-                                            }
-
-                                            if (!data || isCopy || historyArray.length === 0) {
-                                                let finalRank = null;
-                                                if (data && data.stats && data.stats.league) {
-                                                    finalRank = data.stats.league.points;
-                                                    if (finalRank == null) finalRank = data.stats.league.rank;
-                                                }
-                                                if (finalRank == null && seasonalData) {
-                                                    let sObj = seasonalData[sid] || seasonalData[s] || (Array.isArray(seasonalData) ? seasonalData.find(x => x.id === sid || x.season === sid || x.seasonId === sid || x.name === sid) : null);
-                                                    if (sObj) {
-                                                        finalRank = sObj.points;
-                                                        if (finalRank == null) finalRank = sObj.rank;
-                                                        if (finalRank == null && sObj.league) {
-                                                            finalRank = sObj.league.points;
-                                                            if (finalRank == null) finalRank = sObj.league.rank;
-                                                        }
-                                                    }
-                                                }
-
-                                                if (finalRank != null) {
-                                                    let dateStr = new Date().toISOString().split('.')[0];
-                                                    results.seasons[s] = [ { date: dateStr, rank: finalRank } ];
-                                                    foundAny = true;
-                                                }
-                                            } else {
-                                                results.seasons[s] = historyArray;
-                                                foundAny = true;
-                                            }
-
-                                            if (s === 11 && data && data.stats) {
-                                                playerStats = data.stats;
-                                            } else if (!playerStats && data && data.stats) {
-                                                playerStats = data.stats;
-                                            }
-                                            
-                                            await new Promise(resolve => setTimeout(resolve, 300));
-                                        }
-
-                                        if (foundAny) {
-                                            results.player = playerStats;
-                                            results.success = true;
-                                            window.Android.processJSON(JSON.stringify(results));
-                                        } else {
-                                            window.Android.processJSON(JSON.stringify({error: "Joueur introuvable. Assurez-vous d'être dans le Top 10 000."}));
-                                        }
-                                    }
-                                    
-                                    setTimeout(scrapeAllSeasons, 500);
-                                })();
-                            """.trimIndent()
-
-                            view?.evaluateJavascript(interceptScript, null)
+                            view?.evaluateJavascript(script, null)
                         }
                     }
+                    loadUrl(DAVG25_URL)
                 }
             },
-            update = { view ->
-                view.loadUrl(urlToLoad)
-            }
+            onRelease = { it.destroy() }
         )
     }
 }
@@ -287,8 +165,8 @@ fun RankTrackerApp() {
     var updateAvailableUrl by remember { mutableStateOf<String?>(null) }
     var autoUpdateInProgress by remember { mutableStateOf(false) }
 
-    val themeProgress by animateFloatAsState(targetValue = if (isDarkMode) 0f else 1f, animationSpec = tween(400), label = "Theme")
-    val palette = lerpPalette(DarkPalette, LightPalette, themeProgress)
+    val palette = DarkPalette // Thème unique (pas de mode clair)
+    setNumberLocale(isEnglish) // Format des nombres selon la langue de l'app
     val s = if (isEnglish) EN else FR
     val tagGroups = getTagGroups(isEnglish)
 
@@ -366,7 +244,7 @@ fun RankTrackerApp() {
         val now = System.currentTimeMillis()
 
         if (now - lastCheck > 24L * 3600 * 1000 && now - snoozed > 24L * 3600 * 1000) {
-            val latestVer = checkGithubUpdate(context)
+            val latestVer = checkGithubUpdate()
             if (latestVer != null) {
                 updateAvailableUrl = "https://github.com/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases"
             }
@@ -834,7 +712,7 @@ fun RankTrackerApp() {
                             if (!isCheckingUpdate) {
                                 isCheckingUpdate = true
                                 updateScope.launch(Dispatchers.IO) {
-                                    val latestVer = checkGithubUpdate(context)
+                                    val latestVer = checkGithubUpdate()
                                     kotlinx.coroutines.withContext(Dispatchers.Main) {
                                         if (latestVer != null) {
                                             updateAvailableUrl = "https://github.com/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases"
@@ -889,29 +767,15 @@ fun RankTrackerApp() {
 
 
             if (autoUpdateInProgress && playerProfile != null) {
-                DataFetcherWebView(playerProfile!!.name) { data ->
+                // Sécurité : abandon silencieux si le site ne répond pas
+                LaunchedEffect(Unit) {
+                    delay(30_000)
+                    autoUpdateInProgress = false
+                }
+                DavG25ImportWebView(playerProfile!!.name) { data ->
+                    if (!autoUpdateInProgress) return@DavG25ImportWebView
                     if (data.success) {
-                        val merged = (allSeasons.toMutableMap())
-                        data.seasons.forEach { (sNum, newEntries) ->
-                            val current = merged[sNum] ?: emptyList()
-                            val manualTimestamps = current.map { it.timestamp }.toSet()
-                            val windowMs = 6L * 3600 * 1000 // 6 hours — site snapshots are periodic
-                            // Only keep new entries that don't duplicate an existing rank within the same time window
-                            val newOnly = newEntries.filter { newEntry ->
-                                val nearbyExisting = current.filter { kotlin.math.abs(it.timestamp - newEntry.timestamp) < windowMs }
-                                nearbyExisting.none { it.rank == newEntry.rank }
-                            }
-                            val combined = (current + newOnly).sortedBy { it.timestamp }
-                            // Remove consecutive duplicates (same rank) but always keep manual entries
-                            val filtered = mutableListOf<RankEntry>()
-                            for (entry in combined) {
-                                val isManual = manualTimestamps.contains(entry.timestamp)
-                                if (filtered.isEmpty() || filtered.last().rank != entry.rank || isManual) {
-                                    filtered.add(entry)
-                                }
-                            }
-                            merged[sNum] = filtered
-                        }
+                        val merged = mergeImportedSeasons(allSeasons, data)
                         allSeasons = merged
                         saveAllSeasons(context, merged)
 

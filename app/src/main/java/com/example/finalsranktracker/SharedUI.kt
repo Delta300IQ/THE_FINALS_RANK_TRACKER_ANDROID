@@ -248,7 +248,7 @@ internal fun PerformanceChart(
         .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f)
 
     // Aucun nombre à virgule en Y
-    val numberMaxW = (0..4).map { numberFormat.format((dMax - (dSpan / 4) * it).roundToInt()) }
+    val numberMaxW = (0..4).map { formatNum((dMax - (dSpan / 4) * it).roundToInt()) }
         .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f
 
     val maxW = maxOf(textMaxW, numberMaxW)
@@ -319,7 +319,7 @@ internal fun PerformanceChart(
                         drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 2f)
                         drawIntoCanvas { canvas ->
                             val v = (visibleDMax - (visibleDSpan / 4) * i).roundToInt()
-                            canvas.nativeCanvas.drawText(numberFormat.format(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 12.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
+                            canvas.nativeCanvas.drawText(formatNum(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 12.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
                         }
                     }
                 }
@@ -512,7 +512,7 @@ internal fun SeasonComparisonChart(
                 drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 1.5f)
                 drawIntoCanvas { canvas ->
                     val v = (dMax - (span / 4) * i).roundToInt()
-                    canvas.nativeCanvas.drawText(numberFormat.format(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
+                    canvas.nativeCanvas.drawText(formatNum(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
                 }
             }
         }

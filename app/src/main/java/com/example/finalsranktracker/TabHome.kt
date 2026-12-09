@@ -248,7 +248,7 @@ internal fun TabHome(
                     .fillMaxWidth()
                     .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
                     .border(1.dp, Color(0xFF3A4250), RoundedCornerShape(4.dp))
-                    .clickable { uriHandler.openUri("https://www.davg25.com/app/the-finals-leaderboard-tracker/") }
+                    .clickable { uriHandler.openUri(DAVG25_URL) }
                     .padding(14.dp)
             ) {
                 Text(text = s.top10kLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, textAlign = TextAlign.Center, letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth())

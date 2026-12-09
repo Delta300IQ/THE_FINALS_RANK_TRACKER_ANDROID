@@ -1,10 +1,5 @@
 package com.example.finalsranktracker
 
-import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.webkit.JavascriptInterface
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -37,7 +32,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -46,15 +40,7 @@ internal enum class HistoryDateFilter {
     ALL, TODAY, THIS_WEEK, THIS_MONTH, CUSTOM_RANGE
 }
 
-internal class HistoryWebInterface(private val onDataReceived: (String) -> Unit) {
-    @JavascriptInterface
-    fun processJSON(json: String) {
-        onDataReceived(json)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
-@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 internal fun TabHistory(
     currentSeasonEntries: List<RankEntry>,
@@ -304,7 +290,7 @@ internal fun TabHistory(
                     .fillMaxWidth()
                     .background(Color(0xFF1A1F26), RoundedCornerShape(4.dp))
                     .border(1.dp, Color(0xFF3A4250), RoundedCornerShape(4.dp))
-                    .clickable { uriHandler.openUri("https://www.davg25.com/app/the-finals-leaderboard-tracker/") }
+                    .clickable { uriHandler.openUri(DAVG25_URL) }
                     .padding(14.dp)
             ) {
                 Text(text = s.top10kLabel, color = palette.textPrimary, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, textAlign = TextAlign.Center, letterSpacing = 1.sp, modifier = Modifier.fillMaxWidth())
@@ -379,10 +365,10 @@ internal fun TabHistory(
     }
 
     if (showWebImportDialog) {
-        // Timeout de sécurité 15 secondes
+        // Timeout de sécurité 25 secondes (chargement de la page + 2 requêtes API)
         LaunchedEffect(webUrlToLoad) {
             if (webUrlToLoad != null) {
-                delay(15000)
+                delay(25_000)
                 if (isWebImporting && webFetchedData == null) {
                     webFetchedData = ParsedDavG25Data(false, s.importWebNotFound, null, null, null, emptyMap())
                     isWebImporting = false
@@ -444,121 +430,14 @@ internal fun TabHistory(
                         }
                     }
 
-                    // La WebView invisible (sécurisée sans assertion !!)
+                    // WebView invisible partagée (même script que la mise à jour auto)
                     if (webUrlToLoad != null && webFetchedData == null) {
-                        val jsInterface = remember {
-                            HistoryWebInterface { jsonStr ->
-                                coroutineScope.launch(Dispatchers.Main) {
-                                    if (isWebImporting) {
-                                        val parsed = parseDavG25JsonMultipleSeasons(jsonStr)
-                                        if (parsed.success || parsed.error != null) {
-                                            webFetchedData = parsed
-                                            isWebImporting = false
-                                            webUrlToLoad = null
-                                        }
-                                    }
-                                }
+                        DavG25ImportWebView(webExtractedName) { parsed ->
+                            if (isWebImporting) {
+                                webFetchedData = if (parsed.error == DAVG25_NOT_FOUND) parsed.copy(error = s.importWebNotFound) else parsed
+                                isWebImporting = false
+                                webUrlToLoad = null
                             }
-                        }
-
-                        Box(modifier = Modifier.size(1.dp).alpha(0f)) {
-                            AndroidView(
-                                factory = { ctx ->
-                                    WebView(ctx).apply {
-                                        settings.javaScriptEnabled = true
-                                        settings.domStorageEnabled = true
-                                        settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-                                        addJavascriptInterface(jsInterface, "Android")
-
-                                        webViewClient = object : WebViewClient() {
-                                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                                super.onPageStarted(view, url, favicon)
-
-                                                val safeName = android.net.Uri.encode(webExtractedName)
-                                                val interceptScript = """
-                                                    javascript:(function() {
-                                                        if (window.__scrapingStarted) return;
-                                                        window.__scrapingStarted = true;
-                                                        
-                                                        async function fetchSeason(seasonId) {
-                                                            const body = JSON.stringify({
-                                                                meta: {
-                                                                    id: decodeURIComponent('$safeName'),
-                                                                    range: 15552000,
-                                                                    time: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'
-                                                                },
-                                                                stats: { extended: true, rename: true, latest: false, ban: true },
-                                                                history: { name: true },
-                                                                leagues: { unranked: false, elite: false }
-                                                            });
-                                                            const headers = {
-                                                                'Accept': 'application/json',
-                                                                'Content-Type': 'application/json',
-                                                                'X-SeasonId': seasonId,
-                                                                'X-Version': '1402'
-                                                            };
-                                                            const url = '/app/the-finals-leaderboard-tracker/api/vaiiya/player-overview/?stats=true&history=true&timestamps=true&seasonal=true&leagues=true&season=' + seasonId;
-                                                            try {
-                                                                const res = await fetch(url, { method: 'POST', body: body, headers: headers });
-                                                                if (!res.ok) return null;
-                                                                return await res.json();
-                                                            } catch(e) { return null; }
-                                                        }
-
-                                                        async function scrapeAllSeasons() {
-                                                            const results = { seasons: {} };
-                                                            let playerStats = null;
-                                                            let foundAny = false;
-
-                                                            try {
-                                                                const s11Data = await fetchSeason('s11');
-                                                                if (s11Data) {
-                                                                    if (s11Data.history && s11Data.history.length > 0) {
-                                                                        results.seasons[11] = s11Data.history;
-                                                                        foundAny = true;
-                                                                    }
-                                                                    if (s11Data.stats) playerStats = s11Data.stats;
-                                                                }
-                                                            } catch(e) {}
-
-                                                            try {
-                                                                const safeName = encodeURIComponent(decodeURIComponent('$safeName'));
-                                                                const histUrl = '/app/the-finals-leaderboard-tracker/api/vaiiya/historical-search?query=' + safeName + '&mode=0';
-                                                                const histRes = await fetch(histUrl, { headers: { 'Accept': 'application/json' } });
-                                                                if (histRes.ok) {
-                                                                    const histData = await histRes.json();
-                                                                    if (Array.isArray(histData) && histData.length > 0 && histData[0].entry) {
-                                                                        const entries = histData[0].entry;
-                                                                        const nowStr = new Date().toISOString();
-                                                                        // No longer fetching old seasons points here
-                                                                    }
-                                                                }
-                                                            } catch(e) {}
-
-                                                            if (foundAny) {
-                                                                results.player = playerStats;
-                                                                results.success = true;
-                                                                window.Android.processJSON(JSON.stringify(results));
-                                                            } else {
-                                                                window.Android.processJSON(JSON.stringify({error: "Joueur introuvable. Assurez-vous d'être dans le Top 10 000."}));
-                                                            }
-                                                        }
-                                                        
-                                                        setTimeout(scrapeAllSeasons, 1500);
-                                                    })();
-                                                """.trimIndent()
-                                                view?.evaluateJavascript(interceptScript, null)
-                                            }
-                                        }
-                                    }
-                                },
-                                update = { view ->
-                                    // Utilisation de ?.let au lieu de !! pour bloquer la NullPointerException
-                                    webUrlToLoad?.let { url ->
-                                        view.loadUrl(url)
-                                    }
-                                }
-                            )
                         }
                     }
                 }
@@ -566,12 +445,7 @@ internal fun TabHistory(
             confirmButton = {
                 if (webFetchedData != null && webFetchedData!!.success) {
                     TextButton(onClick = {
-                        val merged = allSeasons.toMutableMap()
-                        webFetchedData!!.seasons.forEach { (sNum, newEntries) ->
-                            val existing = merged[sNum] ?: emptyList()
-                            merged[sNum] = (existing + newEntries).distinctBy { it.timestamp }.sortedBy { it.timestamp }
-                        }
-                        onSaveAllSeasons(merged)
+                        onSaveAllSeasons(mergeImportedSeasons(allSeasons, webFetchedData!!))
                         onSavePlayerProfile(PlayerProfile(webFetchedData!!.name ?: "Inconnu", webFetchedData!!.globalRank, webFetchedData!!.rankChange))
                         showWebImportDialog = false
                         showImportSuccess = true
@@ -593,7 +467,7 @@ internal fun TabHistory(
                                 }
                             } else input
 
-                            webUrlToLoad = "https://www.davg25.com/app/the-finals-leaderboard-tracker/"
+                            webUrlToLoad = DAVG25_URL
                         }
                     ) { Text(s.searchWord, color = if (isWebImporting || webPlayerInput.isBlank()) palette.textMuted else palette.accent, fontWeight = FontWeight.Bold) }
                 }

@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signature release (mots de passe) : ne jamais versionner
+keystore.properties
+*.jks
+*.keystore

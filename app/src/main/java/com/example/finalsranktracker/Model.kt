@@ -3,7 +3,6 @@ package com.example.finalsranktracker
 import android.content.Context
 import androidx.annotation.Keep
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -24,7 +23,12 @@ internal enum class ChartType { CANDLESTICK, STRAIGHT_LINE, CURVED_LINE }
 internal enum class HistorySortMode { OLDEST_FIRST, NEWEST_FIRST, GAIN_ASC, GAIN_DESC }
 internal enum class ChartPeriod { WEEK, MONTH, ALL }
 
-internal const val APP_VERSION = "2.0.0"
+// Saison en cours de THE FINALS : seule valeur à changer à chaque nouvelle saison.
+// (Sert de saison par défaut et de repli si l'import ne peut pas détecter la saison.)
+internal const val CURRENT_SEASON = 12
+
+// Les données "entries_json" des toutes premières versions de l'app dataient de la saison 11.
+private const val LEGACY_DATA_SEASON = 11
 
 internal data class Palette(
     val bg: Color, val surface: Color, val surfaceAlt: Color, val border: Color,
@@ -53,21 +57,6 @@ internal val DarkPalette = Palette(
     settingsBg = Color(0xFFD11E3C),
     settingsSectionLabel = Color(0xFFFFFFFF),   // Toujours blanc dans les settings
     settingsRow = Color(0xFF651C2B)             // Couleur des lignes de settings
-)
-
-// Pas de mode clair — LightPalette identique pour éviter erreur compile
-internal val LightPalette = DarkPalette
-
-internal fun lerpPalette(a: Palette, b: Palette, t: Float): Palette = Palette(
-    bg = lerp(a.bg, b.bg, t), surface = lerp(a.surface, b.surface, t),
-    surfaceAlt = lerp(a.surfaceAlt, b.surfaceAlt, t), border = lerp(a.border, b.border, t),
-    accent = lerp(a.accent, b.accent, t), accentOn = lerp(a.accentOn, b.accentOn, t),
-    cyan = lerp(a.cyan, b.cyan, t), green = lerp(a.green, b.green, t),
-    red = lerp(a.red, b.red, t), textPrimary = lerp(a.textPrimary, b.textPrimary, t),
-    textMuted = lerp(a.textMuted, b.textMuted, t),
-    settingsBg = lerp(a.settingsBg, b.settingsBg, t),
-    settingsSectionLabel = lerp(a.settingsSectionLabel, b.settingsSectionLabel, t),
-    settingsRow = lerp(a.settingsRow, b.settingsRow, t)
 )
 
 internal data class Strings(
@@ -204,7 +193,7 @@ internal val EN = Strings(
     exportJsonButton = "Export .json", importJsonButton = "Import .json", exportedToJson = "JSON exported!",
     importJsonErrorMsg = "Import failed.", winStreakLabel = "WINSTREAK", undoConfirmMsg = "Remove last match ?",
     top10kLabel = "View Top 10,000", bestWinStreakLabel = "Best win streak", bestLoseStreakLabel = "Worst lose streak",
-    winRateLabel = "Win rate", patchNotesLabel = "View latest patch notes", invalidScoreMsg = "Who do you think you are, idiot !",
+    winRateLabel = "Win rate", patchNotesLabel = "View latest patch notes", invalidScoreMsg = "Invalid score!",
     typoDetectedMsg = "Change of more than 3500 RS detected, check your score", rankSavedMsg = "New rank recorded!",
     progressTodayLabel = "Today's progress", progressWeekLabel = "This week's progress",
     progressMonthLabel = "This month's progress", progressSeasonLabel = "Season progress (total)",
@@ -247,7 +236,9 @@ internal val EN = Strings(
 @Keep internal data class PlayerProfile(val name: String, val globalRank: Int?, val rankChange: Int?)
 @Keep internal data class ParsedDavG25Data(
     val success: Boolean, val error: String?, val name: String?,
-    val globalRank: Int?, val rankChange: Int?, val seasons: Map<Int, List<RankEntry>>
+    val globalRank: Int?, val rankChange: Int?, val seasons: Map<Int, List<RankEntry>>,
+    // Saisons passées pour lesquelles on n'a que le score final (1 seul point, pas d'historique)
+    val finalOnlySeasons: Set<Int> = emptySet()
 )
 
 internal val RANK_TIERS = listOf(
@@ -552,17 +543,20 @@ internal fun getProgressForPeriod(entries: List<RankEntry>, startMs: Long): Int?
 }
 
 // Vérification de mise à jour GitHub dynamique
-internal suspend fun checkGithubUpdate(context: Context): String? = withContext(Dispatchers.IO) {
+internal suspend fun checkGithubUpdate(): String? = withContext(Dispatchers.IO) {
+    var conn: HttpURLConnection? = null
     try {
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        val currentVersion = packageInfo.versionName?.replace("v", "") ?: "1.0.0"
+        val currentVersion = BuildConfig.VERSION_NAME.replace("v", "")
 
         val url = URL("https://api.github.com/repos/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases/latest")
-        val conn = url.openConnection() as HttpURLConnection
+        conn = url.openConnection() as HttpURLConnection
+        conn.connectTimeout = 10_000
+        conn.readTimeout = 10_000
         conn.setRequestProperty("User-Agent", "FinalsRankTracker")
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
 
         if (conn.responseCode == 200) {
-            val response = conn.inputStream.bufferedReader().readText()
+            val response = conn.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(response)
             val githubVersion = json.getString("tag_name").replace("v", "").trim()
 
@@ -576,11 +570,95 @@ internal suspend fun checkGithubUpdate(context: Context): String? = withContext(
                 if (numGithub < numLocal) return@withContext null
             }
         }
-    } catch (e: Exception) {}
+    } catch (e: Exception) {
+        // Pas de réseau / timeout : on ignore silencieusement
+    } finally {
+        conn?.disconnect()
+    }
     return@withContext null
 }
 
-// Extraction du JSON DavG25 (Supporte Saisons 1 à 11 ET format direct 1 saison)
+// ─── Import DavG25 ───────────────────────────────────────────────────────────
+// Format réel de l'API (vérifié le 09/12/2026) :
+//  • POST /api/vaiiya/player-overview/ → { stats: {id, rank, rankChange, points, …},
+//      history: [ {rank, league, points, timestamp: "…Z", id, leagueName}, … ] }
+//    ⚠ le paramètre "season" est ignoré : l'API renvoie toujours la saison EN COURS,
+//    dont le numéro est donné par l'en-tête de réponse "X-SeasonId" (ex. "s12").
+//  • GET /api/vaiiya/historical-search?query=…&mode=0 → [ { entry: [ { data: {id, points, …},
+//      seasonName: "Season 11", isCurrentSeason: false }, … ] } ]
+//    → score final de chaque saison passée où le joueur était classé.
+// Le script envoie à Kotlin : { success, currentSeason, player: stats,
+//    seasons: { "12": [history…] }, finals: { "11": 71710, … } }  ou  { error: "NOT_FOUND" }
+
+internal const val DAVG25_URL = "https://www.davg25.com/app/the-finals-leaderboard-tracker/"
+internal const val DAVG25_NOT_FOUND = "NOT_FOUND"
+private const val IMPORT_NOTE = "Leaderboard Import"
+
+internal fun buildDavG25ImportScript(playerName: String): String {
+    val playerLiteral = JSONObject.quote(playerName) // chaîne JS sûre (guillemets, apostrophes, </script>)
+    return """
+        (function() {
+            if (window.__ftImportStarted) return;
+            window.__ftImportStarted = true;
+            const API = '/app/the-finals-leaderboard-tracker/api/vaiiya';
+            const playerId = $playerLiteral;
+            function seasonNum(v) { const m = /(\d+)/.exec(String(v || '')); return m ? parseInt(m[1], 10) : null; }
+
+            async function run() {
+                const out = { seasons: {}, finals: {} };
+                let current = null;
+                let history = null;
+                try {
+                    const body = JSON.stringify({
+                        meta: { id: playerId, range: 15552000, time: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris' },
+                        stats: { extended: true, rename: true, latest: false, ban: true },
+                        history: { name: true },
+                        leagues: { unranked: false, elite: false }
+                    });
+                    const res = await fetch(API + '/player-overview/?stats=true&history=true&timestamps=true&seasonal=true&leagues=true', {
+                        method: 'POST', body: body,
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }
+                    });
+                    current = seasonNum(res.headers.get('X-SeasonId'));
+                    if (res.ok) {
+                        const d = await res.json();
+                        if (d && d.stats) out.player = d.stats;
+                        if (d && Array.isArray(d.history) && d.history.length > 0) history = d.history;
+                    }
+                } catch (e) {}
+
+                try {
+                    const res = await fetch(API + '/historical-search?query=' + encodeURIComponent(playerId) + '&mode=0', { headers: { 'Accept': 'application/json' } });
+                    if (res.ok) {
+                        const h = await res.json();
+                        const entries = (Array.isArray(h) && h.length > 0 && Array.isArray(h[0].entry)) ? h[0].entry : [];
+                        const wanted = playerId.toLowerCase();
+                        const samePlayer = entries.some(e => e && e.data && String(e.data.id || '').toLowerCase() === wanted);
+                        if (samePlayer) {
+                            for (const e of entries) {
+                                const n = seasonNum(e.seasonName);
+                                if (n == null || !e.data || typeof e.data.points !== 'number') continue;
+                                if (e.isCurrentSeason) { if (current == null) current = n; }
+                                else out.finals[n] = e.data.points;
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                if (history && current != null) out.seasons[current] = history;
+                out.currentSeason = current;
+                if (Object.keys(out.seasons).length > 0 || Object.keys(out.finals).length > 0) {
+                    out.success = true;
+                    window.Android.processJSON(JSON.stringify(out));
+                } else {
+                    window.Android.processJSON(JSON.stringify({ error: '$DAVG25_NOT_FOUND' }));
+                }
+            }
+            setTimeout(run, 500);
+        })();
+    """.trimIndent()
+}
+
 internal fun parseDavG25JsonMultipleSeasons(jsonStr: String): ParsedDavG25Data {
     try {
         val root = JSONObject(jsonStr)
@@ -589,75 +667,112 @@ internal fun parseDavG25JsonMultipleSeasons(jsonStr: String): ParsedDavG25Data {
         }
 
         val playerObj = root.optJSONObject("player") ?: root.optJSONObject("stats")
-        val name = playerObj?.optString("id") ?: playerObj?.optString("name")
-        val globalRank = playerObj?.optInt("rank")
-        val rankChange = if (playerObj != null && playerObj.has("rankChange")) playerObj.optInt("rankChange") else playerObj?.optInt("change")
+        val name = playerObj?.optString("id")?.takeIf { it.isNotBlank() }
+            ?: playerObj?.optString("name")?.takeIf { it.isNotBlank() }
+        val globalRank = playerObj?.takeIf { it.has("rank") }?.optInt("rank")
+        val rankChange = when {
+            playerObj == null -> null
+            playerObj.has("rankChange") && !playerObj.isNull("rankChange") -> playerObj.optInt("rankChange")
+            playerObj.has("change") && !playerObj.isNull("change") -> playerObj.optInt("change")
+            else -> null
+        }
 
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val sdfFallback = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
-        val resultMap = mutableMapOf<Int, List<RankEntry>>()
+        fun parseTimestamp(dateStr: String): Long? =
+            try { sdf.parse(dateStr)?.time } catch (e: Exception) {
+                try { sdfFallback.parse(dateStr)?.time } catch (e2: Exception) { null }
+            }
 
+        // Éléments d'historique : { points: <RS>, timestamp: "…Z" } ("rank" = position au classement, pas le RS)
         fun parseArray(arr: JSONArray): List<RankEntry> {
             val entries = mutableListOf<RankEntry>()
             for (i in 0 until arr.length()) {
-                val item = arr.getJSONObject(i)
+                val item = arr.optJSONObject(i) ?: continue
                 val rs = item.optInt("points", -1)
-                if (rs == -1) continue
-
-                val dateStr = item.optString("timestamp")
-                var timestamp = System.currentTimeMillis()
-                try {
-                    timestamp = sdf.parse(dateStr)?.time ?: timestamp
-                } catch (e: Exception) {
-                    try { timestamp = sdfFallback.parse(dateStr)?.time ?: timestamp } catch(e2: Exception) {}
-                }
-
-                entries.add(RankEntry(rank = rs, timestamp = timestamp, notes = listOf("Leaderboard Import")))
+                if (rs < 0) continue
+                val ts = parseTimestamp(item.optString("timestamp")) ?: continue
+                entries.add(RankEntry(rank = rs, timestamp = ts, notes = listOf(IMPORT_NOTE)))
             }
             val sorted = entries.distinctBy { it.timestamp }.sortedBy { it.timestamp }
             val filtered = mutableListOf<RankEntry>()
             for (e in sorted) {
-                if (filtered.isEmpty() || filtered.last().rank != e.rank) {
-                    filtered.add(e)
-                }
+                if (filtered.isEmpty() || filtered.last().rank != e.rank) filtered.add(e)
             }
             return filtered
         }
 
-        // Cas 1 : Format multi-saisons { "seasons": { "11": [...], "10": [...] } }
-        val seasonsObj = root.optJSONObject("seasons")
-        if (seasonsObj != null) {
-            val keys = seasonsObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val seasonNum = k.toIntOrNull() ?: continue
+        val currentSeason = root.optInt("currentSeason", -1).takeIf { it > 0 } ?: CURRENT_SEASON
+        val resultMap = mutableMapOf<Int, List<RankEntry>>()
+        val finalOnly = mutableSetOf<Int>()
 
-                // On importe toutes les saisons (1 à 20 pour compatibilité future)
-                if (seasonNum in 1..20) {
-                    val arr = seasonsObj.getJSONArray(k)
-                    val filteredList = parseArray(arr)
-                    if (filteredList.isNotEmpty()) resultMap[seasonNum] = filteredList
-                }
+        // Historique détaillé : { "seasons": { "12": [...] } }
+        root.optJSONObject("seasons")?.let { seasonsObj ->
+            for (k in seasonsObj.keys()) {
+                val seasonNum = k.toIntOrNull()?.takeIf { it > 0 } ?: continue
+                val arr = seasonsObj.optJSONArray(k) ?: continue
+                val list = parseArray(arr)
+                if (list.isNotEmpty()) resultMap[seasonNum] = list
             }
         }
-        // Cas 2 : Format saison unique direct { "history": [...] }
-        else if (root.has("history")) {
-            val arr = root.getJSONArray("history")
-            val filteredList = parseArray(arr)
-            // Utiliser la saison la plus récente connue, ou 11 par défaut
-            val currentSeason = resultMap.keys.maxOrNull() ?: 11
-            if (filteredList.isNotEmpty()) resultMap[currentSeason] = filteredList
+        // Ancien format saison unique : { "history": [...] }
+        if (resultMap.isEmpty()) {
+            root.optJSONArray("history")?.let { arr ->
+                val list = parseArray(arr)
+                if (list.isNotEmpty()) resultMap[currentSeason] = list
+            }
+        }
+        // Scores finaux des saisons passées : { "finals": { "11": 71710 } }
+        root.optJSONObject("finals")?.let { finals ->
+            val now = System.currentTimeMillis()
+            for (k in finals.keys()) {
+                val seasonNum = k.toIntOrNull()?.takeIf { it > 0 } ?: continue
+                if (resultMap.containsKey(seasonNum)) continue
+                val points = finals.optInt(k, -1).takeIf { it >= 0 } ?: continue
+                resultMap[seasonNum] = listOf(RankEntry(points, now, listOf(IMPORT_NOTE)))
+                finalOnly.add(seasonNum)
+            }
         }
 
         if (resultMap.isEmpty()) {
-            return ParsedDavG25Data(false, "Aucune donnée de saison (1 à 20) trouvée.", name, globalRank, rankChange, emptyMap())
+            return ParsedDavG25Data(false, DAVG25_NOT_FOUND, name, globalRank, rankChange, emptyMap())
         }
-
-        return ParsedDavG25Data(true, null, name, globalRank, rankChange, resultMap)
-    } catch(e: Exception) {
+        return ParsedDavG25Data(true, null, name, globalRank, rankChange, resultMap, finalOnly)
+    } catch (e: Exception) {
         return ParsedDavG25Data(false, e.message, null, null, null, emptyMap())
     }
+}
+
+// Fusion commune (import manuel ET mise à jour auto) des données importées avec les données locales.
+internal fun mergeImportedSeasons(
+    current: Map<Int, List<RankEntry>>,
+    data: ParsedDavG25Data
+): Map<Int, List<RankEntry>> {
+    val merged = current.toMutableMap()
+    val windowMs = 6L * 3600 * 1000 // le site prend des instantanés périodiques
+    data.seasons.forEach { (sNum, newEntries) ->
+        val existing = merged[sNum] ?: emptyList()
+        // Score final seul : uniquement si on n'a rien pour cette saison
+        if (sNum in data.finalOnlySeasons) {
+            if (existing.isEmpty()) merged[sNum] = newEntries
+            return@forEach
+        }
+        val existingTimestamps = existing.map { it.timestamp }.toSet()
+        val newOnly = newEntries.filter { n ->
+            n.timestamp !in existingTimestamps &&
+                existing.none { abs(it.timestamp - n.timestamp) < windowMs && it.rank == n.rank }
+        }
+        val combined = (existing + newOnly).sortedBy { it.timestamp }
+        // Retire les doublons consécutifs importés, mais garde toujours les entrées déjà présentes
+        val filtered = mutableListOf<RankEntry>()
+        for (entry in combined) {
+            val isExisting = entry.timestamp in existingTimestamps
+            if (filtered.isEmpty() || filtered.last().rank != entry.rank || isExisting) filtered.add(entry)
+        }
+        merged[sNum] = filtered
+    }
+    return merged
 }
 
 // Préférences
@@ -792,7 +907,7 @@ internal fun loadAllSeasons(context: Context): Map<Int, List<RankEntry>> {
             val arr = JSONArray(oldJson)
             val now = System.currentTimeMillis()
             val migrated = (0 until arr.length()).map { RankEntry(arr.getInt(it), now, emptyList()) }
-            val map = mapOf(11 to migrated)
+            val map = mapOf(LEGACY_DATA_SEASON to migrated)
             saveAllSeasons(context, map)
             return map
         } catch (e: Exception) {}
@@ -834,7 +949,7 @@ internal fun loadDarkMode(context: Context) = context.getSharedPreferences(PREFS
 internal fun saveDarkMode(context: Context, isDark: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_DARK_MODE, isDark).apply()
 internal fun loadLanguage(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_LANGUAGE, true)
 internal fun saveLanguage(context: Context, isEnglish: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_LANGUAGE, isEnglish).apply()
-internal fun loadSelectedSeason(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_SELECTED_SEASON, 11)
+internal fun loadSelectedSeason(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_SELECTED_SEASON, CURRENT_SEASON)
 internal fun saveSelectedSeason(context: Context, s: Int) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_SELECTED_SEASON, s).apply()
 
 internal fun loadRankGoals(context: Context): Map<Int, Int> {
@@ -858,11 +973,17 @@ internal fun saveRankGoals(context: Context, goals: Map<Int, Int>) {
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_RANK_GOALS, obj.toString()).apply()
 }
 
-internal val numberFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.FRANCE)
+// Format des nombres selon la langue choisie dans l'app (mis à jour par setNumberLocale)
+private val numberFormatFr: NumberFormat = NumberFormat.getNumberInstance(Locale.FRANCE)
+private val numberFormatEn: NumberFormat = NumberFormat.getNumberInstance(Locale.US)
+@Volatile private var useEnglishNumbers = false
+
+internal fun setNumberLocale(isEnglish: Boolean) { useEnglishNumbers = isEnglish }
 
 internal fun formatNum(n: Int?): String {
     if (n == null) return "—"
-    return numberFormat.format(n.toLong())
+    val fmt = if (useEnglishNumbers) numberFormatEn else numberFormatFr
+    return synchronized(fmt) { fmt.format(n.toLong()) }
 }
 
 internal fun formatSigned(n: Int?): String {
