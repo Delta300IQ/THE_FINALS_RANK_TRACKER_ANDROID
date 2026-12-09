@@ -78,6 +78,49 @@ private fun NewsImage(url: String?, modifier: Modifier = Modifier, natural: Bool
     )
 }
 
+// Vidéo muette en boucle (les "GIF" du site), lue par le lecteur intégré d'Android (HLS).
+// La miniature reste affichée tant que la vidéo n'a pas démarré, ou si elle ne peut pas être lue.
+@Composable
+private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
+    var started by remember(streamUrl) { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio.coerceIn(0.5f, 4f))
+            .clip(Ui.radius)
+            .background(Ui.inkRaised)
+    ) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            modifier = Modifier.matchParentSize(),
+            factory = { ctx ->
+                android.widget.VideoView(ctx).apply {
+                    setOnPreparedListener { mp ->
+                        mp.isLooping = true
+                        mp.setVolume(0f, 0f)
+                        mp.setOnInfoListener { _, what, _ ->
+                            if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) started = true
+                            false
+                        }
+                        start()
+                    }
+                    setOnErrorListener { _, _, _ -> true } // on garde la miniature
+                    setVideoURI(android.net.Uri.parse(streamUrl))
+                }
+            },
+            onRelease = { it.stopPlayback() }
+        )
+        if (!started) {
+            AsyncImage(
+                model = streamUrl.substringBeforeLast("/playlist.m3u8") + "/thumbnail",
+                imageLoader = rememberNewsImageLoader(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+    }
+}
+
 @Composable
 private fun TagChip(tag: String, palette: Palette) {
     val isStore = tag.contains("STORE") || tag.contains("DLC")
@@ -158,9 +201,11 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
                                         if (sec.title.isNotEmpty()) Text(sec.title, style = Ui.headline.copy(fontSize = 18.sp, fontStyle = FontStyle.Italic), color = palette.textPrimary)
                                     }
                                 }
-                                sec.images.forEach { img ->
+                                sec.images.forEach { media ->
                                     Spacer(Modifier.height(Ui.sm))
-                                    NewsImage(img, natural = true)
+                                    val video = newsVideoParts(media)
+                                    if (video != null) NewsLoopVideo(video.first, video.second)
+                                    else NewsImage(media, natural = true)
                                 }
                                 if (sec.blurb != null) {
                                     Spacer(Modifier.height(Ui.sm))

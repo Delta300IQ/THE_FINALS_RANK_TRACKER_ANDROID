@@ -14,7 +14,7 @@ import java.net.URL
 // ─────────────────────────────────────────────────────────────
 internal const val NEWS_SITE = "https://www.reachthefinals.com"
 private const val NEWS_FEED = "$NEWS_SITE/patchnotes"
-private const val NEWS_CACHE_FILE = "news_cache_v2.json"
+private const val NEWS_CACHE_FILE = "news_cache_v3.json"
 private const val KEY_NEWS_CACHE_TIME = "news_cache_time"
 private const val NEWS_REFRESH_MS = 6 * 60 * 60 * 1000L
 
@@ -48,9 +48,29 @@ private fun firstSentence(text: String, max: Int = 160): String {
 // Images Squarespace : version redimensionnée (plus légère). Les GIF sont laissés tels quels pour rester animés.
 private fun sizedImage(url: String?, width: Int = 1000): String? {
     if (url.isNullOrBlank()) return null
+    if (url.startsWith(NEWS_VIDEO_PREFIX)) return url
     val u = if (url.startsWith("//")) "https:$url" else url
     val isGif = u.substringBefore('?').endsWith(".gif", ignoreCase = true)
     return if (!isGif && u.contains("squarespace-cdn.com") && !u.contains("?")) "$u?format=${width}w" else u
+}
+
+// Les "GIF" du site sont souvent des vidéos Squarespace muettes en boucle (flux HLS).
+// Stockées dans la liste des médias sous la forme "video:<url du playlist.m3u8>|<ratio largeur/hauteur>".
+internal const val NEWS_VIDEO_PREFIX = "video:"
+
+private fun parseNewsVideo(attr: String): String? = try {
+    val raw = attr.substringAfter('"').substringBeforeLast('"').replace("&quot;", "\"").replace("&amp;", "&")
+    val o = JSONObject(raw)
+    val base = o.optString("alexandriaUrl").substringBefore("/{variant}")
+    val ratio = o.optDouble("aspectRatio", 16.0 / 9.0)
+    if (base.startsWith("http")) "$NEWS_VIDEO_PREFIX$base/playlist.m3u8|$ratio" else null
+} catch (e: Exception) { null }
+
+// Renvoie (url du flux, ratio) si le média est une vidéo
+internal fun newsVideoParts(media: String): Pair<String, Float>? {
+    if (!media.startsWith(NEWS_VIDEO_PREFIX)) return null
+    val body = media.removePrefix(NEWS_VIDEO_PREFIX)
+    return body.substringBeforeLast('|') to (body.substringAfterLast('|').toFloatOrNull() ?: (16f / 9f))
 }
 
 private val SECTION = Regex("^([A-Z0-9][A-Z0-9 '’&!.\\-]{1,24})\\s*\\|\\s*(.{2,70})$")
@@ -64,10 +84,12 @@ internal fun parseNewsBody(body: String): List<NewsSection> {
         .replace(Regex("<!--[\\s\\S]*?-->"), "")
         .replace(Regex("<noscript[\\s\\S]*?</noscript>"), "")
 
-    // Jetons dans l'ordre du document : images (dont GIF) et blocs de texte
+    // Jetons dans l'ordre du document : images (dont GIF), vidéos en boucle et blocs de texte
     data class Tok(val image: String? = null, val tagName: String = "", val text: String = "")
-    val toks = Regex("<img\\b[^>]*>|<(h[1-4]|p|li)[^>]*>([\\s\\S]*?)</\\1>").findAll(clean).mapNotNull { m ->
-        if (m.value.startsWith("<img")) {
+    val toks = Regex("data-config-video=\"[^\"]*\"|<img\\b[^>]*>|<(h[1-4]|p|li)[^>]*>([\\s\\S]*?)</\\1>").findAll(clean).mapNotNull { m ->
+        if (m.value.startsWith("data-config-video")) {
+            parseNewsVideo(m.value)?.let { Tok(image = it) }
+        } else if (m.value.startsWith("<img")) {
             val src = Regex("data-src=\"([^\"]+)\"").find(m.value)?.groupValues?.get(1)
                 ?: Regex("\\ssrc=\"([^\"]+)\"").find(m.value)?.groupValues?.get(1)
             if (src == null || src.startsWith("data:")) null else Tok(image = src)
