@@ -44,7 +44,6 @@ internal fun TabHome(
     onDeleteClick: (Int) -> Unit, onNavigateToHistory: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
-    val newsScope = rememberCoroutineScope()
     val previousRank = if (currentSeasonEntries.size > 1) currentSeasonEntries[currentSeasonEntries.size - 2].rank else null
     val delta = if (currentRank != null && previousRank != null) currentRank - previousRank else null
 
@@ -222,54 +221,17 @@ internal fun TabHome(
                 }
             }
 
-            // ── Tendance récente ──
-            Spacer(modifier = Modifier.height(Ui.xl))
-            SectionLabel(stringsFor(isEnglish).last10Matches, palette, forceWhite = true, largeText = true)
-            Spacer(modifier = Modifier.height(Ui.sm))
-            val sparklineEntries = remember(currentSeasonEntries) { currentSeasonEntries.takeLast(10) }
-            if (sparklineEntries.size >= 2) {
-                val net = sparklineEntries.last().rank - sparklineEntries.first().rank
-                Column(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(formatSigned(net), style = Ui.number.copy(fontSize = 24.sp), color = if (net >= 0) palette.green else palette.red)
-                        Spacer(Modifier.width(Ui.sm))
-                        Text("RS", style = Ui.caption, color = palette.textMuted, modifier = Modifier.padding(bottom = 3.dp))
-                    }
-                    Spacer(Modifier.height(Ui.sm))
-                    Box(modifier = Modifier.fillMaxWidth().height(96.dp)) {
-                        SparklineChart(entries = sparklineEntries, palette = palette)
-                    }
-                }
-            } else {
-                Box(modifier = Modifier.fillMaxWidth().finalsCard(palette).padding(Ui.lg), contentAlignment = Alignment.Center) {
-                    Text(stringsFor(isEnglish).playOneMoreMatch, style = Ui.body, color = palette.textMuted)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Ui.xl))
-            // Actus : lien vers l'écran in-app + aperçu de la dernière mise à jour (cache 6 h)
+            // ── Actus : aperçu de la dernière mise à jour (cache 6 h), ouvre l'écran Actus ──
             val newsContext = androidx.compose.ui.platform.LocalContext.current
             var news by remember { mutableStateOf(loadCachedNews(newsContext)) }
             var newsOpenAt by remember { mutableStateOf<Int?>(null) }
-            var newsLoading by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext) }
                 if (fresh != null) news = fresh
             }
             val latestUpdateIndex = news?.articles?.indexOfFirst { it.isUpdate }?.takeIf { it >= 0 } ?: 0
-            LinkRow(text = s.patchNotesLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) {
-                if (news != null) newsOpenAt = 0
-                else if (!newsLoading) {
-                    newsLoading = true
-                    newsScope.launch {
-                        val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext, force = true) }
-                        newsLoading = false
-                        if (fresh != null) { news = fresh; newsOpenAt = 0 } else uriHandler.openUri(NEWS_SITE + "/patchnotes")
-                    }
-                }
-            }
             news?.articles?.getOrNull(latestUpdateIndex)?.let { latest ->
-                Spacer(modifier = Modifier.height(Ui.sm))
+                Spacer(modifier = Modifier.height(Ui.xl))
                 NewsPreviewCard(latest, palette, isEnglish) { newsOpenAt = latestUpdateIndex }
             }
             val openAt = newsOpenAt
@@ -277,7 +239,7 @@ internal fun TabHome(
             if (openAt != null && page != null) {
                 NewsScreen(page, openAt, palette, isEnglish) { newsOpenAt = null }
             }
-            Spacer(modifier = Modifier.height(Ui.sm))
+            Spacer(modifier = Modifier.height(Ui.xl))
             LinkRow(text = s.top10kLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }
         }
     }

@@ -14,12 +14,14 @@ import java.net.URL
 // ─────────────────────────────────────────────────────────────
 internal const val NEWS_SITE = "https://www.reachthefinals.com"
 private const val NEWS_FEED = "$NEWS_SITE/patchnotes"
-private const val NEWS_CACHE_FILE = "news_cache.json"
+private const val NEWS_CACHE_FILE = "news_cache_v2.json"
 private const val KEY_NEWS_CACHE_TIME = "news_cache_time"
 private const val NEWS_REFRESH_MS = 6 * 60 * 60 * 1000L
 
-// Une section de l'article : "STORE | GLADIUS OPERANDI SET" + 1re phrase + 1re image
-internal data class NewsSection(val tag: String, val title: String, val blurb: String?, val image: String?)
+// Une section de l'article : "STORE | GLADIUS OPERANDI SET" + 1re phrase + ses images/GIF
+internal data class NewsSection(val tag: String, val title: String, val blurb: String?, val images: List<String>) {
+    val image get() = images.firstOrNull()
+}
 
 internal data class NewsArticle(
     val title: String, val date: Long, val url: String, val thumb: String?, val sections: List<NewsSection>
@@ -43,15 +45,17 @@ private fun firstSentence(text: String, max: Int = 160): String {
     return if (s.length <= max) s else s.take(max).substringBeforeLast(' ') + "…"
 }
 
-// Images Squarespace : on demande une version redimensionnée (plus légère)
+// Images Squarespace : version redimensionnée (plus légère). Les GIF sont laissés tels quels pour rester animés.
 private fun sizedImage(url: String?, width: Int = 1000): String? {
     if (url.isNullOrBlank()) return null
     val u = if (url.startsWith("//")) "https:$url" else url
-    return if (u.contains("squarespace-cdn.com") && !u.contains("?")) "$u?format=${width}w" else u
+    val isGif = u.substringBefore('?').endsWith(".gif", ignoreCase = true)
+    return if (!isGif && u.contains("squarespace-cdn.com") && !u.contains("?")) "$u?format=${width}w" else u
 }
 
 private val SECTION = Regex("^([A-Z0-9][A-Z0-9 '’&!.\\-]{1,24})\\s*\\|\\s*(.{2,70})$")
 private val DATE_LINE = Regex("^\\d{4}\\.\\d{1,2}\\.\\d{1,2}$")
+private const val MAX_MEDIA_PER_SECTION = 4
 
 internal fun parseNewsBody(body: String): List<NewsSection> {
     val clean = body
@@ -60,36 +64,50 @@ internal fun parseNewsBody(body: String): List<NewsSection> {
         .replace(Regex("<!--[\\s\\S]*?-->"), "")
         .replace(Regex("<noscript[\\s\\S]*?</noscript>"), "")
 
-    var introTitle: String? = null
-    var introBlurb: String? = null
-    var introImage: String? = null
-    data class Mut(val tag: String, val title: String, var blurb: String? = null, var image: String? = null)
-    val sections = mutableListOf<Mut>()
-
-    val token = Regex("<img\\b[^>]*>|<(h[1-4]|p|li)[^>]*>([\\s\\S]*?)</\\1>")
-    for (m in token.findAll(clean)) {
+    // Jetons dans l'ordre du document : images (dont GIF) et blocs de texte
+    data class Tok(val image: String? = null, val tagName: String = "", val text: String = "")
+    val toks = Regex("<img\\b[^>]*>|<(h[1-4]|p|li)[^>]*>([\\s\\S]*?)</\\1>").findAll(clean).mapNotNull { m ->
         if (m.value.startsWith("<img")) {
             val src = Regex("data-src=\"([^\"]+)\"").find(m.value)?.groupValues?.get(1)
                 ?: Regex("\\ssrc=\"([^\"]+)\"").find(m.value)?.groupValues?.get(1)
-            if (src == null || src.startsWith("data:")) continue
-            val current = sections.lastOrNull()
-            if (current != null) { if (current.image == null) current.image = src }
-            else if (introImage == null) introImage = src
+            if (src == null || src.startsWith("data:")) null else Tok(image = src)
+        } else {
+            val text = cleanText(m.groupValues[2])
+            if (text.length <= 2 || DATE_LINE.matches(text)) null else Tok(tagName = m.groupValues[1], text = text)
+        }
+    }.toList()
+
+    // Articles avec "STORE | …" : ce sont les sections. Sinon on découpe sur les intertitres h2/h3.
+    val usesPipes = toks.any { it.image == null && SECTION.matchEntire(it.text) != null }
+    fun sectionStart(t: Tok): Pair<String, String>? {
+        if (t.image != null) return null
+        SECTION.matchEntire(t.text)?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
+        if (!usesPipes && (t.tagName == "h2" || t.tagName == "h3") && t.text.length <= 70) return "" to t.text
+        return null
+    }
+
+    data class Mut(val tag: String, val title: String, var blurb: String? = null, val images: MutableList<String> = mutableListOf())
+    val intro = Mut("", "")
+    var introTitle: String? = null
+    val sections = mutableListOf<Mut>()
+    for (t in toks) {
+        val current = sections.lastOrNull() ?: intro
+        if (t.image != null) {
+            if (current.images.size < MAX_MEDIA_PER_SECTION && t.image !in current.images) current.images += t.image
             continue
         }
-        val text = cleanText(m.groupValues[2])
-        if (text.length <= 2 || DATE_LINE.matches(text)) continue
-        val sec = SECTION.matchEntire(text)
+        val start = sectionStart(t)
         when {
-            sec != null -> sections += Mut(sec.groupValues[1].trim(), sec.groupValues[2].trim())
-            sections.isNotEmpty() -> { val c = sections.last(); if (c.blurb == null && text.length > 40) c.blurb = firstSentence(text) }
-            introTitle == null && text.length <= 60 && text == text.uppercase() -> introTitle = text
-            introBlurb == null && text.length > 40 -> introBlurb = firstSentence(text, 220)
+            start != null -> sections += Mut(start.first, start.second)
+            sections.isNotEmpty() -> { if (current.blurb == null && t.text.length > 40) current.blurb = firstSentence(t.text) }
+            introTitle == null && t.text.length <= 60 && t.text == t.text.uppercase() -> introTitle = t.text
+            intro.blurb == null && t.text.length > 40 -> intro.blurb = firstSentence(t.text, 220)
         }
     }
     val result = mutableListOf<NewsSection>()
-    if (introTitle != null || introBlurb != null) result += NewsSection("", introTitle ?: "", introBlurb, sizedImage(introImage))
-    sections.take(16).forEach { result += NewsSection(it.tag, it.title, it.blurb, sizedImage(it.image)) }
+    if (introTitle != null || intro.blurb != null || intro.images.isNotEmpty())
+        result += NewsSection("", introTitle ?: "", intro.blurb, intro.images.mapNotNull { sizedImage(it) })
+    sections.take(16).forEach { result += NewsSection(it.tag, it.title, it.blurb, it.images.mapNotNull { img -> sizedImage(img) }) }
     return result
 }
 
@@ -115,7 +133,7 @@ internal fun parseNewsPage(json: String): NewsPage {
 private fun NewsArticle.toJson() = JSONObject().apply {
     put("title", title); put("date", date); put("url", url); put("thumb", thumb ?: "")
     put("sections", JSONArray().apply {
-        sections.forEach { s -> put(JSONObject().apply { put("tag", s.tag); put("title", s.title); put("blurb", s.blurb ?: ""); put("image", s.image ?: "") }) }
+        sections.forEach { s -> put(JSONObject().apply { put("tag", s.tag); put("title", s.title); put("blurb", s.blurb ?: ""); put("images", JSONArray(s.images)) }) }
     })
 }
 
@@ -124,7 +142,8 @@ private fun articleFromJson(o: JSONObject): NewsArticle {
     return NewsArticle(
         o.optString("title"), o.optLong("date"), o.optString("url"), o.optString("thumb").ifBlank { null },
         (0 until arr.length()).map { arr.getJSONObject(it) }.map {
-            NewsSection(it.optString("tag"), it.optString("title"), it.optString("blurb").ifBlank { null }, it.optString("image").ifBlank { null })
+            val imgs = it.optJSONArray("images")?.let { a -> (0 until a.length()).map { i -> a.getString(i) } } ?: listOfNotNull(it.optString("image").ifBlank { null })
+            NewsSection(it.optString("tag"), it.optString("title"), it.optString("blurb").ifBlank { null }, imgs)
         }
     )
 }

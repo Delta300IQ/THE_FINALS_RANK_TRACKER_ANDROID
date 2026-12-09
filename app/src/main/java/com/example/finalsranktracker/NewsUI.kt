@@ -27,7 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import androidx.compose.ui.platform.LocalContext
 import com.example.finalsranktracker.ui.IconTile
 import com.example.finalsranktracker.ui.SecondaryButton
 import com.example.finalsranktracker.ui.Ui
@@ -41,16 +45,34 @@ internal fun newsDate(date: Long, isEnglish: Boolean): String =
         if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE
     ).format(java.util.Date(date)).uppercase()
 
+// Chargeur d'images partagé, capable d'animer les GIF (décodeur natif à partir d'Android 9)
+private var newsImageLoader: ImageLoader? = null
 @Composable
-private fun NewsImage(url: String?, modifier: Modifier = Modifier) {
+private fun rememberNewsImageLoader(): ImageLoader {
+    val ctx = LocalContext.current.applicationContext
+    return remember {
+        newsImageLoader ?: ImageLoader.Builder(ctx)
+            .components {
+                if (android.os.Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory()) else add(GifDecoder.Factory())
+            }
+            .crossfade(true)
+            .build()
+            .also { newsImageLoader = it }
+    }
+}
+
+// natural = true : garde les proportions d'origine (images et GIF des articles) ; sinon recadré en 16:9 (vignettes)
+@Composable
+private fun NewsImage(url: String?, modifier: Modifier = Modifier, natural: Boolean = false) {
     if (url == null) return
     AsyncImage(
         model = url,
+        imageLoader = rememberNewsImageLoader(),
         contentDescription = null,
-        contentScale = ContentScale.Crop,
+        contentScale = if (natural) ContentScale.FillWidth else ContentScale.Crop,
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(16f / 9f)
+            .then(if (natural) Modifier.heightIn(min = 120.dp) else Modifier.aspectRatio(16f / 9f))
             .clip(Ui.radius)
             .background(Ui.inkRaised)
     )
@@ -136,9 +158,9 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
                                         if (sec.title.isNotEmpty()) Text(sec.title, style = Ui.headline.copy(fontSize = 18.sp, fontStyle = FontStyle.Italic), color = palette.textPrimary)
                                     }
                                 }
-                                if (sec.image != null) {
+                                sec.images.forEach { img ->
                                     Spacer(Modifier.height(Ui.sm))
-                                    NewsImage(sec.image)
+                                    NewsImage(img, natural = true)
                                 }
                                 if (sec.blurb != null) {
                                     Spacer(Modifier.height(Ui.sm))
@@ -173,7 +195,7 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
                         ) {
                             if (a.thumb != null) {
                                 AsyncImage(
-                                    model = a.thumb, contentDescription = null, contentScale = ContentScale.Crop,
+                                    model = a.thumb, imageLoader = rememberNewsImageLoader(), contentDescription = null, contentScale = ContentScale.Crop,
                                     modifier = Modifier.width(96.dp).aspectRatio(16f / 9f).clip(Ui.radius).background(Ui.inkRaised)
                                 )
                                 Spacer(Modifier.width(Ui.md))

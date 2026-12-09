@@ -332,7 +332,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
     var selectedDayOffset by remember { mutableStateOf<Int?>(null) }
     
     Column {
-        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             
             // Y-axis labels
             Column {
@@ -362,6 +362,10 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                 }
             }
 
+            // Seuls les mois défilent : la colonne des jours reste visible
+            val monthsScroll = rememberScrollState()
+            LaunchedEffect(months.size) { monthsScroll.scrollTo(monthsScroll.maxValue) } // dernier mois affiché d'abord
+            Row(modifier = Modifier.weight(1f).horizontalScroll(monthsScroll), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             months.forEach { (year, month) ->
                 Column {
                     val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.YEAR, year); set(java.util.Calendar.MONTH, month); set(java.util.Calendar.DAY_OF_MONTH, 1) }
@@ -427,6 +431,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                         }
                     }
                 }
+            }
             }
         }
         
