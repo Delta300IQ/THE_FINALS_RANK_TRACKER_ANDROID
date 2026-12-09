@@ -4,7 +4,7 @@ I created an Android app to keep track of your ranked stats all along the season
 All your data stays locally on your phone, no account needed, no ads, and no tracking. An internet connection is only needed if you choose to use the Top 10,000 auto-import feature or the update checker.This is an unofficial tool and is not affiliated with or endorsed by Embark Studios in any way. 
 
 # Features
-- **Bilingual** (French / English)
+- **Bilingual** (French / English), follows your phone language by default
 - **Rank Tracking** — Log your Rank Score manually after every match or let the app do it automatically.
 - **Top 10,000 Auto-Import** — Automatically fetch and sync your match history and stats directly from the Top 10,000 leaderboard (powered by davg25.com).
 - **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
@@ -15,6 +15,10 @@ All your data stays locally on your phone, no account needed, no ads, and no tra
 - **Performance by Time & Heatmap** — Discover whether you play better at night, in the morning, or on specific days of the week, complete with an interactive activity heatmap.
 - **Anti-Tilt Warning** — A friendly reminder screen to take a break when a losing streak is detected.
 - **Import / Export** — Backup and restore your database via JSON file.
+- **Game Session Recap** — See how your last session went (RS won or lost, wins/losses) and get an optional notification when you stop playing.
+- **End of Season Reminder** — Optional notification 14, 7, 3 and 1 day(s) before the season ends, with the RS left to reach your goal.
+- **Weekly Auto Backup** — Pick a folder (Google Drive, Downloads…) and the app saves your data there every week, keeping the 4 latest backups.
+- **Works with every navigation mode** — Gestures or the classic 3 buttons.
 - **In-App Update Checker** — Get notified when a new version is released on GitHub.
 
 # HOW TO INSTALL
@@ -25,16 +29,14 @@ Made with ❤️ by Delta300IQ, see you in the arena !
 
 Discord: delta8771
 
-
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-38-53-215_com example finalsranktracker" src="https://github.com/user-attachments/assets/19248029-436b-413d-8c6d-b0998bd03c5a" />
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-39-06-396_com example finalsranktracker" src="https://github.com/user-attachments/assets/a397511d-2cdd-4ad4-8116-0db2a453fcf8" />
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-39-25-820_com example finalsranktracker" src="https://github.com/user-attachments/assets/bf7a0250-1601-47ca-b82e-54a673d0d5cc" />
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-39-30-137_com example finalsranktracker" src="https://github.com/user-attachments/assets/93fe64f2-209e-4dcd-9fef-11612187156d" />
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-39-36-538_com example finalsranktracker" src="https://github.com/user-attachments/assets/7ba9e1e8-1944-4b64-a7bf-d686a151ae57" />
-
-<img width="270" height="600" alt="Screenshot_2026-08-05-14-39-48-637_com example finalsranktracker" src="https://github.com/user-attachments/assets/4b7a9a3a-d33a-4819-acc2-99c5203ccb2b" />
+# Screenshots
+<p>
+<img src="screenshots/1_dashboard.webp" width="270" alt="Dashboard" />
+<img src="screenshots/2_statistics.webp" width="270" alt="Statistics" />
+<img src="screenshots/3_statistics_details.webp" width="270" alt="Detailed statistics" />
+</p>
+<p>
+<img src="screenshots/4_history.webp" width="270" alt="Match history" />
+<img src="screenshots/5_add_match.webp" width="270" alt="Add a match" />
+<img src="screenshots/6_settings.webp" width="270" alt="Settings" />
+</p>
