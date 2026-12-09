@@ -1,28 +1,98 @@
 # THE FINALS rank tracker for Android 
 I created an Android app to keep track of your ranked stats all along the seasons in THE FINALS. That's my first app so it's far from being perfect but it works. Also I don't pretend to be a developer, actual dev would cry over my code, I used AI to create it because I barely know anything in coding, hope you will understand and not hate on me. I used the following AI : Gemini, Chatgpt, Claude, Kimi K3, Z AI, Google AI studio and Google antigravity.
 
-All your data stays locally on your phone, no account needed, no ads, and no tracking. An internet connection is only needed if you choose to use the Top 10,000 auto-import feature or the update checker.This is an unofficial tool and is not affiliated with or endorsed by Embark Studios in any way. 
+All your data stays locally on your phone, no account needed, no ads, and no tracking. An internet connection is only needed for the Top 10,000 auto-import, the news feed and the update checker. This is an unofficial tool and is not affiliated with or endorsed by Embark Studios in any way. 
+
+**Contents:** [Features](#features) · [How to install](#how-to-install) · [How to use](#how-to-use) · [FAQ](#faq) · [Screenshots](#screenshots)
 
 # Features
 - **Bilingual** (French / English), follows your phone language by default
 - **Rank Tracking** — Log your Rank Score manually after every match or let the app do it automatically.
 - **Top 10,000 Auto-Import** — Automatically fetch and sync your match history and stats directly from the Top 10,000 leaderboard (powered by davg25.com).
-- **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
+- **Interactive Charts** — Visualize your progression with an interactive chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
 - **Detailed Statistics** — Average gain/loss, win rate, best/worst streaks, peak, lowest ranks and much more.
 - **Match Notes** — Tag matches with contextual notes (SoloQ, DuoQ, good/bad teammates, etc.) and analyze your average performance per tag.
 - **Goal Setter** — Define a target rank and get an estimate of how many matches remain based on your current pace.
 - **Season Comparison** — Compare your performance across different seasons side-by-side.
 - **Performance by Time & Heatmap** — Discover whether you play better at night, in the morning, or on specific days of the week, complete with an interactive activity heatmap.
-- **Anti-Tilt Warning** — A friendly reminder screen to take a break when a losing streak is detected.
+- **Anti-Tilt Warning** — A friendly reminder to take a break when a losing streak is detected.
 - **Import / Export** — Backup and restore your database via JSON file.
 - **Game Session Recap** — See how your last session went (RS won or lost, wins/losses) and get an optional notification when you stop playing.
 - **End of Season Reminder** — Optional notification 14, 7, 3 and 1 day(s) before the season ends, with the RS left to reach your goal.
 - **Weekly Auto Backup** — Pick a folder (Google Drive, Downloads…) and the app saves your data there every week, keeping the 4 latest backups.
+- **News & Patch Notes** — A summary of the latest update right on the dashboard, and a News screen with every section, image, GIF and clip of the official patch notes, plus older articles. Media is kept on your phone, so it only downloads once.
 - **Works with every navigation mode** — Gestures or the classic 3 buttons.
 - **In-App Update Checker** — Get notified when a new version is released on GitHub.
 
 # HOW TO INSTALL
-Go on the release page, click on latest, then download the .apk file named "THE_FINALS_STATS_x.x.x.apk". Now click on the file you just downloaded and it should prompt to install, it will probably safe it's note safe because it's not official, but no worry you can do it anyway. And you should be good to go, if you encounter any issues reach out on discord: delta8771.
+You need an Android phone running **Android 7.0 or newer**. The app is not on the Play Store, so you install it from the APK file:
+
+1. On your phone, open the [**latest release**](https://github.com/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases/latest).
+2. Under **Assets**, tap the file named `THE_FINALS_STATS_x.x.x.apk` to download it.
+3. Open the downloaded file (from the download notification or your **Files / Downloads** app).
+4. Android asks you to allow installing apps from this source (your browser or Files app): tap **Settings**, turn on **Allow from this source**, then go back.
+5. Tap **Install**. If Google Play Protect warns you that the app is unknown, tap **More details → Install anyway**. That warning shows for any app that doesn't come from the Play Store.
+6. Open **THE FINALS STATS** and you're good to go!
+
+**Updating:** when a new version is out, the app tells you on startup (or use **Settings → Check for updates**). Download the new APK and install it over the old one the same way: **your data is kept**.
+
+> ⚠️ **Don't uninstall the app to update it**: uninstalling deletes all your data. If you ever need to, export your data first (see [Back up your data](#back-up-your-data)).
+
+If you encounter any issues reach out on discord: delta8771.
+
+# HOW TO USE
+The app has 3 tabs at the bottom: **Dashboard**, **Statistics** and **History**. The arrows at the top switch between seasons, and the gear icon opens the settings.
+
+### First launch
+You have two ways to start:
+- **You're in the Top 10,000:** tap **Import from Top 10,000** and enter your Embark name (e.g. `Balise#2431`) or paste your link from the leaderboard. The app fetches every season it finds.
+- **Otherwise:** tap the yellow **+** button, type your current Rank Score (the number shown in-game in the ranked menu) and tap **Start**.
+
+### After each match
+Tap the yellow **+** button, then either:
+- tap **Sync from leaderboard (Top 10k)** to grab your new score automatically, or
+- type your new Rank Score and tap **Save**.
+
+Before saving you can pick **tags** (SoloQ, DuoQ, bad teammates…) to describe the match. Tap **+** in the tag list to create your own tags, and long-press a custom tag to delete it. The app warns you if the score changed by more than 3,500 RS, in case of a typo.
+
+> 💡 Top 10k players: turn on **Settings → Auto-update rank on startup** and your score is updated every time you open the app.
+
+### Dashboard
+- **Current rank** with your RS, progress to the next rank, win rate, win streak and match count.
+- **Session card**: how many RS you won or lost during your current or last gaming session.
+- **Rank goal**: pick a target rank and the app estimates how many matches (and days at your pace) you need to reach it.
+- **Latest update**: a summary of the newest patch notes. Tap **See all the new stuff** to open the News screen with every section, image and clip, and older articles at the bottom.
+
+### Statistics
+- **Chart** of your progression: switch between **7 days**, **30 days** and the whole **Season**, swipe it sideways and tap a point to see that match.
+- **Detailed stats**: average gain/loss, biggest gain/loss, best and worst streaks, best and lowest rank.
+- **Compare**: put your current season side by side with previous ones.
+- **Average by tag**: see which situations make you win or lose RS. The pencil icon lets you hide the tags you don't care about.
+- **Performance by time slot**: your results by day of the week and time of day.
+- **Activity heatmap**: one square per day, green when you won RS, red when you lost. Swipe to see older months and tap a day to see its details.
+
+### History
+Every match is listed here. Filter them **by date** or **by tag**, sort them, and tap a match to see its details, **edit** it or **delete** it.
+
+### Back up your data
+Your data only exists on your phone, so keep a backup:
+- **History tab → Your data → Export** saves everything as a `.json` file (or to the clipboard). **Import** restores it, for example on a new phone.
+- **Settings → Auto backup → Weekly backup**: choose a folder once (a Google Drive folder is the safest) and the app saves a backup there every week. Only the 4 latest are kept, so it never fills your storage.
+
+### Settings
+- **Profile**: your Embark name, used for the Top 10k sync.
+- **Display**: turn the splash screen on or off, and pick the chart style (Candlestick, Straight line, Curved line).
+- **Language**: French or English (follows your phone by default).
+- **Notifications**: session recap (1 h after your last match) and end of season reminders. Android asks for permission the first time you turn one on.
+
+# FAQ
+**Is it safe?** The app has no account, no ads and no tracking, and your stats never leave your phone. The code is public on this repository, so anyone can check it.
+
+**I'm not in the Top 10,000, can I use it?** Of course. Just enter your Rank Score by hand after each match; everything else works the same.
+
+**Does it update by itself?** No, Android doesn't let apps installed outside the Play Store do that. The app tells you when a new version is out and you install it in a few taps (see [How to install](#how-to-install)).
+
+**I changed phone, how do I get my stats back?** Export your data on the old phone, install the app on the new one, then use **Import**.
 
 Keep in mind that this is a personal project, but feedback and suggestions are always welcome! Feel free to open an issue or reach out.
 Made with ❤️ by Delta300IQ, see you in the arena !
@@ -39,4 +109,8 @@ Discord: delta8771
 <img src="screenshots/4_history.webp" width="270" alt="Match history" />
 <img src="screenshots/5_add_match.webp" width="270" alt="Add a match" />
 <img src="screenshots/6_settings.webp" width="270" alt="Settings" />
+</p>
+<p>
+<img src="screenshots/7_news_card.webp" width="270" alt="Latest update on the dashboard" />
+<img src="screenshots/8_news.webp" width="270" alt="News screen" />
 </p>
