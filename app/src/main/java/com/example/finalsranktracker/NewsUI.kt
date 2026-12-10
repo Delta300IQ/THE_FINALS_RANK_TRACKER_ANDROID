@@ -131,8 +131,8 @@ private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
 }
 
 @Composable
-private fun TagChip(tag: String, palette: Palette) {
-    val isStore = tag.contains("STORE") || tag.contains("DLC")
+private fun TagChip(tag: String, palette: Palette, highlight: Boolean = false) {
+    val isStore = highlight || tag.contains("STORE") || tag.contains("DLC")
     Box(
         modifier = Modifier
             .background(if (isStore) palette.accent else Ui.ink, Ui.radius)
@@ -144,7 +144,11 @@ private fun TagChip(tag: String, palette: Palette) {
 
 // Écran plein écran : article sélectionné (résumé + images), puis liste des anciens articles
 @Composable
-internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, isEnglish: Boolean, onClose: () -> Unit) {
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+internal fun NewsScreen(
+    initial: NewsPage, startIndex: Int, palette: Palette, isEnglish: Boolean,
+    onRefreshed: (NewsPage) -> Unit = {}, onClose: () -> Unit
+) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -160,6 +164,27 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
         val scroll = rememberScrollState()
         LaunchedEffect(selected) { scroll.animateScrollTo(0) }
         DisposableEffect(Unit) { onDispose { NewsMedia.releasePlayers() } }
+        val ctx = LocalContext.current
+        var refreshing by remember { mutableStateOf(false) }
+        var refreshMsg by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(refreshMsg) { if (refreshMsg != null) { kotlinx.coroutines.delay(2500); refreshMsg = null } }
+        // Tirer vers le bas : recharge la 1re page, garde l'article affiché s'il y est encore
+        val onPull: () -> Unit = {
+            refreshing = true
+            scope.launch {
+                val fresh = withContext(Dispatchers.IO) { pullNews(ctx) }
+                if (fresh != null && fresh.articles.isNotEmpty()) {
+                    val currentUrl = articles.getOrNull(selected)?.url
+                    articles = fresh.articles
+                    nextOffset = fresh.nextOffset
+                    loadFailed = false
+                    selected = fresh.articles.indexOfFirst { it.url == currentUrl }.takeIf { it >= 0 } ?: 0
+                    onRefreshed(fresh)
+                    refreshMsg = st.newsUpToDate
+                } else refreshMsg = st.newsRefreshFailed
+                refreshing = false
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -176,6 +201,21 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
                     Spacer(Modifier.width(Ui.xs))
                     Text(st.newsTitle, style = Ui.title, color = palette.accent)
                 }
+                val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = onPull,
+                    state = pullState,
+                    modifier = Modifier.fillMaxSize(),
+                    // Indicateur aux couleurs de l'app : arc doré sur fond sombre
+                    indicator = {
+                        androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+                            state = pullState, isRefreshing = refreshing,
+                            containerColor = Ui.ink, color = palette.accent,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    }
+                ) {
 
                 Column(
                     modifier = Modifier
@@ -283,12 +323,22 @@ internal fun NewsScreen(initial: NewsPage, startIndex: Int, palette: Palette, is
                         }
                     }
                 }
+                }
+            }
+            // Résultat de l'actualisation, en surimpression (ne décale pas le contenu)
+            refreshMsg?.let { msg ->
+                Text(
+                    msg, style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = Color.White,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Ui.lg)
+                        .background(Ui.ink, Ui.radius).border(1.dp, Ui.line, Ui.radius)
+                        .padding(horizontal = Ui.md, vertical = Ui.sm)
+                )
             }
         }
     }
 }
 
-// Aperçu sur l'accueil : dernière mise à jour, image + jusqu'à 4 nouveautés
+// Aperçu sur l'accueil : dernier post (mise à jour ou autre), image + jusqu'à 4 nouveautés ou le début du texte
 @Composable
 internal fun NewsPreviewCard(article: NewsArticle, palette: Palette, isEnglish: Boolean, onOpen: () -> Unit) {
     val st = stringsFor(isEnglish)
@@ -302,13 +352,25 @@ internal fun NewsPreviewCard(article: NewsArticle, palette: Palette, isEnglish: 
     ) {
         NewsImage(article.thumb)
         if (article.thumb != null) Spacer(Modifier.height(Ui.md))
-        Text(st.patchCardTitle + " · " + newsDate(article.date, isEnglish), style = Ui.label, color = palette.textMuted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Post de moins de 3 jours : pastille NEW
+            if (article.date > 0 && System.currentTimeMillis() - article.date < 3L * 24 * 60 * 60 * 1000) {
+                TagChip(st.newsNew, palette, highlight = true)
+                Spacer(Modifier.width(Ui.sm))
+            }
+            Text((if (article.isUpdate) st.patchCardTitle else st.newsCardLatest) + " · " + newsDate(article.date, isEnglish), style = Ui.label, color = palette.textMuted)
+        }
         Spacer(Modifier.height(2.dp))
         Text(article.title.uppercase(), style = Ui.headline.copy(fontStyle = FontStyle.Italic), color = palette.textPrimary)
         val hl = article.highlights.take(4)
         if (hl.isEmpty()) {
+            // Post sans rubriques (lettre, annonce…) : on montre le début du texte
+            val intro = article.sections.firstNotNullOfOrNull { it.blurb }
             Spacer(Modifier.height(Ui.xs))
-            Text(st.patchNoHighlights, style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textMuted)
+            Text(
+                intro ?: st.patchNoHighlights, style = Ui.body.copy(fontWeight = FontWeight.Normal),
+                color = if (intro != null) palette.textPrimary else palette.textMuted, maxLines = 3, overflow = TextOverflow.Ellipsis
+            )
         }
         hl.forEach { h ->
             Spacer(Modifier.height(Ui.sm))

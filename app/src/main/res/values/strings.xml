@@ -264,4 +264,8 @@
     <string name="newsError">Couldn\'t load the news. Check your connection.</string>
     <string name="newsNoSummary">No summary for this article, open it to read it all.</string>
     <string name="newsSeeAll">See all the new stuff</string>
+    <string name="newsCardLatest">LATEST NEWS</string>
+    <string name="newsRefreshFailed">Couldn\'t refresh, showing saved news.</string>
+    <string name="newsUpToDate">News up to date</string>
+    <string name="newsNew">NEW</string>
 </resources>

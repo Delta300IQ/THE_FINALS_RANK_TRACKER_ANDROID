@@ -16,7 +16,7 @@ internal const val NEWS_SITE = "https://www.reachthefinals.com"
 private const val NEWS_FEED = "$NEWS_SITE/patchnotes"
 private const val NEWS_CACHE_FILE = "news_cache_v3.json"
 private const val KEY_NEWS_CACHE_TIME = "news_cache_time"
-private const val NEWS_REFRESH_MS = 6 * 60 * 60 * 1000L
+private const val NEWS_REFRESH_MS = 15 * 60 * 1000L // au plus une vérification toutes les 15 min
 
 // Une section de l'article : "STORE | GLADIUS OPERANDI SET" + 1re phrase + ses images/GIF
 internal data class NewsSection(val tag: String, val title: String, val blurb: String?, val images: List<String>) {
@@ -141,7 +141,8 @@ internal fun parseNewsPage(json: String): NewsPage {
         NewsArticle(
             title = cleanText(item.optString("title")),
             date = item.optLong("publishOn", 0L),
-            url = if (path.startsWith("http")) path else NEWS_SITE + path,
+            // On n'ouvre que des pages du site officiel
+            url = if (path.startsWith("/")) NEWS_SITE + path else if (path.startsWith(NEWS_SITE)) path else "$NEWS_SITE/patchnotes",
             thumb = sizedImage(item.optString("assetUrl").ifBlank { null }, 750),
             sections = parseNewsBody(item.optString("body"))
         )
@@ -203,12 +204,18 @@ internal fun fetchNewsPage(offset: Long? = null): NewsPage? {
     } catch (e: Exception) { null } finally { conn?.disconnect() }
 }
 
-// 1re page avec cache de 6 h ; renvoie le cache si le réseau échoue
+// 1re page avec cache de 15 min ; renvoie le cache si le réseau échoue
 internal fun refreshNews(c: Context, force: Boolean = false): NewsPage? {
     val cached = loadCachedNews(c)
     val age = System.currentTimeMillis() - c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_NEWS_CACHE_TIME, 0L)
-    if (!force && cached != null && age < NEWS_REFRESH_MS) return cached
-    val fresh = fetchNewsPage() ?: return cached
+    if (!force && cached != null && age in 0 until NEWS_REFRESH_MS) return cached
+    return pullNews(c) ?: cached
+}
+
+// Rafraîchissement demandé (tirer vers le bas) : null si le réseau échoue
+internal fun pullNews(c: Context): NewsPage? {
+    // Page vide (site modifié ou en panne) : on garde l'ancien cache plutôt que de tout effacer
+    val fresh = fetchNewsPage()?.takeIf { it.articles.isNotEmpty() } ?: return null
     saveCachedNews(c, fresh)
     // Nouvelle liste : on supprime les images et vidéos des articles qui n'en font plus partie
     try { NewsMedia.prune(c, fresh) } catch (e: Exception) {}

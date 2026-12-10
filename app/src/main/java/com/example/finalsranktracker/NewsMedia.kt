@@ -76,6 +76,7 @@ internal object NewsMedia {
     // ce qui faisait saccader le défilement. On garde au plus POOL_MAX lecteurs inactifs prêts à resservir.
     private const val POOL_MAX = 3
     private val idlePlayers = ArrayDeque<ExoPlayer>()
+    @Volatile private var playersInUse = 0
     @Volatile private var hlsFactory: HlsMediaSource.Factory? = null
 
     @OptIn(UnstableApi::class)
@@ -108,6 +109,7 @@ internal object NewsMedia {
                 volume = 0f
                 repeatMode = Player.REPEAT_MODE_ALL
             }
+        playersInUse++
         player.setMediaSource(hlsFactory(ctx).createMediaSource(MediaItem.fromUri(streamUrl)))
         player.playWhenReady = true
         player.prepare()
@@ -116,6 +118,7 @@ internal object NewsMedia {
 
     // Rend un lecteur : arrêté (décodeur libéré) et gardé pour la prochaine vidéo
     fun recyclePlayer(player: ExoPlayer) {
+        playersInUse = (playersInUse - 1).coerceAtLeast(0)
         player.stop()
         player.clearMediaItems()
         player.clearVideoSurface()
@@ -154,8 +157,9 @@ internal object NewsMedia {
                 prefs(context).edit().putStringSet(KEY_MEDIA_INDEX, HashSet(recorded)).apply()
             }
         }
-        // Vidéos (les clés de cache sont les URL des segments, sans signature)
-        try {
+        // Vidéos (les clés de cache sont les URL des segments, sans signature).
+        // Pas pendant une lecture : on ne supprime pas un fichier en cours d'utilisation.
+        if (playersInUse == 0) try {
             val cache = videoCache(context)
             cache.keys.filter { key -> key.startsWith(VIDEO_HOST) && keepVideos.none { key.startsWith(it) } }
                 .forEach { cache.removeResource(it) }

@@ -1,5 +1,6 @@
 package com.example.finalsranktracker
 
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -221,23 +222,27 @@ internal fun TabHome(
                 }
             }
 
-            // ── Actus : aperçu de la dernière mise à jour (cache 6 h), ouvre l'écran Actus ──
+            // ── Actus : aperçu du dernier post (vérifié à chaque retour dans l'app, 15 min de cache), ouvre l'écran Actus ──
             val newsContext = androidx.compose.ui.platform.LocalContext.current
-            var news by remember { mutableStateOf(loadCachedNews(newsContext)) }
+            var news by remember { mutableStateOf<NewsPage?>(null) } // lu hors du thread principal ci-dessous
             var newsOpenAt by remember { mutableStateOf<Int?>(null) }
-            LaunchedEffect(Unit) {
-                val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext) }
-                if (fresh != null) news = fresh
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            LaunchedEffect(lifecycleOwner) {
+                // Actus enregistrées d'abord (affichage immédiat), puis vérification en ligne à chaque retour dans l'app
+                if (news == null) news = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadCachedNews(newsContext) }
+                lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                    val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { refreshNews(newsContext) }
+                    if (fresh != null) news = fresh
+                }
             }
-            val latestUpdateIndex = news?.articles?.indexOfFirst { it.isUpdate }?.takeIf { it >= 0 } ?: 0
-            news?.articles?.getOrNull(latestUpdateIndex)?.let { latest ->
+            news?.articles?.firstOrNull()?.let { latest ->
                 Spacer(modifier = Modifier.height(Ui.xl))
-                NewsPreviewCard(latest, palette, isEnglish) { newsOpenAt = latestUpdateIndex }
+                NewsPreviewCard(latest, palette, isEnglish) { newsOpenAt = 0 }
             }
             val openAt = newsOpenAt
             val page = news
             if (openAt != null && page != null) {
-                NewsScreen(page, openAt, palette, isEnglish) { newsOpenAt = null }
+                NewsScreen(page, openAt, palette, isEnglish, onRefreshed = { news = it }) { newsOpenAt = null }
             }
             Spacer(modifier = Modifier.height(Ui.xl))
             LinkRow(text = s.top10kLabel, icon = Icons.AutoMirrored.Filled.KeyboardArrowRight) { uriHandler.openUri(DAVG25_URL) }

@@ -263,4 +263,8 @@
     <string name="newsError">Impossible de charger les actus. Vérifie ta connexion.</string>
     <string name="newsNoSummary">Pas de résumé pour cet article, ouvre-le pour tout lire.</string>
     <string name="newsSeeAll">Voir toutes les nouveautés</string>
+    <string name="newsCardLatest">DERNIÈRE ACTU</string>
+    <string name="newsRefreshFailed">Actualisation impossible, actus enregistrées affichées.</string>
+    <string name="newsUpToDate">Actus à jour</string>
+    <string name="newsNew">NOUVEAU</string>
 </resources>

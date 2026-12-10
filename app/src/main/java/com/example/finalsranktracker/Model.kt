@@ -324,6 +324,10 @@ internal class Strings(r: android.content.res.Resources) {
     val newsError: String = r.getString(R.string.newsError)
     val newsNoSummary: String = r.getString(R.string.newsNoSummary)
     val newsSeeAll: String = r.getString(R.string.newsSeeAll)
+    val newsCardLatest: String = r.getString(R.string.newsCardLatest)
+    val newsRefreshFailed: String = r.getString(R.string.newsRefreshFailed)
+    val newsUpToDate: String = r.getString(R.string.newsUpToDate)
+    val newsNew: String = r.getString(R.string.newsNew)
 }
 
 private var stringsEn: Strings? = null
