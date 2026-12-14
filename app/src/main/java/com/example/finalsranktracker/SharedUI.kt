@@ -143,8 +143,8 @@ internal fun PerformanceChartSection(
                 PeriodTab(s.periodAll, chartPeriod == ChartPeriod.ALL, palette) { onSelectPeriod(ChartPeriod.ALL) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Ui.xs)) {
-                Box(modifier = Modifier.size(44.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomOut) { onZoomOut() }, contentAlignment = Alignment.Center) { Text(text = s.zoomOut, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
-                Box(modifier = Modifier.size(44.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomIn) { onZoomIn() }, contentAlignment = Alignment.Center) { Text(text = s.zoomIn, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
+                Box(modifier = Modifier.size(48.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomOut) { onZoomOut() }, contentAlignment = Alignment.Center) { Text(text = s.zoomOut, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
+                Box(modifier = Modifier.size(48.dp).border(1.dp, Ui.line, Ui.radius).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = s.zoomIn) { onZoomIn() }, contentAlignment = Alignment.Center) { Text(text = s.zoomIn, style = Ui.label.copy(fontSize = 18.sp), color = Color.White) }
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -890,4 +890,19 @@ internal fun MatchCard(
             }
         }
     }
+}
+
+// Retour haptique discret : confirmation (match enregistré) et action destructrice (match supprimé)
+internal fun android.view.View.hapticConfirm() {
+    performHapticFeedback(
+        if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM
+        else android.view.HapticFeedbackConstants.VIRTUAL_KEY
+    )
+}
+
+internal fun android.view.View.hapticReject() {
+    performHapticFeedback(
+        if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.REJECT
+        else android.view.HapticFeedbackConstants.LONG_PRESS
+    )
 }

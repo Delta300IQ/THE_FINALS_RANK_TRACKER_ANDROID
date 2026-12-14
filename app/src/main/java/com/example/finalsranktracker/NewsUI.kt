@@ -189,7 +189,7 @@ internal fun NewsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.radialGradient(listOf(Color(0xFF9FB6CD), Color(0xFF606979)), radius = 1200f))
+                .background(Brush.radialGradient(listOf(Color(0xFF8A9FB5), Color(0xFF525B6A)), radius = 1200f))
         ) {
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
                 // En-tête
@@ -235,7 +235,7 @@ internal fun NewsScreen(
                             NewsImage(article.thumb)
                             Spacer(Modifier.height(Ui.md))
                         }
-                        Text(newsDate(article.date, isEnglish), style = Ui.label, color = palette.textMuted)
+                        Text(newsDate(article.date, isEnglish), style = Ui.label, color = Color.White)
                         Text(article.title.uppercase(), style = Ui.title.copy(fontSize = 26.sp), color = Color.White)
 
                         if (article.sections.isEmpty()) {

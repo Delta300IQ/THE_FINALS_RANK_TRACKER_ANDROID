@@ -36,7 +36,7 @@ internal fun SplashUI(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.radialGradient(colors = listOf(Color(0xFF9FB6CD), Color(0xFF606979)), radius = 1200f))
+            .background(Brush.radialGradient(colors = listOf(Color(0xFF8A9FB5), Color(0xFF525B6A)), radius = 1200f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null

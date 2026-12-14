@@ -195,6 +195,7 @@ fun RankTrackerApp() {
     val s = if (isEnglish) EN else FR
     val tagGroups = getTagGroups(isEnglish)
 
+    val hapticView = androidx.compose.ui.platform.LocalView.current
     fun persistSeason(next: List<RankEntry>) {
         val updated = allSeasons.toMutableMap()
         updated[selectedSeason] = next
@@ -261,7 +262,7 @@ fun RankTrackerApp() {
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFF9FB6CD), Color(0xFF606979)),
+                        colors = listOf(Color(0xFF8A9FB5), Color(0xFF525B6A)),
                         radius = 1200f // Dégradé ajusté pour voir les bords sombres
                     )
                 )
@@ -377,7 +378,7 @@ fun RankTrackerApp() {
                                     onSaveGoal = { threshold -> val updated = rankGoals.toMutableMap(); updated[season] = threshold; rankGoals = updated; saveRankGoals(context, updated) },
                                     onClearGoal = { val updated = rankGoals.toMutableMap(); updated.remove(season); rankGoals = updated; saveRankGoals(context, updated) },
                                     onEditClick = { editingDialogIndex = it },
-                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }) },
+                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }); hapticView.hapticReject() },
                                     onNavigateToHistory = { currentTab = AppTab.HISTORY }
                                 )
                                 AppTab.STATS -> TabStats(
@@ -400,7 +401,7 @@ fun RankTrackerApp() {
                                     onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } },
                                     onDeleteCustomTag = { tag -> val updated = customTags - tag; customTags = updated; saveCustomTags(context, updated) },
                                     onEditClick = { editingDialogIndex = it },
-                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }) }
+                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }); hapticView.hapticReject() }
                                 )
                             }
                         }
@@ -424,6 +425,7 @@ fun RankTrackerApp() {
                         },
                         onSave = { parsed, notes ->
                             persistSeason(currentSeasonEntries + RankEntry(parsed, System.currentTimeMillis(), notes.toList()))
+                            hapticView.hapticConfirm()
                             showBottomSheet = false
                         },
                         onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } },
@@ -443,6 +445,7 @@ fun RankTrackerApp() {
                             val next = currentSeasonEntries.toMutableList()
                             next[idx] = next[idx].copy(rank = parsed, notes = notes.toList())
                             persistSeason(next)
+                            hapticView.hapticConfirm()
                             editingDialogIndex = null
                         },
                         onDismiss = { editingDialogIndex = null },

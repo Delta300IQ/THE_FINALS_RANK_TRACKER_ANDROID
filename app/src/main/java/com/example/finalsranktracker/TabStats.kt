@@ -1,5 +1,9 @@
 package com.example.finalsranktracker
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -330,6 +334,10 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
     }
     
     var selectedDayOffset by remember { mutableStateOf<Int?>(null) }
+    var selectedDayMillis by remember { mutableStateOf(0L) } // date de la case touchée (sert à afficher le bon jour)
+    // Case de 22 dp avec 2 dp de marge tout autour : la zone de toucher (26 dp) couvre aussi les espaces entre les cases
+    val cellTouch = 26.dp
+    val a11yDate = remember(isEnglish) { java.text.SimpleDateFormat(if (isEnglish) "EEEE, MMMM d" else "EEEE d MMMM", if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE) }
     
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -339,13 +347,13 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                 Box(modifier = Modifier.height(20.dp)) // Matches month label height
                 Spacer(modifier = Modifier.height(4.dp))
                 
-                Box(modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.End) {
+                Box(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    Column(horizontalAlignment = Alignment.End) {
                         val daysEn = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
                         val daysFr = listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
                         val labels = if (isEnglish) daysEn else daysFr
                         for (d in 0 until 7) {
-                            Box(modifier = Modifier.height(16.dp).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) {
+                            Box(modifier = Modifier.height(cellTouch).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) {
                                 Text(
                                     text = labels[d],
                                     color = palette.textMuted,
@@ -380,15 +388,15 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                         modifier = Modifier
                             .background(palette.surfaceAlt.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
                             .border(1.dp, palette.border.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                            .padding(6.dp)
+                            .padding(4.dp)
                     ) {
                         val daysInMonth = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
                         val firstDayOfWeek = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 // 0 = Monday
                         val weeksInMonth = (daysInMonth + firstDayOfWeek + 6) / 7
                         
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row {
                             for (w in 0 until weeksInMonth) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column {
                                     for (d in 0 until 7) {
                                         val dayOfMonth = w * 7 + d - firstDayOfWeek + 1
                                         if (dayOfMonth in 1..daysInMonth) {
@@ -413,16 +421,25 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
                                             } else {
                                                 androidx.compose.ui.graphics.lerp(palette.red.copy(alpha = 0.2f), palette.red, (abs(delta).toFloat() / maxAbsDelta).coerceIn(0f, 1f))
                                             }
+                                            val isSel = selectedDayOffset == dayOffset
+                                            val dayMatches = matchesByDay[dayOffset] ?: 0
+                                            // Lu par TalkBack : date, nombre de matchs et RS du jour
+                                            val a11y = a11yDate.format(dayCal.time).replaceFirstChar { it.uppercase() } +
+                                                ": " + stringsFor(isEnglish).matches2 + " " + dayMatches +
+                                                (if (dayMatches > 0) ", " + (if (delta > 0) "+" else "") + delta + " RS" else "")
                                             Box(modifier = Modifier
-                                                .size(16.dp)
-                                                .background(color, RoundedCornerShape(2.dp))
-                                                .border(1.dp, if (selectedDayOffset == dayOffset) Color.White else Color.Transparent, RoundedCornerShape(2.dp))
-                                                .clickable { selectedDayOffset = if (selectedDayOffset == dayOffset) null else dayOffset })
+                                                .size(cellTouch)
+                                                .semantics { contentDescription = a11y; selected = isSel }
+                                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { selectedDayOffset = if (isSel) null else dayOffset; selectedDayMillis = dayCal.timeInMillis }
+                                                .padding(2.dp)
+                                                .background(color, RoundedCornerShape(3.dp))
+                                                .border(1.5.dp, if (isSel) Color.White else Color.Transparent, RoundedCornerShape(3.dp)))
                                         } else {
                                             // Draw a faint placeholder for days outside the month to keep the grid perfectly rectangular
                                             Box(modifier = Modifier
-                                                .size(16.dp)
-                                                .background(palette.surfaceAlt.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
+                                                .size(cellTouch)
+                                                .padding(2.dp)
+                                                .background(palette.surfaceAlt.copy(alpha = 0.2f), RoundedCornerShape(3.dp))
                                             )
                                         }
                                     }
@@ -437,7 +454,7 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, palette: Palette, isEngli
         
         if (selectedDayOffset != null) {
             val dOffset = selectedDayOffset!!
-            val dateCal = java.util.Calendar.getInstance().apply { timeInMillis = startCal.timeInMillis + dOffset * 86400000L }
+            val dateCal = java.util.Calendar.getInstance().apply { timeInMillis = selectedDayMillis }
             val dateStr = java.text.SimpleDateFormat(stringsFor(isEnglish).eeeeMmmmDdYyyy, if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE).format(dateCal.time).replaceFirstChar { it.uppercase() }
             val dDelta = deltasByDay[dOffset] ?: 0
             val dMatches = matchesByDay[dOffset] ?: 0

@@ -39,8 +39,8 @@ internal data class Palette(
 )
 
 internal val DarkPalette = Palette(
-    // Fond principal — centre #9FB6CD, bords #606979 (dégradé radial appliqué dans MainActivity)
-    bg = Color(0xFF606979),
+    // Fond principal — centre #8A9FB5, bords #525B6A (assombri pour que les titres or restent lisibles, contraste ≥ 3:1) (dégradé radial appliqué dans MainActivity)
+    bg = Color(0xFF525B6A),
     surface = Color(0xFF303039),           // Surface de carte sombre
     surfaceAlt = Color(0xFF484D58),        // Surface secondaire
     border = Color(0xFF6B7684),            // Bordure standard
