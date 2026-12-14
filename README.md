@@ -9,7 +9,7 @@ All your data stays locally on your phone, no account needed, no ads, and no tra
 - **Bilingual** (French / English), follows your phone language by default
 - **Rank Tracking** — Log your Rank Score manually after every match or let the app do it automatically.
 - **Top 10,000 Auto-Import** — Automatically fetch and sync your match history and stats directly from the Top 10,000 leaderboard (powered by davg25.com).
-- **Interactive Charts** — Visualize your progression with an interactive chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
+- **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
 - **Detailed Statistics** — Average gain/loss, win rate, best/worst streaks, peak, lowest ranks and much more.
 - **Match Notes** — Tag matches with contextual notes (SoloQ, DuoQ, good/bad teammates, etc.) and analyze your average performance per tag.
 - **Goal Setter** — Define a target rank and get an estimate of how many matches remain based on your current pace.
@@ -64,9 +64,9 @@ Before saving you can pick **tags** (SoloQ, DuoQ, bad teammates…) to describe 
 - **Latest update**: a summary of the newest patch notes. Tap **See all the new stuff** to open the News screen with every section, image and clip, and older articles at the bottom.
 
 ### Statistics
-- **Chart** of your progression: switch between **7 days**, **30 days** and the whole **Season**, swipe it sideways and tap a point to see that match.
+- **Chart** of your progression: switch between **7 days**, **30 days** and the whole **Season**, zoom in or out with the **−** and **+** buttons, swipe it sideways and tap a point to see that match.
 - **Detailed stats**: average gain/loss, biggest gain/loss, best and worst streaks, best and lowest rank.
-- **Compare**: put your current season side by side with previous ones.
+- **Compare**: pick one or more previous seasons to see them on the same chart (one color per season) and in a table: last RS, season progress, best and lowest rank, win rate, averages, streaks.
 - **Average by tag**: see which situations make you win or lose RS. The pencil icon lets you hide the tags you don't care about.
 - **Performance by time slot**: your results by day of the week and time of day.
 - **Activity heatmap**: one square per day, green when you won RS, red when you lost. Swipe to see older months and tap a day to see its details.
