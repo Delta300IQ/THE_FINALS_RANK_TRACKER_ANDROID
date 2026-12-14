@@ -224,12 +224,13 @@ internal fun PerformanceChart(
     val dSpan = (dMax - dMin).coerceAtLeast(1f)
     val density = LocalDensity.current
 
-    val textMaxW = (RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }
+    // On mesure tous les noms de rang : la plage affichée (animée, selon le défilement) peut sortir de dMin..dMax
+    val textMaxW = (RANK_TIERS
         .map { getLocalizedRankName(it.second, isEnglish) }
         .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f)
 
     // Aucun nombre à virgule en Y
-    val numberMaxW = (0..4).map { formatNum((dMax - (dSpan / 4) * it).roundToInt()) }
+    val numberMaxW = (0..4).map { formatNum(((dMax + dSpan) - (dSpan / 4) * it).roundToInt()) }
         .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f
 
     val maxW = maxOf(textMaxW, numberMaxW)
@@ -289,19 +290,18 @@ internal fun PerformanceChart(
                     visible.forEach { t ->
                         val gy = y(t.first.toFloat())
                         drawLine(color = palette.textMuted.copy(alpha = 0.5f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 2f)
-                        if (lastY - gy >= 18.dp.toPx()) {
-                            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText(getLocalizedRankName(t.second, isEnglish), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 12.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT }) }
-                            lastY = gy
+                        val ly = gy.coerceIn(12.sp.toPx() * 0.6f, ch)
+                        if (lastY - ly >= maxOf(18.dp.toPx(), 12.sp.toPx() * 1.4f)) {
+                            drawYLabel(getLocalizedRankName(t.second, isEnglish), lm, gy, ch, palette.textMuted.toArgb(), 12.sp.toPx())
+                            lastY = ly
                         }
                     }
                 } else {
                     for (i in 0..4) {
                         val gy = ch / 4 * i
                         drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 2f)
-                        drawIntoCanvas { canvas ->
-                            val v = (visibleDMax - (visibleDSpan / 4) * i).roundToInt()
-                            canvas.nativeCanvas.drawText(formatNum(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 12.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
-                        }
+                        val v = (visibleDMax - (visibleDSpan / 4) * i).roundToInt()
+                        drawYLabel(formatNum(v), lm, gy, ch, palette.textMuted.toArgb(), 12.sp.toPx())
                     }
                 }
                 drawLine(color = palette.border, start = Offset(lm, 0f), end = Offset(lm, ch), strokeWidth = 2f)
@@ -405,7 +405,7 @@ internal fun PerformanceChart(
                     points.forEachIndexed { i, p ->
                         if (i % skipStep == 0) {
                             val cx = sl * i + sl / 2f
-                            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText("${p.absoluteIndex + 1}", cx, size.height - 3f, android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+                            drawIntoCanvas { canvas -> val xl = "${p.absoluteIndex + 1}"; val xp = android.graphics.Paint().apply { textSize = 9.sp.toPx() }; val half = xp.measureText(xl) / 2f + 2f; canvas.nativeCanvas.drawText(xl, cx.coerceIn(half, size.width - half), size.height - 3f, android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
                         }
                     }
                 }
@@ -447,6 +447,19 @@ internal fun TimePerformanceBarChart(labels: List<String>, values: List<Double?>
 
 internal val compareGraphColors = listOf(Color(0xFF4FC8D6), Color(0xFF33D17A), Color(0xFFFF4D5E), Color(0xFFFFCC00), Color(0xFF9C27B0), Color(0xFF3F51B5))
 
+// Couleur de chaque saison comparée, dans le même ordre (saisons triées) pour le graphique, la légende et le tableau
+internal fun compareColorsFor(keys: Collection<Int>): Map<Int, Color> =
+    keys.sorted().withIndex().associate { (i, k) -> k to compareGraphColors[i % compareGraphColors.size] }
+
+@Composable
+private fun CompareLegendItem(label: String, color: Color, bold: Boolean, palette: Palette) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.width(16.dp).height(if (bold) 5.dp else 3.dp).background(color, RoundedCornerShape(2.dp)))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(label, color = palette.textPrimary, fontSize = 13.sp, fontFamily = BarlowCondensed, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold)
+    }
+}
+
 @Composable
 internal fun SeasonComparisonChart(
     baseSeries: List<RankEntry>, baseSeasonNum: Int, compareSeriesMap: Map<Int, List<RankEntry>>,
@@ -462,65 +475,75 @@ internal fun SeasonComparisonChart(
     val dMin = (min - pad).coerceAtLeast(0f)
     val dMax = max + pad
     val span = (dMax - dMin).coerceAtLeast(1f)
+    val colors = compareColorsFor(compareSeriesMap.keys)
+    val st = stringsFor(isEnglish)
 
     val maxC = maxOf(baseSeries.size, compareSeriesMap.values.maxOfOrNull { it.size } ?: 1, 1)
     val density = LocalDensity.current
-    val maxW = (RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }.map { getLocalizedRankName(it.second, isEnglish) }.maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 10.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f)
-    val lMargin = with(density) { maxW.toDp() + 12.dp }.coerceIn(40.dp, 120.dp)
+    val labelSize = 11.sp
+    val visibleTiers = RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }
+    val labels = if (visibleTiers.isNotEmpty()) visibleTiers.map { getLocalizedRankName(it.second, isEnglish) }
+                 else (0..4).map { formatNum((dMax - (span / 4) * it).roundToInt()) }
+    val maxW = labels.maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { labelSize.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f
+    val lMargin = with(density) { maxW.toDp() + 12.dp }.coerceIn(40.dp, 130.dp)
 
-    Canvas(modifier = modifier.fillMaxWidth().height(190.dp)) {
-        val lm = lMargin.toPx()
-        val bm = 18.dp.toPx()
-        val cW = size.width - lm
-        val ch = size.height - bm
-        fun y(v: Float) = ch - ((v - dMin) / span * ch)
-        fun x(i: Int) = if (maxC > 1) lm + cW * i / (maxC - 1).toFloat() else lm
-        val visible = RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+            val lm = lMargin.toPx()
+            val bm = 18.dp.toPx()
+            val cW = size.width - lm - 4.dp.toPx()
+            val ch = size.height - bm
+            fun y(v: Float) = ch - ((v - dMin) / span * ch)
+            fun x(i: Int) = if (maxC > 1) lm + cW * i / (maxC - 1).toFloat() else lm
+            val textColor = palette.textMuted.toArgb()
 
-        if (visible.isNotEmpty()) {
-            var lastY = Float.POSITIVE_INFINITY
-            visible.forEach { t ->
-                val gy = y(t.first.toFloat())
-                drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 1.5f)
-                if (lastY - gy >= 16.dp.toPx()) {
-                    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText(getLocalizedRankName(t.second, isEnglish), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT }) }
-                    lastY = gy
+            if (visibleTiers.isNotEmpty()) {
+                var lastY = Float.POSITIVE_INFINITY
+                visibleTiers.forEach { t ->
+                    val gy = y(t.first.toFloat())
+                    drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 1.5f)
+                    // Position réelle du texte (le 1er en haut est descendu pour rester dans le cadre)
+                    val ly = gy.coerceIn(labelSize.toPx() * 0.6f, ch)
+                    if (lastY - ly >= maxOf(16.dp.toPx(), labelSize.toPx() * 1.5f)) {
+                        drawYLabel(getLocalizedRankName(t.second, isEnglish), lm, gy, ch, textColor, labelSize.toPx())
+                        lastY = ly
+                    }
+                }
+            } else {
+                for (i in 0..4) {
+                    val gy = ch / 4 * i
+                    drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 1.5f)
+                    drawYLabel(formatNum((dMax - (span / 4) * i).roundToInt()), lm, gy, ch, textColor, labelSize.toPx())
                 }
             }
-        } else {
-            for (i in 0..4) {
-                val gy = ch / 4 * i
-                drawLine(color = palette.textMuted.copy(alpha = 0.15f), start = Offset(lm, gy), end = Offset(size.width, gy), strokeWidth = 1.5f)
-                drawIntoCanvas { canvas ->
-                    val v = (dMax - (span / 4) * i).roundToInt()
-                    canvas.nativeCanvas.drawText(formatNum(v), lm - 6.dp.toPx(), (gy + 4f).coerceIn(10f, ch), android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT })
+
+            drawLine(color = palette.border, start = Offset(lm, 0f), end = Offset(lm, ch), strokeWidth = 2f)
+
+            val xLabelC = minOf(maxC, 5)
+            if (maxC > 1) {
+                for (k in 0 until xLabelC) {
+                    val i = (maxC - 1) * k / (xLabelC - 1).coerceAtLeast(1)
+                    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText("${i + 1}", x(i), size.height - 2f, android.graphics.Paint().apply { color = textColor; textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
                 }
             }
-        }
 
-        drawLine(color = palette.border, start = Offset(lm, 0f), end = Offset(lm, ch), strokeWidth = 2f)
-
-        val xLabelC = minOf(maxC, 5)
-        if (maxC > 1) {
-            for (k in 0 until xLabelC) {
-                val i = (maxC - 1) * k / (xLabelC - 1).coerceAtLeast(1)
-                drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText("${i + 1}", x(i), size.height - 2f, android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+            fun path(e: List<RankEntry>) = Path().apply {
+                e.forEachIndexed { i, r -> val px = x(i); val py = y(r.rank.toFloat()); if (i == 0) moveTo(px, py) else lineTo(px, py) }
             }
-        }
 
-        fun path(e: List<RankEntry>) = Path().apply {
-            e.forEachIndexed { i, r -> val px = x(i); val py = y(r.rank.toFloat()); if (i == 0) moveTo(px, py) else lineTo(px, py) }
-        }
-
-        var colorIndex = 0
-        compareSeriesMap.forEach { (_, series) ->
-            if (series.isNotEmpty()) {
-                drawPath(path(series), color = compareGraphColors[colorIndex % compareGraphColors.size], style = Stroke(width = 3.5f))
-                colorIndex++
+            compareSeriesMap.keys.sorted().forEach { key ->
+                val series = compareSeriesMap[key].orEmpty()
+                if (series.isNotEmpty()) drawPath(path(series), color = colors.getValue(key), style = Stroke(width = 3.5f))
             }
+            // Saison affichée par-dessus, plus épaisse
+            if (baseSeries.isNotEmpty()) drawPath(path(baseSeries), color = palette.accent, style = Stroke(width = 5.5f))
         }
-        if (baseSeries.isNotEmpty()) {
-            drawPath(path(baseSeries), color = palette.accent, style = Stroke(width = 5.5f))
+        Text(st.compXAxis, color = palette.textMuted, fontSize = 11.sp, fontFamily = BarlowCondensed, modifier = Modifier.align(Alignment.End))
+        Spacer(modifier = Modifier.height(6.dp))
+        // Légende : quelle couleur pour quelle saison
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            CompareLegendItem("${st.season} $baseSeasonNum".uppercase(), palette.accent, bold = true, palette = palette)
+            compareSeriesMap.keys.sorted().forEach { key -> CompareLegendItem("${st.season} $key".uppercase(), colors.getValue(key), bold = false, palette = palette) }
         }
     }
 }
@@ -529,31 +552,43 @@ internal fun SeasonComparisonChart(
 internal fun SeasonComparisonTable(
     baseSeries: List<RankEntry>, baseSeason: Int, compareSeriesMap: Map<Int, List<RankEntry>>, palette: Palette, s: Strings
 ) {
-    val allKeys = listOf(baseSeason) + compareSeriesMap.keys.sorted()
-    val allSeries = listOf(baseSeries) + allKeys.drop(1).map { compareSeriesMap[it]!! }
-    val colors = listOf(palette.accent) + compareSeriesMap.keys.sorted().mapIndexed { i, _ -> compareGraphColors[i % compareGraphColors.size] }
+    val otherKeys = compareSeriesMap.keys.sorted()
+    val allKeys = listOf(baseSeason) + otherKeys
+    val allSeries = listOf(baseSeries) + otherKeys.map { compareSeriesMap.getValue(it) }
+    val compareColors = compareColorsFor(otherKeys)
+    val colors = listOf(palette.accent) + otherKeys.map { compareColors.getValue(it) }
+    val labelW = 118.dp
+    val colW = 84.dp
 
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val sState = rememberScrollState()
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Text(" ", fontSize = 12.sp, modifier = Modifier.width(130.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(modifier = Modifier.width(labelW))
             Row(modifier = Modifier.weight(1f).horizontalScroll(sState)) {
                 allKeys.forEachIndexed { idx, key ->
-                    Text("S$key", color = colors[idx], fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = BarlowCondensed, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
+                    Row(modifier = Modifier.width(colW), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.width(10.dp).height(if (idx == 0) 5.dp else 3.dp).background(colors[idx], RoundedCornerShape(2.dp)))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("S$key", color = colors[idx], fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = BarlowCondensed)
+                    }
                 }
             }
         }
 
-        class RawStat(val peak: Int, val low: Int, val winRate: Int?, val avgProg: Int?, val avgGain: Int?, val avgLoss: Int?, val bestStreak: Int, val worstStreak: Int, val count: Int)
+        class RawStat(
+            val peak: Int, val low: Int, val last: Int?, val net: Int?, val winRate: Int?, val avgProg: Int?,
+            val avgGain: Int?, val avgLoss: Int?, val bestStreak: Int, val worstStreak: Int, val count: Int
+        )
         val rawStats = allSeries.map { entries ->
             val deltas = entries.map { it.rank }.zipWithNext { a, b -> b - a }
             val gains = deltas.filter { it > 0 }
             val losses = deltas.filter { it < 0 }
-
             RawStat(
                 peak = entries.maxOfOrNull { it.rank } ?: 0,
                 low = entries.minOfOrNull { it.rank } ?: 0,
+                last = entries.lastOrNull()?.rank,
+                net = if (entries.size >= 2) entries.last().rank - entries.first().rank else null,
                 winRate = if (gains.size + losses.size > 0) (gains.size * 100f / (gains.size + losses.size)).roundToInt() else null,
                 avgProg = if (deltas.isNotEmpty()) deltas.average().roundToInt() else null,
                 avgGain = if (gains.isNotEmpty()) gains.average().roundToInt() else null,
@@ -564,51 +599,56 @@ internal fun SeasonComparisonTable(
             )
         }
 
-        val getColor = { value: Int?, maxVal: Int?, minVal: Int?, reverse: Boolean ->
-            if (value == null || maxVal == minVal) palette.textPrimary
-            else if (value == (if (reverse) minVal else maxVal)) palette.green
-            else if (value == (if (reverse) maxVal else minVal)) palette.red
-            else palette.textPrimary
+        // Vert = meilleure saison sur la ligne, rouge = moins bonne (pas de couleur si toutes égales)
+        fun colorFor(value: Int?, all: List<Int?>, lowerIsBetter: Boolean = false): Color {
+            val vals = all.filterNotNull()
+            if (value == null || vals.size < 2 || vals.max() == vals.min()) return palette.textPrimary
+            val best = if (lowerIsBetter) vals.min() else vals.max()
+            val worst = if (lowerIsBetter) vals.max() else vals.min()
+            return when (value) { best -> palette.green; worst -> palette.red; else -> palette.textPrimary }
+        }
+        fun cell(text: String, color: Color) = androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = color)) { append(text) }
         }
 
         val stats = rawStats.map { r ->
             mapOf(
+                "last" to cell(r.last?.let { formatNum(it) } ?: "—", colorFor(r.last, rawStats.map { it.last })),
+                "net" to cell(r.net?.let { formatSigned(it) } ?: "—", colorFor(r.net, rawStats.map { it.net })),
                 "rank" to androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.peak, rawStats.maxOfOrNull { it.peak }, rawStats.minOfOrNull { it.peak }, false))) { append(formatNum(r.peak)) }
+                    append(cell(formatNum(r.peak), colorFor(r.peak, rawStats.map { it.peak })))
                     append("\n")
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.low, rawStats.maxOfOrNull { it.low }, rawStats.minOfOrNull { it.low }, false))) { append(formatNum(r.low)) }
+                    append(cell(formatNum(r.low), colorFor(r.low, rawStats.map { it.low })))
                 },
-                "winrate" to androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.winRate, rawStats.mapNotNull { it.winRate }.maxOrNull(), rawStats.mapNotNull { it.winRate }.minOrNull(), false))) { append(if (r.winRate != null) "${r.winRate}%" else "—") }
-                },
-                "avgMatch" to androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.avgProg, rawStats.mapNotNull { it.avgProg }.maxOrNull(), rawStats.mapNotNull { it.avgProg }.minOrNull(), false))) { append(formatSigned(r.avgProg)) }
-                },
+                "winrate" to cell(if (r.winRate != null) "${r.winRate}%" else "—", colorFor(r.winRate, rawStats.map { it.winRate })),
+                "avgMatch" to cell(formatSigned(r.avgProg), colorFor(r.avgProg, rawStats.map { it.avgProg })),
                 "gainLoss" to androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.avgGain, rawStats.mapNotNull { it.avgGain }.maxOrNull(), rawStats.mapNotNull { it.avgGain }.minOrNull(), false))) { append("+${r.avgGain ?: 0}") }
+                    append(cell(r.avgGain?.let { "+$it" } ?: "—", colorFor(r.avgGain, rawStats.map { it.avgGain })))
                     append("\n")
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.avgLoss, rawStats.mapNotNull { it.avgLoss }.maxOrNull(), rawStats.mapNotNull { it.avgLoss }.minOrNull(), false))) { append("${r.avgLoss ?: 0}") }
+                    append(cell(r.avgLoss?.toString() ?: "—", colorFor(r.avgLoss, rawStats.map { it.avgLoss })))
                 },
                 "streaks" to androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.bestStreak, rawStats.maxOfOrNull { it.bestStreak }, rawStats.minOfOrNull { it.bestStreak }, false))) { append("${r.bestStreak}W") }
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append(" / ") }
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = getColor(r.worstStreak, rawStats.maxOfOrNull { it.worstStreak }, rawStats.minOfOrNull { it.worstStreak }, true))) { append("${r.worstStreak}L") }
+                    append(cell("${r.bestStreak}W", colorFor(r.bestStreak, rawStats.map { it.bestStreak })))
+                    append(cell(" / ", palette.textMuted))
+                    append(cell("${r.worstStreak}L", colorFor(r.worstStreak, rawStats.map { it.worstStreak }, lowerIsBetter = true)))
                 },
-                "count" to androidx.compose.ui.text.buildAnnotatedString { withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append("${r.count}") } }
+                "count" to cell("${r.count}", palette.textPrimary)
             )
         }
 
         val drawRow = @Composable { label: String, key: String ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(label, color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = palette.textMuted, fontSize = 13.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, modifier = Modifier.width(labelW))
                 Row(modifier = Modifier.weight(1f).horizontalScroll(sState)) {
-                    stats.forEachIndexed { idx, sMap ->
-                        Text(sMap[key] as androidx.compose.ui.text.AnnotatedString, fontSize = 12.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, modifier = Modifier.width(100.dp), textAlign = TextAlign.Center)
+                    stats.forEach { sMap ->
+                        Text(sMap.getValue(key), fontSize = 14.sp, fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, modifier = Modifier.width(colW), textAlign = TextAlign.Center)
                     }
                 }
             }
         }
 
+        drawRow(s.compTableFinal, "last")
+        drawRow(s.compTableNet, "net")
         drawRow(s.compTableRank, "rank")
         drawRow(s.compTableWinrate, "winrate")
         drawRow(s.compTableAvgMatch, "avgMatch")
@@ -905,4 +945,19 @@ internal fun android.view.View.hapticReject() {
         if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.REJECT
         else android.view.HapticFeedbackConstants.LONG_PRESS
     )
+}
+
+// Graduation de l'axe Y : alignée à droite contre l'axe, centrée sur sa ligne, jamais coupée.
+// Trop large pour la marge (grande police) : le texte est réduit ; en haut et en bas il reste dans le cadre.
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawYLabel(text: String, axisX: Float, y: Float, bottom: Float, color: Int, textPx: Float) {
+    val paint = android.graphics.Paint().apply {
+        this.color = color; textSize = textPx; isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT
+    }
+    val right = axisX - 6.dp.toPx()
+    val avail = right - 2f
+    val w = paint.measureText(text)
+    if (w > avail && avail > 0f) paint.textSize = textPx * avail / w
+    val fm = paint.fontMetrics
+    val baseline = (y - (fm.ascent + fm.descent) / 2f).coerceIn(-fm.ascent, (bottom - fm.descent).coerceAtLeast(-fm.ascent))
+    drawIntoCanvas { it.nativeCanvas.drawText(text, right, baseline, paint) }
 }

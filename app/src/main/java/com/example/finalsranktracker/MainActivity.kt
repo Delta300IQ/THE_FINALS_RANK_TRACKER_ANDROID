@@ -105,6 +105,9 @@ internal class DavG25WebInterface(private val onDataReceived: (String) -> Unit) 
     }
 }
 
+private fun isDavG25Host(host: String?): Boolean =
+    host != null && (host == "davg25.com" || host.endsWith(".davg25.com"))
+
 // WebView invisible unique, utilisée par l'import manuel (Historique) ET la mise à jour auto.
 // Charge davg25.com puis exécute buildDavG25ImportScript() dans la page (même origine que l'API).
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -127,12 +130,20 @@ internal fun DavG25ImportWebView(playerName: String, onResult: (ParsedDavG25Data
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Sécurité : pas d'accès aux fichiers du téléphone ni aux contenus d'autres apps
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
                     addJavascriptInterface(jsInterface, "Android")
                     webViewClient = object : WebViewClient() {
+                        // Sécurité : la page cachée ne peut pas quitter davg25.com (redirection, pub…)
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean =
+                            !isDavG25Host(request?.url?.host)
+
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
-                            view?.evaluateJavascript(script, null)
+                            // Le script d'import ne s'exécute que sur davg25.com
+                            if (isDavG25Host(android.net.Uri.parse(url ?: "").host)) view?.evaluateJavascript(script, null)
                         }
                     }
                     loadUrl(DAVG25_URL)

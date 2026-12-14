@@ -268,4 +268,7 @@
     <string name="newsRefreshFailed">Couldn\'t refresh, showing saved news.</string>
     <string name="newsUpToDate">News up to date</string>
     <string name="newsNew">NEW</string>
+    <string name="compTableFinal">Last RS</string>
+    <string name="compTableNet">Season progress</string>
+    <string name="compXAxis">Match number</string>
 </resources>

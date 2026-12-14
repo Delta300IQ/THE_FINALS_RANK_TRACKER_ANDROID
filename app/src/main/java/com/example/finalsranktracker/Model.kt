@@ -328,6 +328,9 @@ internal class Strings(r: android.content.res.Resources) {
     val newsRefreshFailed: String = r.getString(R.string.newsRefreshFailed)
     val newsUpToDate: String = r.getString(R.string.newsUpToDate)
     val newsNew: String = r.getString(R.string.newsNew)
+    val compTableFinal: String = r.getString(R.string.compTableFinal)
+    val compTableNet: String = r.getString(R.string.compTableNet)
+    val compXAxis: String = r.getString(R.string.compXAxis)
 }
 
 private var stringsEn: Strings? = null

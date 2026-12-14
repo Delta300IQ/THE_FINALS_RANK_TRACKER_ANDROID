@@ -267,4 +267,7 @@
     <string name="newsRefreshFailed">Actualisation impossible, actus enregistrées affichées.</string>
     <string name="newsUpToDate">Actus à jour</string>
     <string name="newsNew">NOUVEAU</string>
+    <string name="compTableFinal">Dernier RS</string>
+    <string name="compTableNet">Progression saison</string>
+    <string name="compXAxis">N° de match</string>
 </resources>

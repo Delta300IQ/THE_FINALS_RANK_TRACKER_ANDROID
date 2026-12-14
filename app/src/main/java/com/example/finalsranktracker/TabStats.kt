@@ -1,5 +1,6 @@
 package com.example.finalsranktracker
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -118,22 +119,35 @@ internal fun TabStats(
                     } else {
                         Text(s.compareSeasonsPrompt, color = palette.textMuted, fontFamily = BarlowCondensed, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(6.dp))
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Boutons de saison (48 dp de haut), avec la couleur de la saison une fois sélectionnée
+                        val chipColors = compareColorsFor(compareSeasonIds)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             otherSeasonsWithData.forEach { season ->
                                 val isSelected = compareSeasonIds.contains(season)
-                                Text(
-                                    text = "${s.season} $season".uppercase(),
-                                    color = if (isSelected) Color.Black else palette.textPrimary,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                    fontFamily = BarlowCondensed,
-                                    fontSize = 12.sp,
-                                    letterSpacing = 0.5.sp,
+                                Row(
                                     modifier = Modifier
-                                        .background(if (isSelected) Color.White else palette.surfaceAlt, RoundedCornerShape(2.dp))
-                                        .border(1.dp, if (isSelected) Color.White else palette.border, RoundedCornerShape(2.dp))
-                                        .clickable { compareSeasonIds = if (isSelected) compareSeasonIds - season else compareSeasonIds + season }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
+                                        .heightIn(min = 48.dp)
+                                        .background(if (isSelected) Color.White else palette.surfaceAlt, RoundedCornerShape(4.dp))
+                                        .border(1.dp, if (isSelected) Color.White else palette.border, RoundedCornerShape(4.dp))
+                                        .toggleable(value = isSelected, role = androidx.compose.ui.semantics.Role.Checkbox) {
+                                            compareSeasonIds = if (isSelected) compareSeasonIds - season else compareSeasonIds + season
+                                        }
+                                        .padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (isSelected) {
+                                        Box(modifier = Modifier.width(12.dp).height(4.dp).background(chipColors[season] ?: palette.accent, RoundedCornerShape(2.dp)))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                    }
+                                    Text(
+                                        text = "${s.season} $season".uppercase(),
+                                        color = if (isSelected) Color.Black else palette.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = BarlowCondensed,
+                                        fontSize = 14.sp,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
                             }
                         }
                         if (compareSeasonIds.isNotEmpty()) {
