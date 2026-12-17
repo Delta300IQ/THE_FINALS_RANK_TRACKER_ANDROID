@@ -282,4 +282,6 @@
     <string name="goalRangeOpen">Most likely in ~%1$d matches, maybe much more</string>
     <string name="goalChance">%1$d%% chance before the season ends</string>
     <string name="goalUnlikely">Out of reach at your current results</string>
+    <string name="daysLeftOne">1 DAY</string>
+    <string name="daysLeftMany">%1$d DAYS</string>
 </resources>

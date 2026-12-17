@@ -260,6 +260,8 @@ internal class Strings(r: android.content.res.Resources) {
     val pickATargetRank: String = r.getString(R.string.pickATargetRank)
     val today2: String = r.getString(R.string.today2)
     val matchesToGo: String = r.getString(R.string.matchesToGo)
+    val daysLeftOne: String = r.getString(R.string.daysLeftOne)
+    val daysLeftMany: String = r.getString(R.string.daysLeftMany)
     val forecastToggle: String = r.getString(R.string.forecastToggle)
     val forecastCaption: String = r.getString(R.string.forecastCaption)
     val forecastNotEnough: String = r.getString(R.string.forecastNotEnough)

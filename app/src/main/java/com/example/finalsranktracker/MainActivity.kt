@@ -17,6 +17,8 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import com.example.finalsranktracker.ui.IconTile
 import com.example.finalsranktracker.ui.PrimaryButton
@@ -979,12 +981,20 @@ internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, sea
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(text = "$seasonLabel $selectedSeason".uppercase(), style = Ui.label.copy(fontSize = 17.sp, fontStyle = FontStyle.Italic), color = Color.White)
             if (selectedSeason == CURRENT_SEASON) {
+                // Jours restants avant la fin de saison (date de season.json) ; « LIVE » si la date est inconnue
+                val ctx = LocalContext.current
+                val daysLeft = remember(selectedSeason) { daysUntilSeasonEnd(ctx) }
+                val str = stringsFor(isEnglish)
+                val urgent = daysLeft != null && daysLeft <= 7
                 Spacer(Modifier.width(Ui.sm))
                 Text(
-                    text = stringsFor(isEnglish).live,
+                    text = when (daysLeft) { null -> str.live; 1 -> str.daysLeftOne; else -> str.daysLeftMany.format(daysLeft) },
                     style = Ui.caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp),
-                    color = Color.Black,
-                    modifier = Modifier.background(palette.accent, Ui.radius).padding(horizontal = 6.dp, vertical = 1.dp)
+                    color = if (urgent) Color.White else Color.Black,
+                    modifier = Modifier
+                        .background(if (urgent) palette.red else palette.accent, Ui.radius)
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .then(if (daysLeft != null) Modifier.semantics { contentDescription = str.seasonEndsIn.format(daysLeft) } else Modifier)
                 )
             }
         }
