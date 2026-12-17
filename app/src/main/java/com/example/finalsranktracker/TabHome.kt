@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun TabHome(
-    currentSeasonEntries: List<RankEntry>, currentRank: Int?, animatedRankScore: Int, animatedRankBrush: Brush,
+    currentSeasonEntries: List<RankEntry>, previousSeasonEntries: List<RankEntry>? = null, currentRank: Int?, animatedRankScore: Int, animatedRankBrush: Brush,
     rankGoals: Map<Int, Int>, selectedSeason: Int, isEnglish: Boolean, isDarkMode: Boolean, palette: Palette, s: Strings,
     playerProfile: PlayerProfile?, onSaveGoal: (Int) -> Unit, onClearGoal: () -> Unit, onEditClick: (Int) -> Unit,
     onDeleteClick: (Int) -> Unit, onNavigateToHistory: () -> Unit
@@ -58,8 +58,20 @@ internal fun TabHome(
 
     var showGoalSelector by remember { mutableStateOf(false) }
     val goalValue = rankGoals[selectedSeason]
-    val estimatedMatchesToGoal = remember(goalValue, currentRank, currentSeasonEntries) {
-        if (goalValue != null && currentRank != null && goalValue > currentRank) estimateMatchesToGoal(currentSeasonEntries, currentRank, goalValue) else null
+    // Objectif : simulation Monte-Carlo (docs/PREDICTION.md), hors du thread principal
+    val goalCtx = androidx.compose.ui.platform.LocalContext.current
+    val goalHistory = remember(currentSeasonEntries, previousSeasonEntries, selectedSeason) {
+        if (selectedSeason == CURRENT_SEASON) buildMatchHistory(currentSeasonEntries, previousSeasonEntries) else null
+    }
+    val goalForecast by produceState<GoalForecast?>(null, goalHistory, goalValue, currentRank) {
+        value = null
+        if (goalHistory != null && goalValue != null && currentRank != null && goalValue > currentRank) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val pace = matchesPerDay(currentSeasonEntries)
+                val left = daysUntilSeasonEnd(goalCtx)?.let { d -> pace?.let { (it * d).toInt() } }
+                forecastGoal(goalHistory, currentRank, goalValue, loadRsCurve(goalCtx), matchesLeft = left)
+            }
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
@@ -196,21 +208,22 @@ internal fun TabHome(
                             Spacer(modifier = Modifier.height(Ui.xs))
                             when {
                                 isReached -> Text(s.rankGoalReached, style = Ui.body, color = palette.green)
-                                estimatedMatchesToGoal != null -> {
-                                    val matchesPerDay = if (currentSeasonEntries.size > 1) {
-                                        val days = (currentSeasonEntries.last().timestamp - currentSeasonEntries.first().timestamp) / (1000.0 * 60 * 60 * 24)
-                                        if (days >= 0.1) currentSeasonEntries.size / days else 0.0
-                                    } else 0.0
-                                    val dateStr = if (matchesPerDay > 0.5) {
-                                        val daysRem = (estimatedMatchesToGoal / matchesPerDay).roundToInt()
-                                        if (daysRem == 0) " · " + stringsFor(isEnglish).today2
-                                        else " · ~$daysRem " + if (isEnglish) (if (daysRem > 1) "days" else "day") else (if (daysRem > 1) "jours" else "jour")
-                                    } else ""
-                                    Text(
-                                        text = (stringsFor(isEnglish).matchesToGo.format(estimatedMatchesToGoal)) + dateStr,
-                                        style = Ui.body, color = palette.accent
-                                    )
+                                goalForecast != null -> {
+                                    val g = goalForecast!!
+                                    if (g.median == null) {
+                                        Text(stringsFor(isEnglish).goalUnlikely, style = Ui.body, color = palette.textMuted)
+                                    } else {
+                                        val lowM = g.low ?: g.median
+                                        Text(
+                                            text = if (g.high != null) stringsFor(isEnglish).goalRange.format(lowM, g.median, g.high) else stringsFor(isEnglish).goalRangeOpen.format(g.median),
+                                            style = Ui.body, color = palette.accent
+                                        )
+                                    }
+                                    g.chanceBeforeSeasonEnd?.let { p ->
+                                        Text(stringsFor(isEnglish).goalChance.format((p * 100).roundToInt()), style = Ui.caption, color = palette.textPrimary)
+                                    }
                                 }
+                                goalHistory != null -> Spacer(Modifier.height(Ui.lg)) // calcul en cours (quelques dizaines de ms)
                                 else -> Text(s.rankGoalNotEnoughData, style = Ui.caption, color = palette.textMuted)
                             }
                         }

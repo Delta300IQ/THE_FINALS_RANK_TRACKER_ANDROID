@@ -271,4 +271,15 @@
     <string name="compTableFinal">Last RS</string>
     <string name="compTableNet">Season progress</string>
     <string name="compXAxis">Match number</string>
+    <string name="forecastToggle">Prediction</string>
+    <string name="forecastCaption">Next 20 matches, estimated from your recent results</string>
+    <string name="forecastNotEnough">Prediction available after 10 matches</string>
+    <string name="forecastLabel">ESTIMATE</string>
+    <string name="forecastMatchTitle">MATCH %1$d · ESTIMATE</string>
+    <string name="forecastDetail">In %1$d matches: between %2$s and %3$s RS (8 chances in 10). Most likely: %4$s RS.</string>
+    <string name="forecastHint">Simulated from your recent win rate and real gains, adjusted for rank: the higher you climb, the less you gain.</string>
+    <string name="goalRange">Most likely in ~%2$d matches (%1$d to %3$d)</string>
+    <string name="goalRangeOpen">Most likely in ~%1$d matches, maybe much more</string>
+    <string name="goalChance">%1$d%% chance before the season ends</string>
+    <string name="goalUnlikely">Out of reach at your current results</string>
 </resources>

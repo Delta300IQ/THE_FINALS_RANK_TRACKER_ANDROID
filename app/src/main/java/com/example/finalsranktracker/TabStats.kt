@@ -49,6 +49,19 @@ internal fun TabStats(
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var chartEditingIndex by remember { mutableStateOf<Int?>(null) }
 
+    // ── Prédiction (saison en cours uniquement), calculée hors du thread principal ──
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val predPrefs = remember { ctx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE) }
+    var showForecast by remember { mutableStateOf(predPrefs.getBoolean("show_forecast", true)) }
+    val forecastHistory = remember(currentSeasonEntries, allSeasons, selectedSeason) {
+        if (selectedSeason == CURRENT_SEASON) buildMatchHistory(currentSeasonEntries, allSeasons[selectedSeason - 1]) else null
+    }
+    val forecast by produceState<RsForecast?>(null, forecastHistory, currentRank) {
+        value = if (forecastHistory != null && currentRank != null)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { forecastRs(forecastHistory, currentRank, loadRsCurve(ctx)) }
+        else null
+    }
+
     val peakRank = remember(currentSeasonEntries) { currentSeasonEntries.maxOfOrNull { it.rank } }
     val lowRank = remember(currentSeasonEntries) { currentSeasonEntries.minOfOrNull { it.rank } }
     val peakRankName = remember(peakRank) { peakRank?.let { getLocalizedRankName(rankNameFor(it, playerProfile?.globalRank), isEnglish) } }
@@ -100,7 +113,9 @@ internal fun TabStats(
                 onZoomIn = { zoomScale = (zoomScale * 1.5f).coerceAtMost(2f) },
                 onZoomOut = { zoomScale = (zoomScale / 1.5f).coerceAtLeast(0.125f) },
                 onSelectPoint = { selectedIndex = it },
-                onChartEditClick = { chartEditingIndex = it }
+                onChartEditClick = { chartEditingIndex = it },
+                forecast = forecast, forecastLocked = forecastHistory == null, showForecast = showForecast,
+                onToggleForecast = if (selectedSeason == CURRENT_SEASON) { on -> showForecast = on; selectedIndex = null; predPrefs.edit().putBoolean("show_forecast", on).apply() } else null
             )
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -382,7 +382,7 @@ fun RankTrackerApp() {
 
                             when (tab) {
                                 AppTab.HOME -> TabHome(
-                                    currentSeasonEntries = entries, currentRank = rank, animatedRankScore = animatedRankScore,
+                                    currentSeasonEntries = entries, previousSeasonEntries = allSeasons[season - 1], currentRank = rank, animatedRankScore = animatedRankScore,
                                     animatedRankBrush = animatedRankBrush, rankGoals = rankGoals, selectedSeason = season,
                                     isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s,
                                     playerProfile = playerProfile,

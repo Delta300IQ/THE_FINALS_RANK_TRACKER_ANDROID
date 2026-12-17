@@ -260,6 +260,17 @@ internal class Strings(r: android.content.res.Resources) {
     val pickATargetRank: String = r.getString(R.string.pickATargetRank)
     val today2: String = r.getString(R.string.today2)
     val matchesToGo: String = r.getString(R.string.matchesToGo)
+    val forecastToggle: String = r.getString(R.string.forecastToggle)
+    val forecastCaption: String = r.getString(R.string.forecastCaption)
+    val forecastNotEnough: String = r.getString(R.string.forecastNotEnough)
+    val forecastLabel: String = r.getString(R.string.forecastLabel)
+    val forecastMatchTitle: String = r.getString(R.string.forecastMatchTitle)
+    val forecastDetail: String = r.getString(R.string.forecastDetail)
+    val forecastHint: String = r.getString(R.string.forecastHint)
+    val goalRange: String = r.getString(R.string.goalRange)
+    val goalRangeOpen: String = r.getString(R.string.goalRangeOpen)
+    val goalChance: String = r.getString(R.string.goalChance)
+    val goalUnlikely: String = r.getString(R.string.goalUnlikely)
     val changeGoal: String = r.getString(R.string.changeGoal)
     val removeGoal: String = r.getString(R.string.removeGoal)
     val last10Matches: String = r.getString(R.string.last10Matches)
@@ -540,80 +551,6 @@ internal fun longestStreak(deltas: List<Int>, predicate: (Int) -> Boolean): Int 
         }
     }
     return max
-}
-
-internal fun getRankDifficultyMultiplier(rank: Int): Double {
-    return when {
-        rank >= 50000 -> 0.15
-        rank >= 47500 -> 0.30
-        rank >= 45000 -> 0.40
-        rank >= 42500 -> 0.50
-        rank >= 40000 -> 0.60
-        rank >= 37500 -> 0.70
-        rank >= 35000 -> 0.75
-        rank >= 32500 -> 0.80
-        rank >= 30000 -> 0.90
-        rank >= 20000 -> 1.00
-        else -> 1.20
-    }
-}
-
-internal fun estimateProgressRate(entries: List<RankEntry>, maxWindow: Int = 10): Double? {
-    if (entries.size < 2) return null
-    val w = entries.takeLast(maxWindow)
-    val n = w.size
-    val xm = (n - 1) / 2.0
-    val ym = w.map { it.rank.toDouble() }.average()
-    var num = 0.0
-    var den = 0.0
-    w.forEachIndexed { i, e ->
-        val dx = i - xm
-        num += dx * (e.rank - ym)
-        den += dx * dx
-    }
-    return if (den != 0.0) num / den else null
-}
-
-internal fun estimateMatchesToGoal(entries: List<RankEntry>, currentRank: Int, goalValue: Int): Int? {
-    if (entries.size < 2) return null
-    val recentEntries = entries.takeLast(20)
-    if (recentEntries.size < 2) return null
-
-    val deltas = recentEntries.map { it.rank }.zipWithNext { a, b -> b - a }
-    val gains = deltas.filter { it > 0 }
-    val losses = deltas.filter { it < 0 }
-    if (gains.isEmpty()) return null
-
-    val avgGain = gains.average()
-    val avgLoss = if (losses.isNotEmpty()) losses.average() else 0.0
-    val realWinRate = gains.size.toDouble() / deltas.size
-    val optimisticWinRate = minOf(0.95, realWinRate + 0.04)
-    val lossRate = 1.0 - optimisticWinRate
-    val momentum = estimateProgressRate(recentEntries, 10) ?: 0.0
-
-    var expectedRsAtCurrentRank = (optimisticWinRate * avgGain) + (lossRate * avgLoss)
-    if (momentum > 0) {
-        expectedRsAtCurrentRank = (expectedRsAtCurrentRank * 0.6) + (momentum * 0.4)
-    }
-    if (expectedRsAtCurrentRank <= 1.0) {
-        expectedRsAtCurrentRank = maxOf(avgGain * 0.15, 8.0)
-    }
-
-    val currentMultiplier = getRankDifficultyMultiplier(currentRank)
-    val baseRawExpectedRs = expectedRsAtCurrentRank / currentMultiplier
-
-    var currentSimulatedRank = currentRank.toDouble()
-    var matches = 0
-    val safeMaxMatches = 3000
-
-    while (currentSimulatedRank < goalValue && matches < safeMaxMatches) {
-        val multiplier = getRankDifficultyMultiplier(currentSimulatedRank.toInt())
-        val gainForThisMatch = baseRawExpectedRs * multiplier
-        if (gainForThisMatch <= 0.1) return null
-        currentSimulatedRank += gainForThisMatch
-        matches++
-    }
-    return if (matches >= safeMaxMatches) null else matches
 }
 
 internal fun calculateStatsByTag(entries: List<RankEntry>, isEnglish: Boolean): Map<String, Pair<Double?, Double?>> {

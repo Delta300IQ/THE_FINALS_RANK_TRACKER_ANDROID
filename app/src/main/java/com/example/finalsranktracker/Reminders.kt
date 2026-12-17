@@ -130,6 +130,8 @@ private fun refreshSeasonEnd(c: Context) {
             val o = JSONObject(conn.inputStream.bufferedReader().readText())
             val season = o.optInt("season", -1)
             val end = o.optString("end", "")
+            // Courbe gain/perte selon le RS pour la prédiction (mise à jour chaque saison sans nouvelle version)
+            o.optJSONArray("rsCurve")?.toString()?.takeIf { RsCurve.parse(it) != null }?.let { prefs(c).edit().putString(KEY_RS_CURVE_REMOTE, it).apply() }
             if (season > 0 && parseDay(end) != null) {
                 prefs(c).edit().putString(KEY_SEASON_END_REMOTE, "$season:$end").apply()
                 return

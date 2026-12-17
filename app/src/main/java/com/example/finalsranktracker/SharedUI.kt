@@ -24,6 +24,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -131,8 +136,11 @@ internal fun PerformanceChartSection(
     chartPoints: List<ChartPoint>, chartType: ChartType, chartPeriod: ChartPeriod, zoomScale: Float, selectedIndex: Int?,
     currentSeasonEntries: List<RankEntry>, lowRank: Int?, peakRank: Int?, isEnglish: Boolean, isDarkMode: Boolean,
     palette: Palette, s: Strings, playerProfile: PlayerProfile?, onSelectPeriod: (ChartPeriod) -> Unit, onZoomIn: () -> Unit, onZoomOut: () -> Unit,
-    onSelectPoint: (Int?) -> Unit, onChartEditClick: (Int) -> Unit
+    onSelectPoint: (Int?) -> Unit, onChartEditClick: (Int) -> Unit,
+    forecast: RsForecast? = null, forecastLocked: Boolean = false, showForecast: Boolean = false, onToggleForecast: ((Boolean) -> Unit)? = null
 ) {
+    // La prédiction ne prolonge que la vue « Saison » (les vues 7/30 jours ne finissent pas forcément au dernier match)
+    val shownForecast = if (showForecast && chartPeriod == ChartPeriod.ALL) forecast else null
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row {
@@ -157,11 +165,59 @@ internal fun PerformanceChartSection(
                 PerformanceChart(
                     points = chartPoints, type = chartType, palette = palette, selectedIndex = selectedIndex,
                     onSelect = { idx -> onSelectPoint(idx) }, zoomScale = zoomScale,
-                    isEnglish = isEnglish, playerProfile = playerProfile, modifier = Modifier.fillMaxWidth()
+                    isEnglish = isEnglish, playerProfile = playerProfile,
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (shownForecast != null) Modifier.semantics {
+                            val k = shownForecast.horizon - 1
+                            contentDescription = s.forecastDetail.format(k + 1, formatNum(shownForecast.p10[k]), formatNum(shownForecast.p90[k]), formatNum(shownForecast.median[k]))
+                        } else Modifier
+                    ),
+                    forecast = shownForecast, forecastLabel = s.forecastLabel
                 )
             }
         }
-        if (selectedIndex != null && chartPoints.isNotEmpty()) {
+        if (onToggleForecast != null && chartPeriod == ChartPeriod.ALL && chartPoints.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .then(
+                        if (forecastLocked) Modifier
+                        else Modifier.toggleable(value = showForecast, role = androidx.compose.ui.semantics.Role.Switch) { onToggleForecast(it) }
+                    )
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(width = 18.dp, height = 10.dp).background(palette.accent.copy(alpha = if (forecastLocked) 0.15f else 0.35f), RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(s.forecastToggle, color = if (forecastLocked) palette.textMuted else Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (forecastLocked) s.forecastNotEnough else s.forecastCaption, color = palette.textMuted, fontSize = 12.sp, lineHeight = 15.sp)
+                }
+                if (!forecastLocked) Switch(
+                    checked = showForecast, onCheckedChange = null,
+                    colors = SwitchDefaults.colors(checkedThumbColor = Ui.ink, checkedTrackColor = palette.accent, uncheckedThumbColor = palette.textMuted, uncheckedTrackColor = Color.Transparent, uncheckedBorderColor = palette.textMuted)
+                )
+            }
+        }
+        if (shownForecast != null && selectedIndex != null && selectedIndex >= chartPoints.size && chartPoints.isNotEmpty()) {
+            val k = (selectedIndex - chartPoints.size).coerceIn(0, shownForecast.horizon - 1)
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(modifier = Modifier.fillMaxWidth().finalsCard(palette, accentColor = palette.accent).padding(12.dp)) {
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = s.forecastMatchTitle.format(chartPoints.last().absoluteIndex + 2 + k), color = palette.accent, fontFamily = BarlowCondensed, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                        IconTile(icon = androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringsFor(isEnglish).close, tint = palette.textMuted, bordered = false) { onSelectPoint(null) }
+                    }
+                    Text(
+                        text = s.forecastDetail.format(k + 1, formatNum(shownForecast.p10[k]), formatNum(shownForecast.p90[k]), formatNum(shownForecast.median[k])),
+                        color = Color.White, fontSize = 14.sp, lineHeight = 19.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(text = s.forecastHint, color = palette.textMuted, fontSize = 12.sp, lineHeight = 16.sp)
+                }
+            }
+        } else if (selectedIndex != null && chartPoints.isNotEmpty()) {
             val idx = selectedIndex.coerceIn(0, chartPoints.size - 1)
             val point = chartPoints[idx]
             val prevDelta = if (idx > 0) point.rank - chartPoints[idx - 1].rank else null
@@ -212,9 +268,12 @@ internal fun PerformanceChartSection(
 @Composable
 internal fun PerformanceChart(
     points: List<ChartPoint>, type: ChartType, palette: Palette, selectedIndex: Int?,
-    onSelect: (Int) -> Unit, zoomScale: Float, isEnglish: Boolean, playerProfile: PlayerProfile?, modifier: Modifier = Modifier
+    onSelect: (Int) -> Unit, zoomScale: Float, isEnglish: Boolean, playerProfile: PlayerProfile?, modifier: Modifier = Modifier,
+    forecast: RsForecast? = null, forecastLabel: String = ""
 ) {
     if (points.isEmpty()) return
+    // Prédiction : créneaux supplémentaires après le dernier match
+    val totalSlots = points.size + (forecast?.horizon ?: 0)
     val min = points.minOf { it.rank }.toFloat()
     val max = points.maxOf { it.rank }.toFloat()
     val sp = max - min
@@ -239,7 +298,7 @@ internal fun PerformanceChart(
     BoxWithConstraints(modifier = modifier) {
         val slot = (this.maxWidth - lMargin) / 20f * zoomScale
         val sState = rememberScrollState()
-        LaunchedEffect(points.size) { sState.scrollTo(sState.maxValue) }
+        LaunchedEffect(points.size, forecast != null) { sState.scrollTo(sState.maxValue) }
 
         // Stable dynamic Y-axis based on viewport visible points, animated for smooth transitions
         val slotPx = with(density) { slot.toPx() }
@@ -255,8 +314,14 @@ internal fun PerformanceChart(
                 points.subList(safeStart, safeEnd + 1)
             }
         }
-        val rawMin = stablePoints.minOf { it.rank }.toFloat()
-        val rawMax = stablePoints.maxOf { it.rank }.toFloat()
+        // L'axe inclut la zone de prédiction dès qu'elle est à l'écran
+        val forecastVisible by remember(points, zoomScale, forecast) {
+            derivedStateOf {
+                forecast != null && (zoomScale < 0.57f || slotPx <= 0f || (sState.value + viewportPx) / slotPx > points.size)
+            }
+        }
+        val rawMin = stablePoints.minOf { it.rank }.toFloat().let { if (forecastVisible && forecast != null) minOf(it, forecast.min.toFloat()) else it }
+        val rawMax = stablePoints.maxOf { it.rank }.toFloat().let { if (forecastVisible && forecast != null) maxOf(it, forecast.max.toFloat()) else it }
         val rawSp = rawMax - rawMin
         val rawPad = if (rawSp == 0f) maxOf(rawMin * 0.05f, 200f) else maxOf(rawSp * 0.35f, 80f)
         val targetDMin = (rawMin - rawPad).coerceAtLeast(0f)
@@ -308,11 +373,11 @@ internal fun PerformanceChart(
             }
 
             Box(modifier = Modifier.fillMaxSize().padding(start = lMargin).horizontalScroll(sState)) {
-                Canvas(modifier = Modifier.width(slot * points.size).fillMaxHeight().pointerInput(points.size, slot) {
-                    detectTapGestures { o -> onSelect((o.x / slot.toPx()).toInt().coerceIn(0, points.size - 1)) }
+                Canvas(modifier = Modifier.width(slot * totalSlots).fillMaxHeight().pointerInput(totalSlots, slot) {
+                    detectTapGestures { o -> onSelect((o.x / slot.toPx()).toInt().coerceIn(0, totalSlots - 1)) }
                 }) {
                     val ch = size.height - 16.dp.toPx()
-                    val sl = size.width / points.size
+                    val sl = size.width / totalSlots
                     val cW = (sl * 0.5f).coerceIn(4f, 40.dp.toPx())
                     fun y(v: Float) = ch - ((v - visibleDMin) / visibleDSpan * ch)
 
@@ -392,7 +457,38 @@ internal fun PerformanceChart(
                         }
                     }
 
+                    // Prédiction : zone 10–90 % dorée + médiane en pointillés, partant du dernier match
+                    if (forecast != null) {
+                        val x0 = sl * (points.size - 1) + sl / 2f
+                        val y0 = y(forecast.start.toFloat())
+                        fun fx(k: Int) = sl * (points.size + k) + sl / 2f
+                        val band = Path().apply {
+                            moveTo(x0, y0)
+                            for (k in 0 until forecast.horizon) lineTo(fx(k), y(forecast.p90[k].toFloat()))
+                            for (k in forecast.horizon - 1 downTo 0) lineTo(fx(k), y(forecast.p10[k].toFloat()))
+                            close()
+                        }
+                        clipRect(top = 0f, bottom = ch) {
+                            drawPath(band, color = palette.accent.copy(alpha = 0.18f))
+                            drawPath(band, color = palette.accent.copy(alpha = 0.45f), style = Stroke(width = 1.dp.toPx()))
+                            val med = Path().apply { moveTo(x0, y0); for (k in 0 until forecast.horizon) lineTo(fx(k), y(forecast.median[k].toFloat())) }
+                            drawPath(med, color = palette.accent, style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+                        }
+                        drawLine(color = palette.accent.copy(alpha = 0.35f), start = Offset(x0, 0f), end = Offset(x0, ch), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+                        if (forecastLabel.isNotEmpty()) drawIntoCanvas { canvas ->
+                            canvas.nativeCanvas.drawText(forecastLabel, x0 + 6.dp.toPx(), 12.sp.toPx(), android.graphics.Paint().apply {
+                                color = palette.accent.toArgb(); textSize = 11.sp.toPx(); isAntiAlias = true; isFakeBoldText = true; letterSpacing = 0.08f
+                            })
+                        }
+                    }
+
                     // Sélection Visuelle
+                    if (forecast != null && selectedIndex != null && selectedIndex >= points.size && selectedIndex < totalSlots) {
+                        val k = selectedIndex - points.size
+                        val cx = sl * selectedIndex + sl / 2f
+                        drawLine(color = palette.accent.copy(alpha = 0.6f), start = Offset(cx, 0f), end = Offset(cx, ch), strokeWidth = 2f)
+                        drawCircle(color = palette.accent, radius = 8f, center = Offset(cx, y(forecast.median[k].toFloat())))
+                    }
                     if (selectedIndex != null && selectedIndex in points.indices) {
                         val cx = sl * selectedIndex + sl / 2f
                         val cy = y(points[selectedIndex].rank.toFloat())
@@ -402,6 +498,13 @@ internal fun PerformanceChart(
 
                     // Calcul d'espacement pour ne jamais superposer les numéros de matchs (espace minimum 36dp)
                     val skipStep = maxOf(1, (36.dp.toPx() / sl).toInt())
+                    if (forecast != null) for (k in 0 until forecast.horizon) {
+                        val i = points.size + k
+                        if (i % skipStep == 0) {
+                            val cx = sl * i + sl / 2f
+                            drawIntoCanvas { canvas -> val xl = "${points.last().absoluteIndex + 2 + k}"; val xp = android.graphics.Paint().apply { textSize = 9.sp.toPx() }; val half = xp.measureText(xl) / 2f + 2f; canvas.nativeCanvas.drawText(xl, cx.coerceIn(half, size.width - half), size.height - 3f, android.graphics.Paint().apply { color = palette.accent.copy(alpha = 0.7f).toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+                        }
+                    }
                     points.forEachIndexed { i, p ->
                         if (i % skipStep == 0) {
                             val cx = sl * i + sl / 2f
