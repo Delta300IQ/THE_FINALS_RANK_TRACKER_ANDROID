@@ -21,8 +21,8 @@ class PredictionTest {
     @Test fun curveDecreasesWithRank() {
         var g = Double.MAX_VALUE
         for (rs in 30000..70000 step 500) { val x = curve.gainAt(rs.toDouble()); assertTrue(x <= g); g = x }
-        assertEquals(669.0, curve.gainAt(10000.0), 0.01) // plat sous la première mesure
-        assertEquals(20.0, curve.lossAt(90000.0), 0.01)  // plat au-dessus de la dernière
+        assertEquals(658.0, curve.gainAt(10000.0), 0.01) // plat sous la première mesure
+        assertEquals(27.0, curve.lossAt(90000.0), 0.01)  // plat au-dessus de la dernière
     }
 
     @Test fun invalidCurveRejected() {

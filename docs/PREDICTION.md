@@ -1,6 +1,6 @@
 # Prédiction du RS : étude et conception
 
-Mis à jour le 17/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), testé sur téléphone et jusqu'à 100 matchs, non publié.
+Mis à jour le 17/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), courbe mesurée sur 56 340 matchs, testé sur téléphone et jusqu'à 100 matchs, non publié.
 Scripts d'analyse : `docs/prediction-research/` (les données des joueurs ne sont pas versionnées).
 
 ## 1. Ce que l'on sait du système de RS
@@ -13,7 +13,9 @@ Scripts d'analyse : `docs/prediction-research/` (les données des joueurs ne son
   ([thefinalsloadout](https://thefinalsloadout.com/ranked), [thefinalsboosting](https://www.thefinalsboosting.com/the-finals-ranking-system-explained)).
   Non confirmé par Embark, d'où les mesures ci-dessous.
 
-## 2. Mesure sur 80 joueurs du Top 10 000 (saison 12)
+## 2. Première mesure : 80 joueurs du Top 10 000 (saison 12)
+
+Remplacée par la mesure élargie (§ 3 bis), gardée pour l'historique.
 
 Source : classement officiel (api.the-finals-leaderboard.com) pour choisir 80 joueurs répartis sur tout le
 Top 10 000, puis leur historique public sur davg25 (un relevé du score toutes les ~30 min sur 6 mois).
@@ -85,6 +87,67 @@ Probabilité d'atteindre un objectif (+2 500, +5 000 ou +10 000 RS en 20, 50 ou 
 
 - Score de Brier 0,109 contre 0,175 sans modèle : prévisions 38 % meilleures que « toujours le taux moyen ».
 - Fiable jusqu'à ~80 % ; au-dessus, trop confiant (annonce 89 %, réalité 74 %, sur 84 cas seulement).
+
+## 3 bis. Mesure élargie : 518 joueurs, 56 340 matchs (17/12/2026)
+
+420 joueurs de plus (170 au-dessus de 45k, 170 en dessous, répartis sur le classement), mêmes règles :
+variation ≤ 35 min et ≤ 1 600 RS. Script : `an3.js` (courbe), `backtest_long.js` (tests).
+
+Deux façons de mesurer par tranche de 2 500 RS :
+- **brute** : moyenne de tous les matchs de la tranche ;
+- **intra-joueur** (retenue) : chaque joueur est comparé à lui-même d'une tranche à l'autre (effets fixes
+  joueur + tranche). On mesure ainsi l'effet du rang seul, sans le mélanger avec le niveau des joueurs
+  présents dans chaque tranche. C'est exactement ce dont la simulation a besoin (rapport G(RS)/G(RS d'origine)).
+
+| Tranche | Matchs | Gain brut | Gain intra-joueur | Perte brute | Perte intra-joueur |
+|---|---|---|---|---|---|
+| 32,5 – 35k | 1 384 | 623 | 658 | 506 | 529 |
+| 35 – 37,5k | 4 335 | 605 | 629 | 527 | 523 |
+| 37,5 – 40k | 7 766 | 578 | 576 | 518 | 524 |
+| 40 – 42,5k | 7 485 | 513 | 495 | 516 | 514 |
+| 42,5 – 45k | 6 808 | 426 | 400 | 459 | 451 |
+| 45 – 47,5k | 7 246 | 348 | 332 | 400 | 383 |
+| 47,5 – 50k | 6 169 | 278 | 275 | 343 | 324 |
+| 50 – 52,5k | 4 754 | 221 | 229 | 270 | 272 |
+| 52,5 – 55k | 3 444 | 175 | 184 | 216 | 233 |
+| 55 – 57,5k | 2 246 | 137 | 146 | 166 | 184 |
+| 57,5 – 60k | 1 674 | 102 | 108 | 119 | 140 |
+| 60 – 62,5k | 1 301 | 75 | 79 | 95 | 111 |
+| 62,5 – 65k | 575 | 52 | 55 | 50 | 66 |
+| 65 – 67,5k | 427 | 31 | 33 | 36 | 49 |
+| 67,5 – 70k | 368 | 18 | 18 | 18 | 27 |
+
+- Gains quasi stables jusqu'à ~37k, puis baisse continue ; pertes stables (~520) jusqu'à 42,5k, puis baisse.
+- Les deux dernières tranches reposent sur 3 à 5 joueurs seulement.
+- Sous 33 750 RS : courbe plate (pas assez de données du Top 10 000 si bas).
+
+### Test final (371 trajectoires, 4 292 tests de zone, 28 704 tests d'objectif)
+
+| | Sans effet du rang | Ancienne courbe (80 joueurs) | Nouvelle courbe (retenue) |
+|---|---|---|---|
+| Zone, 20 matchs | 87 % | 81 % | 81 % |
+| Zone, 50 matchs | 87 % | 80 % | 80 % |
+| Zone, 100 matchs | 86 % | 80 % | 79 % |
+| Erreur moyenne, 100 matchs | 5 510 RS | 3 741 RS | **3 726 RS** |
+| Score de Brier (objectif) | 0,137 | 0,113 | **0,113** (0,196 sans modèle) |
+
+Probabilité d'atteindre l'objectif, nouvelle courbe :
+
+| Annoncée | Cas | Annoncée en moyenne | Réalité |
+|---|---|---|---|
+| 0 – 20 % | 16 960 | 3 % | 5 % |
+| 20 – 40 % | 3 979 | 30 % | 39 % |
+| 40 – 60 % | 3 625 | 50 % | 59 % |
+| 60 – 80 % | 2 684 | 69 % | 73 % |
+| 80 – 100 % | 1 456 | 89 % | 85 % |
+
+- L'effet du rang réduit l'erreur à 100 matchs d'un tiers ; sans lui, le modèle est trop optimiste en haut de classement.
+- Zone bien réglée (79 – 81 %) ; le « trop confiant au-dessus de 80 % » de la petite étude disparaît (89 → 85 %).
+- Reste un léger biais prudent : les vrais RS finissent plus souvent au-dessus de la zone (12 – 16 %) qu'en dessous
+  (5 – 7 %), et les chances moyennes sont sous-estimées de ~8 points. Cause probable : les joueurs ont été choisis
+  parce qu'ils sont dans le Top 10 000 aujourd'hui, donc ils ont forcément progressé. Le biais persiste en partant
+  de 45k+ (où la sélection pèse moins), donc il est peut-être en partie réel ; non corrigé faute de pouvoir
+  le séparer de la sélection (presque pas de trajectoires de saisons passées chez davg25).
 
 ## 4. Le modèle retenu
 

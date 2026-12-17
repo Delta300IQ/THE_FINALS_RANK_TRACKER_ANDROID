@@ -31,11 +31,17 @@ internal class RsCurve(private val rs: DoubleArray, private val gain: DoubleArra
     }
 
     companion object {
-        /** Mesure saison 12, 80 joueurs du Top 10 000 (5 744 matchs) : [RS, gain moyen, perte moyenne]. */
+        /**
+         * Mesure saison 12 : 518 joueurs du Top 10 000, 56 340 matchs (historiques davg25), tranches de 2 500 RS.
+         * Effet « intra-joueur » (chaque joueur comparé à lui-même) : seule la forme de la courbe compte ici.
+         * [RS, gain moyen, perte moyenne]
+         */
         val DEFAULT = fromTriples(listOf(
-            Triple(32500.0, 669.0, 493.0), Triple(37500.0, 574.0, 513.0), Triple(42500.0, 461.0, 515.0),
-            Triple(47500.0, 313.0, 339.0), Triple(52500.0, 206.0, 228.0), Triple(57500.0, 120.0, 145.0),
-            Triple(62500.0, 64.0, 70.0), Triple(67500.0, 20.0, 20.0)
+            Triple(33750.0, 658.0, 529.0), Triple(36250.0, 629.0, 523.0), Triple(38750.0, 576.0, 524.0),
+            Triple(41250.0, 495.0, 514.0), Triple(43750.0, 400.0, 451.0), Triple(46250.0, 332.0, 383.0),
+            Triple(48750.0, 275.0, 324.0), Triple(51250.0, 229.0, 272.0), Triple(53750.0, 184.0, 233.0),
+            Triple(56250.0, 146.0, 184.0), Triple(58750.0, 108.0, 140.0), Triple(61250.0, 79.0, 111.0),
+            Triple(63750.0, 55.0, 66.0), Triple(66250.0, 33.0, 49.0), Triple(68750.0, 18.0, 27.0)
         ))!!
 
         fun fromTriples(t: List<Triple<Double, Double, Double>>): RsCurve? {
