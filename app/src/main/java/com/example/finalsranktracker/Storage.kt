@@ -150,8 +150,13 @@ internal fun loadAllSeasons(context: Context): Map<Int, List<RankEntry>> {
     return emptyMap()
 }
 
+// Écritures disque hors du thread principal, une à la fois et dans l'ordre des enregistrements
+// (les listes de matchs sont immuables : aucun risque de modification pendant l'écriture).
+private val diskWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+
 internal fun saveAllSeasons(context: Context, seasons: Map<Int, List<RankEntry>>) {
-    writeAllSeasons(context, seasons)
+    val app = context.applicationContext
+    diskWriter.execute { writeAllSeasons(app, seasons) }
     onSeasonsSaved(context, seasons)
 }
 

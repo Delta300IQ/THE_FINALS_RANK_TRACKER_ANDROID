@@ -280,13 +280,15 @@ internal fun PerformanceChart(
     val density = LocalDensity.current
 
     // On mesure tous les noms de rang : la plage affichée (animée, selon le défilement) peut sortir de dMin..dMax
-    val textMaxW = (RANK_TIERS
-        .map { getLocalizedRankName(it.second, isEnglish) }
-        .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f)
+    val labelPx = with(density) { 12.sp.toPx() }
+    val textMaxW = remember(isEnglish, labelPx) {
+        RANK_TIERS.maxOfOrNull { measureLabel(getLocalizedRankName(it.second, isEnglish), labelPx) } ?: 0f
+    }
 
     // Aucun nombre à virgule en Y
-    val numberMaxW = (0..4).map { formatNum(((dMax + dSpan) - (dSpan / 4) * it).roundToInt()) }
-        .maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { 12.sp.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f
+    val numberMaxW = remember(dMax, dSpan, labelPx, isEnglish) {
+        (0..4).maxOfOrNull { measureLabel(formatNum(((dMax + dSpan) - (dSpan / 4) * it).roundToInt()), labelPx) } ?: 0f
+    }
 
     val maxW = maxOf(textMaxW, numberMaxW)
     val lMargin = with(density) { maxW.toDp() + 10.dp }.coerceIn(45.dp, 160.dp)
@@ -472,9 +474,8 @@ internal fun PerformanceChart(
                         }
                         drawLine(color = palette.accent.copy(alpha = 0.35f), start = Offset(x0, 0f), end = Offset(x0, ch), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
                         if (forecastLabel.isNotEmpty()) drawIntoCanvas { canvas ->
-                            canvas.nativeCanvas.drawText(forecastLabel, x0 + 6.dp.toPx(), 12.sp.toPx(), android.graphics.Paint().apply {
-                                color = palette.accent.toArgb(); textSize = 11.sp.toPx(); isAntiAlias = true; isFakeBoldText = true; letterSpacing = 0.08f
-                            })
+                            canvas.nativeCanvas.drawText(forecastLabel, x0 + 6.dp.toPx(), 12.sp.toPx(),
+                                chartPaint(palette.accent.toArgb(), 11.sp.toPx(), android.graphics.Paint.Align.LEFT, bold = true, spacing = 0.08f))
                         }
                     }
 
@@ -498,13 +499,13 @@ internal fun PerformanceChart(
                         val i = points.size + k
                         if (i % skipStep == 0) {
                             val cx = sl * i + sl / 2f
-                            drawIntoCanvas { canvas -> val xl = "${points.last().absoluteIndex + 2 + k}"; val xp = android.graphics.Paint().apply { textSize = 9.sp.toPx() }; val half = xp.measureText(xl) / 2f + 2f; canvas.nativeCanvas.drawText(xl, cx.coerceIn(half, size.width - half), size.height - 3f, android.graphics.Paint().apply { color = palette.accent.copy(alpha = 0.7f).toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+                            drawXLabel("${points.last().absoluteIndex + 2 + k}", cx, palette.accent.copy(alpha = 0.7f).toArgb())
                         }
                     }
                     points.forEachIndexed { i, p ->
                         if (i % skipStep == 0) {
                             val cx = sl * i + sl / 2f
-                            drawIntoCanvas { canvas -> val xl = "${p.absoluteIndex + 1}"; val xp = android.graphics.Paint().apply { textSize = 9.sp.toPx() }; val half = xp.measureText(xl) / 2f + 2f; canvas.nativeCanvas.drawText(xl, cx.coerceIn(half, size.width - half), size.height - 3f, android.graphics.Paint().apply { color = palette.textMuted.toArgb(); textSize = 9.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+                            drawXLabel("${p.absoluteIndex + 1}", cx, palette.textMuted.toArgb())
                         }
                     }
                 }
@@ -583,7 +584,8 @@ internal fun SeasonComparisonChart(
     val visibleTiers = RANK_TIERS.filter { it.first.toFloat() in dMin..dMax }
     val labels = if (visibleTiers.isNotEmpty()) visibleTiers.map { getLocalizedRankName(it.second, isEnglish) }
                  else (0..4).map { formatNum((dMax - (span / 4) * it).roundToInt()) }
-    val maxW = labels.maxOfOrNull { n -> android.graphics.Paint().apply { textSize = with(density) { labelSize.toPx() }; isAntiAlias = true }.measureText(n) } ?: 0f
+    val labelSizePx = with(density) { labelSize.toPx() }
+    val maxW = remember(labels, labelSizePx) { labels.maxOfOrNull { measureLabel(it, labelSizePx) } ?: 0f }
     val lMargin = with(density) { maxW.toDp() + 12.dp }.coerceIn(40.dp, 130.dp)
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -622,7 +624,7 @@ internal fun SeasonComparisonChart(
             if (maxC > 1) {
                 for (k in 0 until xLabelC) {
                     val i = (maxC - 1) * k / (xLabelC - 1).coerceAtLeast(1)
-                    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText("${i + 1}", x(i), size.height - 2f, android.graphics.Paint().apply { color = textColor; textSize = 10.sp.toPx(); isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER }) }
+                    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawText("${i + 1}", x(i), size.height - 2f, chartPaint(textColor, 10.sp.toPx())) }
                 }
             }
 
@@ -1049,9 +1051,7 @@ internal fun android.view.View.hapticReject() {
 // Graduation de l'axe Y : alignée à droite contre l'axe, centrée sur sa ligne, jamais coupée.
 // Trop large pour la marge (grande police) : le texte est réduit ; en haut et en bas il reste dans le cadre.
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawYLabel(text: String, axisX: Float, y: Float, bottom: Float, color: Int, textPx: Float) {
-    val paint = android.graphics.Paint().apply {
-        this.color = color; textSize = textPx; isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT
-    }
+    val paint = chartPaint(color, textPx, android.graphics.Paint.Align.RIGHT)
     val right = axisX - 6.dp.toPx()
     val avail = right - 2f
     val w = paint.measureText(text)
@@ -1059,4 +1059,25 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawYLabel(text: S
     val fm = paint.fontMetrics
     val baseline = (y - (fm.ascent + fm.descent) / 2f).coerceIn(-fm.ascent, (bottom - fm.descent).coerceAtLeast(-fm.ascent))
     drawIntoCanvas { it.nativeCanvas.drawText(text, right, baseline, paint) }
+}
+
+// Pinceaux de texte partagés : le dessin et la composition Compose se font sur le thread principal,
+// on évite ainsi de créer des objets Paint à chaque image (défilement et zoom du graphique).
+private val sharedChartPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+private val sharedMeasurePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+internal fun chartPaint(
+    color: Int, textPx: Float, align: android.graphics.Paint.Align = android.graphics.Paint.Align.CENTER,
+    bold: Boolean = false, spacing: Float = 0f
+): android.graphics.Paint = sharedChartPaint.apply {
+    this.color = color; textSize = textPx; textAlign = align; isFakeBoldText = bold; letterSpacing = spacing
+}
+
+internal fun measureLabel(text: String, textPx: Float): Float = sharedMeasurePaint.apply { textSize = textPx }.measureText(text)
+
+/** Numéro de match sous l'axe X, centré sur [cx] sans déborder du canevas. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawXLabel(text: String, cx: Float, color: Int) {
+    val paint = chartPaint(color, 9.sp.toPx())
+    val half = paint.measureText(text) / 2f + 2f
+    drawIntoCanvas { it.nativeCanvas.drawText(text, cx.coerceIn(half, size.width - half), size.height - 3f, paint) }
 }
