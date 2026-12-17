@@ -17,7 +17,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,7 +35,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -76,7 +74,6 @@ internal fun StatChip(
     }
 }
 
-
 @Composable
 internal fun DetailLine(label: String, value: Int?, palette: Palette, labelColor: Color = palette.textMuted) {
     val color = if (value == null) palette.textMuted else if (value >= 0) palette.green else palette.red
@@ -108,7 +105,6 @@ internal fun SectionLabel(text: String, palette: Palette, forceWhite: Boolean = 
         )
     }
 }
-
 
 @Composable
 internal fun PeriodTab(label: String, selected: Boolean, palette: Palette, onClick: () -> Unit) {

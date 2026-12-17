@@ -3,7 +3,6 @@ package com.example.finalsranktracker
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +34,6 @@ import com.example.finalsranktracker.ui.PrimaryButton
 import com.example.finalsranktracker.ui.SecondaryButton
 import com.example.finalsranktracker.ui.Ui
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -202,7 +198,6 @@ internal fun TabHistory(
                     Text("${currentSeasonEntries.size} " + s.matches.lowercase(), style = Ui.caption, color = Color.White.copy(alpha = 0.85f))
                 }
 
-
                 if (showHistorySortMenu) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Column(modifier = Modifier.fillMaxWidth().finalsCard(palette, baseColor = palette.surfaceAlt).padding(8.dp)) {
@@ -261,7 +256,6 @@ internal fun TabHistory(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
-
 
         if (sortedEntries.isEmpty() && currentSeasonEntries.isNotEmpty()) {
             item { Text(text = s.noMatchForFilter, style = Ui.body, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(Ui.sm)) }
