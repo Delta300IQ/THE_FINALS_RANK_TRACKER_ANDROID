@@ -108,6 +108,9 @@ private class Simulator(private val h: MatchHistory, private val curve: RsCurve,
         return idx[lo]
     }
 
+    /** Niveau tiré pour une suite de matchs : le taux récent ± son incertitude (indispensable au-delà de ~20 matchs). */
+    fun drawWinRate(): Double = (h.winRate + rnd.nextGaussian() * sqrt(h.winRate * (1 - h.winRate) / h.effectiveCount)).coerceIn(0.02, 0.98)
+
     fun step(v: Double, winRate: Double): Double {
         val win = rnd.nextDouble() < winRate
         val d = if (win) {
@@ -133,7 +136,8 @@ internal fun forecastRs(h: MatchHistory, start: Int, curve: RsCurve = RsCurve.DE
     val paths = Array(horizon) { DoubleArray(runs) }
     for (r in 0 until runs) {
         var v = start.toDouble()
-        for (k in 0 until horizon) { v = sim.step(v, h.winRate); paths[k][r] = v }
+        val wr = sim.drawWinRate()
+        for (k in 0 until horizon) { v = sim.step(v, wr); paths[k][r] = v }
     }
     val p10 = IntArray(horizon); val med = IntArray(horizon); val p90 = IntArray(horizon)
     for (k in 0 until horizon) {
@@ -155,14 +159,10 @@ internal fun forecastGoal(
     h: MatchHistory, start: Int, goal: Int, curve: RsCurve = RsCurve.DEFAULT,
     matchesLeft: Int? = null, runs: Int = 1000, cap: Int = 1500, seed: Long = 42L
 ): GoalForecast {
-    val rnd = Random(seed)
-    val sim = Simulator(h, curve, rnd)
-    val p = h.winRate
-    val sd = sqrt(p * (1 - p) / h.effectiveCount)
+    val sim = Simulator(h, curve, Random(seed))
     val needed = IntArray(runs)
     for (r in 0 until runs) {
-        // Sur des centaines de matchs, le doute sur le vrai niveau du joueur compte : on le tire à chaque suite
-        val wr = (p + rnd.nextGaussian() * sd).coerceIn(0.02, 0.98)
+        val wr = sim.drawWinRate()
         var v = start.toDouble(); var k = 0
         while (v < goal && k <= cap) { v = sim.step(v, wr); k++ }
         needed[r] = if (v >= goal) k else Int.MAX_VALUE

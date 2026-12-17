@@ -1,6 +1,6 @@
 # Prédiction du RS : étude et conception
 
-Mis à jour le 17/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), testé sur téléphone, non publié.
+Mis à jour le 17/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), testé sur téléphone et jusqu'à 100 matchs, non publié.
 Scripts d'analyse : `docs/prediction-research/` (les données des joueurs ne sont pas versionnées).
 
 ## 1. Ce que l'on sait du système de RS
@@ -58,6 +58,33 @@ Une zone « 80 % » bien réglée contient le vrai RS environ 80 % du temps.
 - L'effet du rang devient **essentiel sur les longues durées** (objectif à 100+ matchs) et quand on
   monte dans une zone jamais atteinte (ex. Platine → Diamant), où les gains se réduisent nettement.
 - Au-dessus de 45k, une seule trajectoire complète dans l'échantillon : à confirmer avec plus de joueurs.
+
+### Test sur longue durée (17/12/2026, `backtest_long.js`, 42 trajectoires de joueurs)
+
+Zone 10–90 % : part des tests où le vrai RS tombe dedans.
+
+| Horizon | Niveau fixe (1re version) | Niveau ± son incertitude (retenu) |
+|---|---|---|
+| 20 matchs | 75 % | **84 %** |
+| 50 matchs | 66 % | **83 %** |
+| 100 matchs | 47 % | **80 %** |
+
+Avec un niveau fixe, la zone devient beaucoup trop étroite sur la durée : il faut tirer, pour chaque suite
+simulée, un taux de victoire autour du taux récent (écart-type √(p(1−p)/n), n = matchs pondérés + 10).
+Multiplier cet écart par 1,5 ou 2 donne une zone trop large (90–97 %).
+
+Probabilité d'atteindre un objectif (+2 500, +5 000 ou +10 000 RS en 20, 50 ou 100 matchs) : 2 526 cas.
+
+| Probabilité annoncée | Cas | Annoncée en moyenne | Réalité |
+|---|---|---|---|
+| 0 – 20 % | 1 517 | 3 % | 3 % |
+| 20 – 40 % | 357 | 31 % | 34 % |
+| 40 – 60 % | 343 | 49 % | 56 % |
+| 60 – 80 % | 225 | 69 % | 66 % |
+| 80 – 100 % | 84 | 89 % | 74 % |
+
+- Score de Brier 0,109 contre 0,175 sans modèle : prévisions 38 % meilleures que « toujours le taux moyen ».
+- Fiable jusqu'à ~80 % ; au-dessus, trop confiant (annonce 89 %, réalité 74 %, sur 84 cas seulement).
 
 ## 4. Le modèle retenu
 
