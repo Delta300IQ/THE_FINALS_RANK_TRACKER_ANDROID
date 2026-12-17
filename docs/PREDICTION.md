@@ -157,7 +157,7 @@ Simulation de Monte-Carlo, 2 000 suites de matchs :
    en a peu (+5 victoires / +5 défaites fictives).
 2. **Taille des gains/pertes** : tirée parmi tes vrais gains/pertes récents.
 3. **Effet du rang** : chaque gain tiré est multiplié par `G(RS simulé) / G(RS où il a été obtenu)`,
-   chaque perte par `P(RS simulé) / P(RS où elle a été obtenue)`, avec G et P la courbe mesurée (§ 2).
+   chaque perte par `P(RS simulé) / P(RS où elle a été obtenue)`, avec G et P la courbe intra-joueur mesurée (§ 3 bis).
    Sous 30k (pas de données population) : courbe plate, conforme à tes données.
 4. **Paramètres à distance** : la courbe est dans `season.json` sur GitHub (`"rsCurve"`), mise à jour chaque
    saison sans nouvelle version de l'app ; une courbe par défaut est intégrée si le fichier est inaccessible.
