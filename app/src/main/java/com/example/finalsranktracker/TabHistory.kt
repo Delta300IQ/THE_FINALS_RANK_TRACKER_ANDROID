@@ -52,7 +52,6 @@ internal fun TabHistory(
     allSeasons: Map<Int, List<RankEntry>>,
     selectedSeason: Int,
     isEnglish: Boolean,
-    isDarkMode: Boolean,
     palette: Palette,
     s: Strings,
     customTags: List<String>,
@@ -268,11 +267,11 @@ internal fun TabHistory(
             item { Text(text = s.noMatchForFilter, style = Ui.body, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(Ui.sm)) }
         } else if (currentSeasonEntries.isNotEmpty()) {
             val displayCount = if (showAllMatches) sortedEntries.size else minOf(10, sortedEntries.size)
-            
+
             items(sortedEntries.take(displayCount), key = { it.first }) { (idx, entry) ->
                 val prevRank = if (idx > 0) currentSeasonEntries[idx - 1].rank else null
                 Column {
-                    MatchCard(entry = entry, absoluteIndex = idx, previousRank = prevRank, lowRank = lowRank, peakRank = peakRank, isExpanded = expandedHistoryIndex == idx, isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s, onToggleExpand = { expandedHistoryIndex = if (expandedHistoryIndex == idx) null else idx }, onEditClick = { onEditClick(idx) }, onDeleteClick = { deleteConfirmIndex = idx })
+                    MatchCard(entry = entry, absoluteIndex = idx, previousRank = prevRank, lowRank = lowRank, peakRank = peakRank, isExpanded = expandedHistoryIndex == idx, isEnglish = isEnglish, palette = palette, s = s, onToggleExpand = { expandedHistoryIndex = if (expandedHistoryIndex == idx) null else idx }, onEditClick = { onEditClick(idx) }, onDeleteClick = { deleteConfirmIndex = idx })
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }

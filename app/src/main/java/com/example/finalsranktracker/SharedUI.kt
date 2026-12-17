@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun StatChip(
     label: String, value: String, valueColor: Color, palette: Palette, modifier: Modifier = Modifier,
-    rankName: String? = null, isDarkMode: Boolean = true, valueBrush: Brush? = null, valueFontSize: TextUnit = 24.sp
+    rankName: String? = null, valueBrush: Brush? = null, valueFontSize: TextUnit = 24.sp
 ) {
     Column(
         modifier = modifier
@@ -134,7 +134,7 @@ internal fun PeriodTab(label: String, selected: Boolean, palette: Palette, onCli
 @Composable
 internal fun PerformanceChartSection(
     chartPoints: List<ChartPoint>, chartType: ChartType, chartPeriod: ChartPeriod, zoomScale: Float, selectedIndex: Int?,
-    currentSeasonEntries: List<RankEntry>, lowRank: Int?, peakRank: Int?, isEnglish: Boolean, isDarkMode: Boolean,
+    currentSeasonEntries: List<RankEntry>, lowRank: Int?, peakRank: Int?, isEnglish: Boolean,
     palette: Palette, s: Strings, playerProfile: PlayerProfile?, onSelectPeriod: (ChartPeriod) -> Unit, onZoomIn: () -> Unit, onZoomOut: () -> Unit,
     onSelectPoint: (Int?) -> Unit, onChartEditClick: (Int) -> Unit,
     forecast: RsForecast? = null, forecastLocked: Boolean = false, showForecast: Boolean = false, onToggleForecast: ((Boolean) -> Unit)? = null
@@ -957,7 +957,7 @@ internal fun TagChip(
 @Composable
 internal fun MatchCard(
     entry: RankEntry, absoluteIndex: Int, previousRank: Int?, lowRank: Int?, peakRank: Int?, isExpanded: Boolean,
-    isEnglish: Boolean, isDarkMode: Boolean, palette: Palette, s: Strings,
+    isEnglish: Boolean, palette: Palette, s: Strings,
     onToggleExpand: () -> Unit, onEditClick: () -> Unit, onDeleteClick: () -> Unit
 ) {
     val delta = if (previousRank != null) entry.rank - previousRank else null

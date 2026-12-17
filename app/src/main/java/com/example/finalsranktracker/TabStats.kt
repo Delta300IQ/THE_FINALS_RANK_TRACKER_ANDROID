@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun TabStats(
     currentSeasonEntries: List<RankEntry>, currentRank: Int?, animatedRankBrush: Brush, allSeasons: Map<Int, List<RankEntry>>, selectedSeason: Int,
-    hiddenStatsTags: Set<String>, isEnglish: Boolean, isDarkMode: Boolean, palette: Palette, s: Strings, playerProfile: PlayerProfile?, chartType: ChartType,
+    hiddenStatsTags: Set<String>, isEnglish: Boolean, palette: Palette, s: Strings, playerProfile: PlayerProfile?, chartType: ChartType,
     onToggleHideTag: (String) -> Unit, onSaveSeason: (List<RankEntry>) -> Unit, customTags: List<String>, tagGroups: List<List<String>>, onAddCustomTag: (String) -> Unit
 ) {
     var compareSeasonsEnabled by remember { mutableStateOf(false) }
@@ -99,15 +99,15 @@ internal fun TabStats(
         } else {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val isPeak = currentRank != null && peakRank != null && currentRank == peakRank
-                StatChip(s.best, formatNum(peakRank), palette.green, palette, Modifier.weight(1f).fillMaxHeight(), rankName = peakRankName, isDarkMode = isDarkMode, valueBrush = if (isPeak) animatedRankBrush else null, valueFontSize = 24.sp)
-                StatChip(s.worst, formatNum(lowRank), palette.red, palette, Modifier.weight(1f).fillMaxHeight(), rankName = lowRankName, isDarkMode = isDarkMode, valueFontSize = 24.sp)
-                StatChip(s.matches, currentSeasonEntries.size.toString(), palette.cyan, palette, Modifier.weight(1f).fillMaxHeight(), isDarkMode = isDarkMode, valueFontSize = 24.sp)
+                StatChip(s.best, formatNum(peakRank), palette.green, palette, Modifier.weight(1f).fillMaxHeight(), rankName = peakRankName, valueBrush = if (isPeak) animatedRankBrush else null, valueFontSize = 24.sp)
+                StatChip(s.worst, formatNum(lowRank), palette.red, palette, Modifier.weight(1f).fillMaxHeight(), rankName = lowRankName, valueFontSize = 24.sp)
+                StatChip(s.matches, currentSeasonEntries.size.toString(), palette.cyan, palette, Modifier.weight(1f).fillMaxHeight(), valueFontSize = 24.sp)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             PerformanceChartSection(
                 chartPoints = chartPoints, chartType = chartType, chartPeriod = chartPeriod, zoomScale = zoomScale, selectedIndex = selectedIndex,
-                currentSeasonEntries = currentSeasonEntries, lowRank = lowRank, peakRank = peakRank, isEnglish = isEnglish, isDarkMode = isDarkMode,
+                currentSeasonEntries = currentSeasonEntries, lowRank = lowRank, peakRank = peakRank, isEnglish = isEnglish,
                 palette = palette, s = s, playerProfile = playerProfile,
                 onSelectPeriod = { chartPeriod = it; selectedIndex = null },
                 onZoomIn = { zoomScale = (zoomScale * 1.5f).coerceAtMost(2f) },

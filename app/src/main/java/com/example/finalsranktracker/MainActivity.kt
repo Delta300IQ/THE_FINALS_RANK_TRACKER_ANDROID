@@ -187,7 +187,6 @@ fun RankTrackerApp() {
 
     var allSeasons by remember { mutableStateOf(loadAllSeasons(context)) }
     var selectedSeason by remember { mutableStateOf(loadSelectedSeason(context)) }
-    var isDarkMode by remember { mutableStateOf(true) }   // Mode sombre forcé — toujours actif
     var isEnglish by remember { mutableStateOf(loadLanguage(context)) }
     var disableSplash by remember { mutableStateOf(loadDisableSplash(context)) }
     var autoUpdateStartup by remember { mutableStateOf(loadAutoUpdate(context)) }
@@ -386,7 +385,7 @@ fun RankTrackerApp() {
                                 AppTab.HOME -> TabHome(
                                     currentSeasonEntries = entries, previousSeasonEntries = allSeasons[season - 1], currentRank = rank, animatedRankScore = animatedRankScore,
                                     animatedRankBrush = animatedRankBrush, rankGoals = rankGoals, selectedSeason = season,
-                                    isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s,
+                                    isEnglish = isEnglish, palette = palette, s = s,
                                     playerProfile = playerProfile,
                                     onSaveGoal = { threshold -> val updated = rankGoals.toMutableMap(); updated[season] = threshold; rankGoals = updated; saveRankGoals(context, updated) },
                                     onClearGoal = { val updated = rankGoals.toMutableMap(); updated.remove(season); rankGoals = updated; saveRankGoals(context, updated) },
@@ -397,7 +396,7 @@ fun RankTrackerApp() {
                                 AppTab.STATS -> TabStats(
                                     currentSeasonEntries = entries, currentRank = rank, animatedRankBrush = animatedRankBrush,
                                     allSeasons = allSeasons, selectedSeason = season, hiddenStatsTags = hiddenStatsTags,
-                                    isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s,
+                                    isEnglish = isEnglish, palette = palette, s = s,
                                     playerProfile = playerProfile, chartType = chartType,
                                     onToggleHideTag = { tag -> val updated = if (hiddenStatsTags.contains(tag)) hiddenStatsTags - tag else hiddenStatsTags + tag; hiddenStatsTags = updated; saveHiddenStatsTags(context, updated) },
                                     onSaveSeason = { persistSeason(it) }, customTags = customTags, tagGroups = tagGroups,
@@ -405,7 +404,7 @@ fun RankTrackerApp() {
                                 )
                                 AppTab.HISTORY -> TabHistory(
                                     currentSeasonEntries = entries, allSeasons = allSeasons, selectedSeason = season,
-                                    isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s,
+                                    isEnglish = isEnglish, palette = palette, s = s,
                                     customTags = customTags, tagGroups = tagGroups,
                                     playerProfile = playerProfile,
                                     onSavePlayerProfile = { p -> playerProfile = p; savePlayerProfile(context, p) },
@@ -430,7 +429,7 @@ fun RankTrackerApp() {
                 ) {
                     InputSection(
                         currentSeasonEntries = currentSeasonEntries, customTags = customTags, tagGroups = tagGroups,
-                        isEnglish = isEnglish, isDarkMode = isDarkMode, palette = palette, s = s,
+                        isEnglish = isEnglish, palette = palette, s = s,
                         playerProfile = playerProfile,
                         onTriggerAutoUpdate = {
                             showBottomSheet = false
@@ -1009,7 +1008,7 @@ internal fun SeasonLanguageSelector(selectedSeason: Int, isEnglish: Boolean, sea
 @Composable
 internal fun InputSection(
     currentSeasonEntries: List<RankEntry>, customTags: List<String>, tagGroups: List<List<String>>,
-    isEnglish: Boolean, isDarkMode: Boolean, palette: Palette, s: Strings, playerProfile: PlayerProfile?,
+    isEnglish: Boolean, palette: Palette, s: Strings, playerProfile: PlayerProfile?,
     onTriggerAutoUpdate: () -> Unit, onSave: (Int, Set<String>) -> Unit, onAddCustomTag: (String) -> Unit, onLongClickCustomTag: (String) -> Unit
 ) {
     var inputValue by remember { mutableStateOf("") }

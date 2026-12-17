@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun TabHome(
     currentSeasonEntries: List<RankEntry>, previousSeasonEntries: List<RankEntry>? = null, currentRank: Int?, animatedRankScore: Int, animatedRankBrush: Brush,
-    rankGoals: Map<Int, Int>, selectedSeason: Int, isEnglish: Boolean, isDarkMode: Boolean, palette: Palette, s: Strings,
+    rankGoals: Map<Int, Int>, selectedSeason: Int, isEnglish: Boolean, palette: Palette, s: Strings,
     playerProfile: PlayerProfile?, onSaveGoal: (Int) -> Unit, onClearGoal: () -> Unit, onEditClick: (Int) -> Unit,
     onDeleteClick: (Int) -> Unit, onNavigateToHistory: () -> Unit
 ) {
@@ -347,68 +347,6 @@ private fun KeyFigure(label: String, value: String, color: Color, modifier: Modi
     }
 }
 
-@Composable
-internal fun SparklineChart(entries: List<RankEntry>, palette: Palette) {
-    if (entries.isEmpty()) return
-    val min = entries.minOf { it.rank }.toFloat()
-    val max = entries.maxOf { it.rank }.toFloat()
-    val pad = maxOf((max - min) * 0.15f, 50f)
-    val dMin = (min - pad).coerceAtLeast(0f)
-    val dMax = max + pad
-    val span = (dMax - dMin).coerceAtLeast(1f)
-
-    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val stepX = w / (entries.size - 1).coerceAtLeast(1)
-        fun y(v: Float) = h - ((v - dMin) / span * h)
-        fun x(i: Int) = stepX * i
-
-        val pointColors = entries.mapIndexed { i, p ->
-            if (i == 0) palette.cyan
-            else if (p.rank >= entries[i - 1].rank) palette.green else palette.red
-        }
-
-        val path = androidx.compose.ui.graphics.Path().apply {
-            entries.forEachIndexed { i, p ->
-                val px = x(i)
-                val py = y(p.rank.toFloat())
-                if (i == 0) moveTo(px, py)
-                else {
-                    val prevX = x(i - 1)
-                    val prevY = y(entries[i - 1].rank.toFloat())
-                    val ctrlX = prevX + (px - prevX) / 2f
-                    cubicTo(ctrlX, prevY, ctrlX, py, px, py)
-                }
-            }
-        }
-
-        val isOverallGain = entries.last().rank >= entries.first().rank
-        val gradientColor = if (isOverallGain) palette.green else palette.red
-        val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-            colors = listOf(gradientColor.copy(alpha = 0.5f), gradientColor.copy(alpha = 0.0f)),
-            startY = 0f,
-            endY = h
-        )
-
-        val fillPath = androidx.compose.ui.graphics.Path().apply {
-            addPath(path)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(path = fillPath, brush = brush)
-        
-        drawPath(path = path, color = gradientColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f))
-
-        entries.forEachIndexed { i, p ->
-            val cx = x(i)
-            val cy = y(p.rank.toFloat())
-            drawCircle(color = palette.surface, radius = 4f, center = androidx.compose.ui.geometry.Offset(cx, cy))
-            drawCircle(color = pointColors[i], radius = 2.5f, center = androidx.compose.ui.geometry.Offset(cx, cy))
-        }
-    }
-}
 @Composable
 private fun SessionCard(session: GameSession, live: Boolean, now: Long, palette: Palette, isEnglish: Boolean) {
     val st = stringsFor(isEnglish)

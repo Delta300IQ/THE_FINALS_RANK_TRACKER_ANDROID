@@ -67,7 +67,6 @@ internal class Strings(r: android.content.res.Resources) {
     val historyTitle: String = r.getString(R.string.historyTitle)
     val currentRankLabel: String = r.getString(R.string.currentRankLabel)
     val nextRankPrefix: String = r.getString(R.string.nextRankPrefix)
-    val rubyMax: String = r.getString(R.string.rubyMax)
     val best: String = r.getString(R.string.best)
     val worst: String = r.getString(R.string.worst)
     val matches: String = r.getString(R.string.matches)
@@ -77,10 +76,8 @@ internal class Strings(r: android.content.res.Resources) {
     val avgLoss: String = r.getString(R.string.avgLoss)
     val biggestGain: String = r.getString(R.string.biggestGain)
     val biggestLoss: String = r.getString(R.string.biggestLoss)
-    val emptyState: String = r.getString(R.string.emptyState)
     val emptyStats: String = r.getString(R.string.emptyStats)
     val emptyHistory: String = r.getString(R.string.emptyHistory)
-    val emptyDashboardInfo: String = r.getString(R.string.emptyDashboardInfo)
     val noDataPeriod: String = r.getString(R.string.noDataPeriod)
     val zoomOut: String = r.getString(R.string.zoomOut)
     val zoomIn: String = r.getString(R.string.zoomIn)
@@ -95,17 +92,12 @@ internal class Strings(r: android.content.res.Resources) {
     val newRankPlaceholder: String = r.getString(R.string.newRankPlaceholder)
     val startButton: String = r.getString(R.string.startButton)
     val saveButton: String = r.getString(R.string.saveButton)
-    val undoLast: String = r.getString(R.string.undoLast)
-    val historyShow: String = r.getString(R.string.historyShow)
-    val historyHide: String = r.getString(R.string.historyHide)
     val deleteConfirm: String = r.getString(R.string.deleteConfirm)
     val confirmWord: String = r.getString(R.string.confirmWord)
     val cancelWord: String = r.getString(R.string.cancelWord)
     val resetAll: String = r.getString(R.string.resetAll)
     val confirmResetAll: String = r.getString(R.string.confirmResetAll)
     val season: String = r.getString(R.string.season)
-    val darkModeLabel: String = r.getString(R.string.darkModeLabel)
-    val lightModeLabel: String = r.getString(R.string.lightModeLabel)
     val exportButton: String = r.getString(R.string.exportButton)
     val exportedToClipboard: String = r.getString(R.string.exportedToClipboard)
     val importButton: String = r.getString(R.string.importButton)
@@ -116,34 +108,22 @@ internal class Strings(r: android.content.res.Resources) {
     val importErrorMsg: String = r.getString(R.string.importErrorMsg)
     val importSuccessMsg: String = r.getString(R.string.importSuccessMsg)
     val footer: String = r.getString(R.string.footer)
-    val rsRemaining: String = r.getString(R.string.rsRemaining)
     val selectTags: String = r.getString(R.string.selectTags)
     val avgStatsByTag: String = r.getString(R.string.avgStatsByTag)
-    val exportJsonButton: String = r.getString(R.string.exportJsonButton)
-    val importJsonButton: String = r.getString(R.string.importJsonButton)
-    val exportedToJson: String = r.getString(R.string.exportedToJson)
-    val importJsonErrorMsg: String = r.getString(R.string.importJsonErrorMsg)
-    val winStreakLabel: String = r.getString(R.string.winStreakLabel)
-    val undoConfirmMsg: String = r.getString(R.string.undoConfirmMsg)
     val top10kLabel: String = r.getString(R.string.top10kLabel)
     val bestWinStreakLabel: String = r.getString(R.string.bestWinStreakLabel)
     val bestLoseStreakLabel: String = r.getString(R.string.bestLoseStreakLabel)
     val winRateLabel: String = r.getString(R.string.winRateLabel)
-    val patchNotesLabel: String = r.getString(R.string.patchNotesLabel)
     val invalidScoreMsg: String = r.getString(R.string.invalidScoreMsg)
     val typoDetectedMsg: String = r.getString(R.string.typoDetectedMsg)
-    val rankSavedMsg: String = r.getString(R.string.rankSavedMsg)
     val progressTodayLabel: String = r.getString(R.string.progressTodayLabel)
     val progressWeekLabel: String = r.getString(R.string.progressWeekLabel)
     val progressMonthLabel: String = r.getString(R.string.progressMonthLabel)
     val progressSeasonLabel: String = r.getString(R.string.progressSeasonLabel)
     val rankGoalTitle: String = r.getString(R.string.rankGoalTitle)
     val rankGoalPlaceholder: String = r.getString(R.string.rankGoalPlaceholder)
-    val rankGoalSet: String = r.getString(R.string.rankGoalSet)
     val rankGoalReached: String = r.getString(R.string.rankGoalReached)
     val rankGoalNotEnoughData: String = r.getString(R.string.rankGoalNotEnoughData)
-    val rankGoalEstimatePrefix: String = r.getString(R.string.rankGoalEstimatePrefix)
-    val rankGoalEstimateSuffix: String = r.getString(R.string.rankGoalEstimateSuffix)
     val sortLabel: String = r.getString(R.string.sortLabel)
     val filterLabel: String = r.getString(R.string.filterLabel)
     val sortOldestFirst: String = r.getString(R.string.sortOldestFirst)
@@ -153,19 +133,13 @@ internal class Strings(r: android.content.res.Resources) {
     val filterAll: String = r.getString(R.string.filterAll)
     val noMatchForFilter: String = r.getString(R.string.noMatchForFilter)
     val rankGoalAlreadyMax: String = r.getString(R.string.rankGoalAlreadyMax)
-    val previousSeasonDesc: String = r.getString(R.string.previousSeasonDesc)
-    val nextSeasonDesc: String = r.getString(R.string.nextSeasonDesc)
-    val closeDesc: String = r.getString(R.string.closeDesc)
     val editDesc: String = r.getString(R.string.editDesc)
-    val removeDesc: String = r.getString(R.string.removeDesc)
     val compareSeasonsLabel: String = r.getString(R.string.compareSeasonsLabel)
     val compareSeasonsPrompt: String = r.getString(R.string.compareSeasonsPrompt)
     val compareSeasonsNoOthers: String = r.getString(R.string.compareSeasonsNoOthers)
     val performanceByTimeTitle: String = r.getString(R.string.performanceByTimeTitle)
     val dayOfWeekLabel: String = r.getString(R.string.dayOfWeekLabel)
     val timeOfDayLabel: String = r.getString(R.string.timeOfDayLabel)
-    val exportReminderMessage: String = r.getString(R.string.exportReminderMessage)
-    val exportReminderDismiss: String = r.getString(R.string.exportReminderDismiss)
     val addTagTitle: String = r.getString(R.string.addTagTitle)
     val addTagPlaceholder: String = r.getString(R.string.addTagPlaceholder)
     val addWord: String = r.getString(R.string.addWord)
@@ -178,7 +152,6 @@ internal class Strings(r: android.content.res.Resources) {
     val tabHome: String = r.getString(R.string.tabHome)
     val tabStats: String = r.getString(R.string.tabStats)
     val tabHistory: String = r.getString(R.string.tabHistory)
-    val recentMatches: String = r.getString(R.string.recentMatches)
     val addMatchTitle: String = r.getString(R.string.addMatchTitle)
     val showAllMatches: String = r.getString(R.string.showAllMatches)
     val showLessMatches: String = r.getString(R.string.showLessMatches)
@@ -191,10 +164,8 @@ internal class Strings(r: android.content.res.Resources) {
     val importWebNotFound: String = r.getString(R.string.importWebNotFound)
     val importWebConfirm: String = r.getString(R.string.importWebConfirm)
     val searchWord: String = r.getString(R.string.searchWord)
-    val clipboardMenu: String = r.getString(R.string.clipboardMenu)
     val jsonFileMenu: String = r.getString(R.string.jsonFileMenu)
     val settingsTitle: String = r.getString(R.string.settingsTitle)
-    val appearanceLabel: String = r.getString(R.string.appearanceLabel)
     val languageLabel: String = r.getString(R.string.languageLabel)
     val disableSplashLabel: String = r.getString(R.string.disableSplashLabel)
     val autoUpdateLabel: String = r.getString(R.string.autoUpdateLabel)
@@ -207,14 +178,12 @@ internal class Strings(r: android.content.res.Resources) {
     val btnUpdate: String = r.getString(R.string.btnUpdate)
     val btnLater: String = r.getString(R.string.btnLater)
     val emptyHomeImportBtn: String = r.getString(R.string.emptyHomeImportBtn)
-    val topWorldPrefix: String = r.getString(R.string.topWorldPrefix)
     val compTableRank: String = r.getString(R.string.compTableRank)
     val compTableWinrate: String = r.getString(R.string.compTableWinrate)
     val compTableAvgMatch: String = r.getString(R.string.compTableAvgMatch)
     val compTableGainLoss: String = r.getString(R.string.compTableGainLoss)
     val compTableStreaks: String = r.getString(R.string.compTableStreaks)
     val compTableCount: String = r.getString(R.string.compTableCount)
-    val autoUpdateBtnDialog: String = r.getString(R.string.autoUpdateBtnDialog)
     val disclaimerTitle: String = r.getString(R.string.disclaimerTitle)
     val disclaimerDesc: String = r.getString(R.string.disclaimerDesc)
     val disclaimerBtn: String = r.getString(R.string.disclaimerBtn)
@@ -234,10 +203,6 @@ internal class Strings(r: android.content.res.Resources) {
     val orEnterYourScore: String = r.getString(R.string.orEnterYourScore)
     val lastSaved: String = r.getString(R.string.lastSaved)
     val mmDdYyyyHh: String = r.getString(R.string.mmDdYyyyHh)
-    val theFinalsRankTracker: String = r.getString(R.string.theFinalsRankTracker)
-    val exportedOn: String = r.getString(R.string.exportedOn)
-    val season2: String = r.getString(R.string.season2)
-    val noDataN: String = r.getString(R.string.noDataN)
     val editMatch: String = r.getString(R.string.editMatch)
     val close: String = r.getString(R.string.close)
     val details: String = r.getString(R.string.details)
@@ -258,8 +223,6 @@ internal class Strings(r: android.content.res.Resources) {
     val tiltWarning: String = r.getString(R.string.tiltWarning)
     val lossesInARow: String = r.getString(R.string.lossesInARow)
     val pickATargetRank: String = r.getString(R.string.pickATargetRank)
-    val today2: String = r.getString(R.string.today2)
-    val matchesToGo: String = r.getString(R.string.matchesToGo)
     val daysLeftOne: String = r.getString(R.string.daysLeftOne)
     val daysLeftMany: String = r.getString(R.string.daysLeftMany)
     val forecastToggle: String = r.getString(R.string.forecastToggle)
@@ -275,8 +238,6 @@ internal class Strings(r: android.content.res.Resources) {
     val goalUnlikely: String = r.getString(R.string.goalUnlikely)
     val changeGoal: String = r.getString(R.string.changeGoal)
     val removeGoal: String = r.getString(R.string.removeGoal)
-    val last10Matches: String = r.getString(R.string.last10Matches)
-    val playOneMoreMatch: String = r.getString(R.string.playOneMoreMatch)
     val lastMatch: String = r.getString(R.string.lastMatch)
     val winStreak: String = r.getString(R.string.winStreak)
     val chooseVisibleTags: String = r.getString(R.string.chooseVisibleTags)
@@ -285,12 +246,7 @@ internal class Strings(r: android.content.res.Resources) {
     val matches2: String = r.getString(R.string.matches2)
     val progress: String = r.getString(R.string.progress)
     val none: String = r.getString(R.string.none)
-    val seasonWrapped: String = r.getString(R.string.seasonWrapped)
-    val player2: String = r.getString(R.string.player2)
-    val matches3: String = r.getString(R.string.matches3)
-    val progress2: String = r.getString(R.string.progress2)
     val bestStreak: String = r.getString(R.string.bestStreak)
-    val topTag: String = r.getString(R.string.topTag)
     val sessionLive: String = r.getString(R.string.sessionLive)
     val sessionLast: String = r.getString(R.string.sessionLast)
     val sessionMatches: String = r.getString(R.string.sessionMatches)
@@ -862,14 +818,12 @@ internal const val PREFS_NAME = "finals_rank_tracker"
 internal const val KEY_SEASONS = "seasons_json_v2"
 internal const val KEY_SEASONS_BACKUP = "seasons_json_backup"
 internal const val KEY_ENTRIES_LEGACY = "entries_json"
-internal const val KEY_DARK_MODE = "dark_mode"
 internal const val KEY_LANGUAGE = "is_english"
 internal const val KEY_SELECTED_SEASON = "selected_season"
 internal const val KEY_RANK_GOALS = "rank_goals_v1"
 internal const val KEY_CUSTOM_TAGS = "custom_tags"
 internal const val KEY_HIDDEN_STATS_TAGS = "hidden_stats_tags"
 internal const val KEY_LAST_EXPORT_TIMESTAMP = "last_export_timestamp"
-internal const val KEY_EXPORT_REMINDER_DISMISS_TIMESTAMP = "export_reminder_dismiss_timestamp"
 internal const val KEY_PLAYER_PROFILE = "player_profile_v2"
 internal const val KEY_DISABLE_SPLASH = "disable_splash"
 internal const val KEY_AUTO_UPDATE = "auto_update_startup"
@@ -915,7 +869,6 @@ internal fun loadLastGithubCheck(context: Context) = context.getSharedPreference
 internal fun saveLastGithubCheck(context: Context, t: Long) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_GITHUB_CHECK, t).apply()
 internal fun loadSnoozeGithub(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_SNOOZE_GITHUB, 0L)
 internal fun saveSnoozeGithub(context: Context, t: Long) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putLong(KEY_SNOOZE_GITHUB, t).apply()
-internal fun loadLastExportTimestamp(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_LAST_EXPORT_TIMESTAMP, 0L)
 internal fun saveLastExportTimestamp(context: Context, ts: Long) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_EXPORT_TIMESTAMP, ts).apply()
 
 internal fun loadCustomTags(context: Context): List<String> {
@@ -1032,8 +985,6 @@ private fun writeAllSeasons(context: Context, seasons: Map<Int, List<RankEntry>>
     }
 }
 
-internal fun loadDarkMode(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_DARK_MODE, true)
-internal fun saveDarkMode(context: Context, isDark: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_DARK_MODE, isDark).apply()
 internal fun loadLanguage(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_LANGUAGE, java.util.Locale.getDefault().language != "fr")
 internal fun saveLanguage(context: Context, isEnglish: Boolean) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_LANGUAGE, isEnglish).apply()
 internal fun loadSelectedSeason(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_SELECTED_SEASON, CURRENT_SEASON)
@@ -1133,219 +1084,5 @@ internal fun parseAllSeasonsJson(jsonStr: String): Map<Int, List<RankEntry>>? {
         result
     } catch (e: Exception) {
         null
-    }
-}
-
-internal fun buildExportText(allSeasons: Map<Int, List<RankEntry>>, isEnglish: Boolean): String {
-    val sb = StringBuilder()
-    sb.append(stringsFor(isEnglish).theFinalsRankTracker)
-    sb.append(stringsFor(isEnglish).exportedOn)
-    sb.append(formatDateTime(System.currentTimeMillis(), isEnglish))
-    sb.append("\n\n")
-    allSeasons.toSortedMap().forEach { (season, list) ->
-        sb.append("=== ")
-        sb.append(stringsFor(isEnglish).season2)
-        sb.append(season)
-        sb.append(" ===\n")
-        if (list.isEmpty()) {
-            sb.append(stringsFor(isEnglish).noDataN)
-        } else {
-            list.forEachIndexed { idx, entry ->
-                val delta = if (idx > 0) entry.rank - list[idx - 1].rank else null
-                val deltaStr = if (delta != null) " [" + (if (delta >= 0) "+" else "") + delta + "]" else ""
-                val translatedTags = entry.notes.map { translateTag(it, isEnglish) }
-                val notesStr = if (translatedTags.isNotEmpty()) " {" + translatedTags.joinToString(",") + "}" else ""
-                sb.append("Match ")
-                sb.append(idx + 1)
-                sb.append(" - ")
-                sb.append(formatDateTime(entry.timestamp, isEnglish))
-                sb.append(" - ")
-                sb.append(entry.rank)
-                sb.append(" RS")
-                sb.append(deltaStr)
-                sb.append(notesStr)
-                sb.append("\n")
-            }
-        }
-        sb.append("\n")
-    }
-    return sb.toString()
-}
-
-internal val SEASON_HEADER_REGEX = Regex("""===\s*(?:Saison|Season)\s+(\d+)\s*===""")
-internal val MATCH_LINE_REGEX = Regex("""Match\s+\d+\s*-\s*(.+?)\s*-\s*(\d+)\s*RS(?:\s*\[[+-]?\d+\])?(?:\s*\{(.*?)\})?""")
-
-internal fun parseImportDateTime(text: String): Long? {
-    val candidates = listOf(
-        "dd/MM/yyyy HH:mm" to Locale.FRANCE,
-        "MM/dd/yyyy hh:mm a" to Locale.US
-    )
-    for ((pattern, locale) in candidates) {
-        try {
-            val sdf = SimpleDateFormat(pattern, locale)
-            sdf.isLenient = false
-            val date = sdf.parse(text.trim())
-            if (date != null) return date.time
-        } catch (e: Exception) { }
-    }
-    return null
-}
-
-internal fun parseImportText(text: String): Map<Int, List<RankEntry>>? {
-    val result = mutableMapOf<Int, MutableList<RankEntry>>()
-    var currentSeason: Int? = null
-    var foundAny = false
-
-    text.lines().forEach { rawLine ->
-        val line = rawLine.trim()
-        val seasonMatch = SEASON_HEADER_REGEX.find(line)
-        if (seasonMatch != null) {
-            val season = seasonMatch.groupValues[1].toIntOrNull()
-            if (season != null) {
-                currentSeason = season
-                if (!result.containsKey(season)) {
-                    result[season] = mutableListOf()
-                }
-            }
-            return@forEach
-        }
-
-        val activeSeason = currentSeason
-        if (activeSeason != null) {
-            val matchLine = MATCH_LINE_REGEX.find(line)
-            if (matchLine != null) {
-                val dateStr = matchLine.groupValues[1]
-                val rankStr = matchLine.groupValues[2]
-                val notesRaw = if (matchLine.groupValues.size > 3) matchLine.groupValues[3] else ""
-                val rank = rankStr.toIntOrNull()
-                val timestamp = parseImportDateTime(dateStr)
-
-                val notes = if (notesRaw.isNotEmpty()) {
-                    notesRaw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                } else {
-                    emptyList()
-                }
-
-                if (rank != null && timestamp != null) {
-                    result.getOrPut(activeSeason) { mutableListOf() }.add(RankEntry(rank, timestamp, notes))
-                    foundAny = true
-                }
-            }
-        }
-    }
-
-    if (!foundAny) return null
-    return result.mapValues { it.value.toList() }
-}
-
-internal fun exportDatabaseToJson(
-    allSeasons: Map<Int, List<RankEntry>>,
-    profile: PlayerProfile?,
-    goals: Map<Int, Int>,
-    customTags: List<String>
-): String {
-    val root = JSONObject()
-    
-    val seasonsObj = JSONObject()
-    allSeasons.forEach { (season, list) ->
-        val arr = JSONArray()
-        list.forEach { entry ->
-            val item = JSONObject()
-            item.put("rank", entry.rank)
-            item.put("ts", entry.timestamp)
-            val notesArr = JSONArray()
-            entry.notes.forEach { notesArr.put(it) }
-            item.put("notes", notesArr)
-            arr.put(item)
-        }
-        seasonsObj.put(season.toString(), arr)
-    }
-    root.put("seasons", seasonsObj)
-    
-    if (profile != null) {
-        val pObj = JSONObject()
-        pObj.put("name", profile.name)
-        profile.globalRank?.let { pObj.put("globalRank", it) }
-        profile.rankChange?.let { pObj.put("rankChange", it) }
-        root.put("profile", pObj)
-    }
-    
-    val goalsObj = JSONObject()
-    goals.forEach { (s, g) -> goalsObj.put(s.toString(), g) }
-    root.put("goals", goalsObj)
-    
-    val tagsArr = JSONArray()
-    customTags.forEach { tagsArr.put(it) }
-    root.put("customTags", tagsArr)
-    
-    return root.toString(4)
-}
-
-internal data class ParsedDatabase(
-    val seasons: Map<Int, List<RankEntry>>,
-    val profile: PlayerProfile?,
-    val goals: Map<Int, Int>,
-    val customTags: List<String>
-)
-
-internal fun importDatabaseFromJson(jsonStr: String): ParsedDatabase? {
-    try {
-        val root = JSONObject(jsonStr)
-        
-        val seasonsResult = mutableMapOf<Int, List<RankEntry>>()
-        if (root.has("seasons")) {
-            val sObj = root.getJSONObject("seasons")
-            val keys = sObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val season = k.toIntOrNull()
-                if (season != null) {
-                    val arr = sObj.getJSONArray(k)
-                    val list = (0 until arr.length()).map { i ->
-                        val item = arr.getJSONObject(i)
-                        val notes = if (item.has("notes")) {
-                            val notesArr = item.getJSONArray("notes")
-                            (0 until notesArr.length()).map { notesArr.getString(it) }
-                        } else {
-                            emptyList()
-                        }
-                        RankEntry(item.getInt("rank"), item.getLong("ts"), notes)
-                    }
-                    seasonsResult[season] = list
-                }
-            }
-        }
-        
-        var profile: PlayerProfile? = null
-        if (root.has("profile")) {
-            val pObj = root.getJSONObject("profile")
-            profile = PlayerProfile(
-                name = pObj.getString("name"),
-                globalRank = if (pObj.has("globalRank")) pObj.getInt("globalRank") else null,
-                rankChange = if (pObj.has("rankChange")) pObj.getInt("rankChange") else null
-            )
-        }
-        
-        val goals = mutableMapOf<Int, Int>()
-        if (root.has("goals")) {
-            val gObj = root.getJSONObject("goals")
-            val keys = gObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                k.toIntOrNull()?.let { goals[it] = gObj.getInt(k) }
-            }
-        }
-        
-        val tags = mutableListOf<String>()
-        if (root.has("customTags")) {
-            val tArr = root.getJSONArray("customTags")
-            for (i in 0 until tArr.length()) {
-                tags.add(tArr.getString(i))
-            }
-        }
-        
-        return ParsedDatabase(seasonsResult, profile, goals, tags)
-    } catch (e: Exception) {
-        return null
     }
 }
