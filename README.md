@@ -10,9 +10,10 @@ All your data stays locally on your phone, no account needed, no ads, and no tra
 - **Rank Tracking** — Log your Rank Score manually after every match or let the app do it automatically.
 - **Top 10,000 Auto-Import** — Automatically fetch and sync your match history and stats directly from the Top 10,000 leaderboard (powered by davg25.com).
 - **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
+- **Rank Score Prediction** — See where your next 20 matches could take you, estimated from your own results and from how RS gains shrink as you climb.
 - **Detailed Statistics** — Average gain/loss, win rate, best/worst streaks, peak, lowest ranks and much more.
 - **Match Notes** — Tag matches with contextual notes (SoloQ, DuoQ, good/bad teammates, etc.) and analyze your average performance per tag.
-- **Goal Setter** — Define a target rank and get an estimate of how many matches remain based on your current pace.
+- **Goal Setter** — Define a target rank and get an estimate of how many matches remain, plus your chances of reaching it before the season ends.
 - **Season Comparison** — Compare your performance across different seasons side-by-side.
 - **Performance by Time & Heatmap** — Discover whether you play better at night, in the morning, or on specific days of the week, complete with an interactive activity heatmap.
 - **Anti-Tilt Warning** — A friendly reminder to take a break when a losing streak is detected.
@@ -41,7 +42,7 @@ You need an Android phone running **Android 7.0 or newer**. The app is not on th
 If you encounter any issues reach out on discord: delta8771.
 
 # HOW TO USE
-The app has 3 tabs at the bottom: **Dashboard**, **Statistics** and **History**. The arrows at the top switch between seasons, and the gear icon opens the settings.
+The app has 3 tabs at the bottom: **Dashboard**, **Statistics** and **History**. The arrows at the top switch between seasons (the badge shows how many days are left in the current one), and the gear icon opens the settings.
 
 ### First launch
 You have two ways to start:
@@ -60,11 +61,12 @@ Before saving you can pick **tags** (SoloQ, DuoQ, bad teammates…) to describe 
 ### Dashboard
 - **Current rank** with your RS, progress to the next rank, win rate, win streak and match count.
 - **Session card**: how many RS you won or lost during your current or last gaming session.
-- **Rank goal**: pick a target rank and the app estimates how many matches (and days at your pace) you need to reach it.
+- **Rank goal**: pick a target rank and the app estimates how many matches you need to reach it and your chances of getting there before the season ends.
 - **Latest update**: a summary of the newest patch notes. Tap **See all the new stuff** to open the News screen with every section, image and clip, and older articles at the bottom.
 
 ### Statistics
 - **Chart** of your progression: switch between **7 days**, **30 days** and the whole **Season**, zoom in or out with the **−** and **+** buttons, swipe it sideways and tap a point to see that match.
+- **Prediction** (Season view, from 10 matches): the gold area shows where your RS should land over the next 20 matches, about 8 times out of 10, and the dashed line is the most likely path. Your latest matches count the most. Tap the area for the numbers, or turn it off with the switch under the chart. It's an estimate, not a promise!
 - **Detailed stats**: average gain/loss, biggest gain/loss, best and worst streaks, best and lowest rank.
 - **Compare**: pick one or more previous seasons to see them on the same chart (one color per season) and in a table: last RS, season progress, best and lowest rank, win rate, averages, streaks.
 - **Average by tag**: see which situations make you win or lose RS. The pencil icon lets you hide the tags you don't care about.
