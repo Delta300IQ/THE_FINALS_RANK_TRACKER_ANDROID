@@ -38,6 +38,7 @@ Sources : lecture de tout le code de `app/src/main`, captures sur le Redmi Note 
 | 20 | Mineur | Écran de démarrage : barre de progression de 4 s coupée à 2,2 s, forts rebonds | fausse progression |
 | 21 | Mineur | Position de défilement et onglet perdus en changeant d'onglet | `remember` au lieu d'un état conservé |
 | 22 | Mineur | Comparaison : violet et indigo trop sombres | 2,42:1 et 2,22:1 |
+| 23 | Majeur | Sur petit écran avec grande police, le RS se coupe sur deux lignes | 320 dp, police × 1,3 |
 
 ## Références consultées
 
@@ -67,14 +68,112 @@ Trois pistes comparées :
 
 Code : `ui/Design.kt` (jetons), `ui/Components.kt` (composants), `ui/Icons.kt` (icônes). Voir `docs/DESIGN_SYSTEM.md`.
 
+## Ce qui a changé, écran par écran
+
+Planches avant / après (données de démonstration) : `docs/refonte/`.
+
+| Écran | Changement | Problèmes réglés |
+|---|---|---|
+| Structure | barre du bas à 3 onglets + « Match » ; en-tête réduit à la saison et aux jours restants ; sélecteur de saison en menu | 1, 2, 7, 21 |
+| Accueil | rang, RS, jauge de la ligue, chiffres clés, 20 derniers matchs, session, objectif, puis actus | 1, 3, 23 |
+| Saisie | une feuille : clavier ouvert, écart et rang en direct, tags visibles, « Enregistrer » toujours à l'écran | 4, 10, 13, 17 |
+| Graphique | bougies pleines ou creuses, axe calé sur la vue, estimation en pointillés, boutons − et + | 6, 16 |
+| Statistiques | sections : bilan (gains face aux pertes), progression, tags, jour et heure, activité, comparaison repliée | 5, 8, 22 |
+| Historique | une ligne par match, jours collants avec bilan, promotions, descentes et record signalés, filtres dans une feuille | 9, 19 |
+| Paramètres | 5 groupes, formulations positives, aperçu des styles de graphique, données regroupées | 11, 12, 15, 18 |
+| Actus | page de lecture, aperçu d'une ligne sur l'accueil | 14 |
+| Démarrage | 1,2 s, un appui le passe, plus de fausse barre de progression | 20 |
+
+## Changements de comportement
+
+Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.
+
+1. Écart de plus de 3 500 RS : un second appui « Enregistrer quand même » remplace le blocage.
+2. « Annuler » pendant 6 s après un ajout, une modification, une suppression, un effacement de saison ou un import de fichier.
+3. Synchronisation : progression et résultat affichés ; l'échec n'est expliqué que si elle a été demandée à la main.
+4. Import sans réponse : le message parle de la connexion, plus d'un pseudo introuvable.
+5. Filtre « 30 jours » : 30 jours entiers au lieu de 25 ; dates choisies converties en jours locaux.
+6. Tags masqués par défaut : tout réafficher est maintenant retenu.
+7. Historique complet sans bouton « tout afficher » ; gestion des données déplacée dans les Paramètres.
+8. Le tag posé par l'import n'est plus proposé à la saisie, sauf s'il est déjà sur le match.
+9. « Série en cours » devient « Dernière série » pour une saison terminée.
+
+## Inchangé, vérifié par comparaison avec 2.1.4
+
+`Prediction.kt`, `Stats.kt`, `Storage.kt`, `Reminders.kt`, `DavG25Import.kt`, `PatchNotes.kt`, `NewsMedia.kt`, le manifeste et les dépendances : aucune ligne modifiée.
+Mêmes données au même instant dans les deux versions : mêmes moyennes par jour et par moment de la journée.
+
+## Tests
+
+20/12/2026, Redmi Note 11 Pro (1080 × 2400), données de démonstration dans l'app `.debug` : l'app installée et ses données n'ont pas été touchées.
+
+- Tests unitaires : 14 réussis sur 14, dont 4 nouveaux sur le tri, les périodes, le record et les dates de l'historique (4 fuseaux horaires).
+- `assembleRelease` : réussi, 5,2 Mo, signature habituelle, Android 7.0 minimum, banc d'essai absent.
+- Version minifiée parcourue sur le téléphone : démarrage, trois onglets, saisie, paramètres, actus, retour. Aucun plantage.
+- Données : 198 matchs, 197 après suppression, 198 après « Annuler », dernier score identique.
+- Scénarios regardés : complet, vide, 4 matchs, 1 200 matchs, Ruby, objectif atteint, série de défaites, valeurs extrêmes, saison terminée.
+- Écrans simulés : 320 dp avec police × 1,3 ; 700 dp. Langues : français et anglais.
+- Erreurs : pseudo introuvable, score inhabituel.
+
+Fluidité avec 1 200 matchs, après un passage de chauffe, sans autre activité :
+
+| Geste | 2.1.4 : images en retard, médiane, 95e centile | Refonte minifiée |
+|---|---|---|
+| Historique | 0 sur 365, 6 ms, 7 ms | 0 sur 868, 5 ms, 6 ms |
+| Graphique, défilement horizontal | 0 sur 376, 5 ms, 6 ms | 2 sur 350, 5 ms, 6 ms |
+| Statistiques | 0 sur 329, 6 ms, 7 ms | 0 sur 335, 5 ms, 5 ms |
+
+La 2.1.4 a été mesurée non minifiée : l'écart de 1 ms n'est pas un gain démontré, seulement l'absence de régression visible.
+
+## Audit final contradictoire
+
+Rendu relu comme celui d'un autre. Défauts trouvés à cette étape **et corrigés** :
+
+- historique saccadé : emblèmes de 1 024 px décodés à chaque ligne (57 ms par image en compilation de test) ;
+- feuilles pleine hauteur sous la barre d'état ; dialogues collés aux bords à 320 dp ; « Chandeliers » coupé en deux ;
+- contenu étiré sur grand écran ; un appui sur l'en-tête d'un écran superposé pouvait atteindre l'écran du dessous ;
+- « Hors de portée » affiché à côté de « 36 % de chances » ;
+- jours à venir présentés comme « Aucun match » ; axe Y trop large en vue dézoomée.
+
+Notes sur 10, après corrections. 9 = rien à reprendre ; 10 n'est pas attribué sans essai par d'autres joueurs.
+
+| Écran | Esthétique | Lisibilité | Cohérence | Ergonomie | Accessibilité | Densité | Identité | Interaction | Performance |
+|---|---|---|---|---|---|---|---|---|---|
+| Accueil | 9 | 9 | 9 | 9 | 8 | 8 | 9 | 8 | 9 |
+| Saisie | 8 | 9 | 9 | 9 | 8 | 8 | 8 | 9 | 9 |
+| Statistiques et graphique | 8 | 8 | 9 | 8 | 8 | 9 | 8 | 8 | 9 |
+| Historique | 8 | 9 | 9 | 9 | 8 | 9 | 7 | 9 | 9 |
+| Paramètres | 8 | 9 | 9 | 9 | 8 | 8 | 8 | 8 | 9 |
+| Actus | 8 | 8 | 9 | 8 | 7 | 8 | 7 | 8 | 8 |
+
+Pourquoi pas plus :
+
+- Accessibilité à 8 : contrastes mesurés et cibles de 48 dp, mais le parcours avec TalkBack n'a pas été fait sur le téléphone.
+- Statistiques : « 7 jours » agit sur le graphique seul, les sections dessous restent sur la saison. Le bouton est collé au graphique, mais on peut s'y tromper.
+- Historique et Actus, identité à 7 : choix assumé, la lecture passe avant le décor.
+- Actus : les textes du jeu n'existent qu'en anglais, et leurs images arrivent sans description : TalkBack les ignore.
+
+## Non vérifié
+
+- TalkBack et navigation à 3 boutons sur le téléphone après la refonte (il faudrait changer ses réglages). Les marges système sont gérées dans le code.
+- Mode avion réel ; Android 7 à 12 ; vraie tablette (seulement une largeur simulée de 700 dp).
+- Export et import d'un fichier par le sélecteur Android : code relu, parcours non rejoué.
+- L'app reste en portrait, comme avant.
+
+## Pistes suivantes
+
+1. Parcours TalkBack complet, puis essai par deux ou trois joueurs.
+2. Faire suivre la période choisie par la section « Bilan ».
+3. Widget d'accueil « + Match » pour saisir sans ouvrir l'app.
+4. Deux colonnes sur tablette si des joueurs l'utilisent ainsi.
+
 ## Avancement
 
 - [x] Audit, palette, direction artistique
 - [x] Banc d'essai `src/debug/DemoActivity.kt` (app `.debug` séparée, données inventées)
-- [ ] Jetons et composants
-- [ ] Structure, navigation, saisie d'un match
-- [ ] Accueil
-- [ ] Graphique et Statistiques
-- [ ] Historique
-- [ ] Réglages, données, Actus, démarrage
-- [ ] Vérification visuelle et audit final
+- [x] Jetons et composants
+- [x] Structure, navigation, saisie d'un match
+- [x] Accueil, graphique, statistiques, historique
+- [x] Paramètres, données, actus, démarrage
+- [x] Vérification visuelle et audit final
+- [ ] Numéro de version, notes de version, captures du README, publication : **attendre l'accord de Victor**
