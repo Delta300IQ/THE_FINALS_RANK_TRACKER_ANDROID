@@ -138,7 +138,7 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
             }
             if (lastDelta != null) Delta(lastDelta, Ui.number.copy(fontSize = 20.sp), suffix = s.lastMatch)
         }
-        Image(painterResource(rankLogoResFor(rank, globalRank)), null, Modifier.size(128.dp))
+        Emblem(rankLogoResFor(rank, globalRank), 128.dp)
     }
     getProgressToNextRank(rank, globalRank)?.let { (pct, remaining, next) ->
         Spacer(Modifier.height(Ui.lg))
@@ -256,7 +256,7 @@ private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, seas
         } else {
             val tier = RANK_TIERS.lastOrNull { goal >= it.first }?.second ?: rankNameFor(goal)
             val reached = rank >= goal
-            Image(painterResource(if (reached) R.drawable.namatama_objectif else rankLogoForTier(tier)), null, Modifier.size(56.dp))
+            if (reached) Image(painterResource(R.drawable.namatama_objectif), null, Modifier.size(56.dp)) else Emblem(rankLogoForTier(tier), 56.dp)
             Spacer(Modifier.width(Ui.md))
             Column(Modifier.weight(1f)) {
                 Text(s.goalTitle + " · " + getLocalizedRankName(tier, s.isEnglish), style = Ui.heading, color = Tone.text)
@@ -297,7 +297,7 @@ internal fun GoalSheet(rank: Int?, goal: Int?, s: Strings, onSave: (Int) -> Unit
                         .clickable(role = Role.Button) { onSave(threshold) }.padding(horizontal = Ui.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(painterResource(rankLogoForTier(name)), null, Modifier.size(40.dp))
+                    Emblem(rankLogoForTier(name), 40.dp)
                     Spacer(Modifier.width(Ui.md))
                     Text(getLocalizedRankName(name, s.isEnglish), style = Ui.body, color = if (on) Tone.ink else Tone.text, modifier = Modifier.weight(1f))
                     Text(if (rank != null) "+" + formatNum(threshold - rank) + " RS" else formatNum(threshold) + " RS", style = Ui.number, color = if (on) Tone.ink else Tone.soft)

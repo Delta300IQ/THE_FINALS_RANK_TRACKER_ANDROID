@@ -190,18 +190,26 @@ internal fun PerformanceChart(
         val forecastVisible by remember(points, zoomScale, forecast, slotPx, viewportPx) {
             derivedStateOf { forecast != null && (slotPx <= 0f || (scroll.value + viewportPx) / slotPx > points.size) }
         }
-        val rawMin = minOf(shown.minOf { it.rank }, if (forecastVisible && forecast != null) forecast.min else Int.MAX_VALUE).toFloat()
-        val rawMax = maxOf(shown.maxOf { it.rank }, if (forecastVisible && forecast != null) forecast.max else Int.MIN_VALUE).toFloat()
+        // Recomposition seulement quand le minimum ou le maximum visible change, pas à chaque match qui défile
+        val range by remember(points, forecast, slotPx, viewportPx) {
+            derivedStateOf {
+                val f = if (forecastVisible) forecast else null
+                minOf(shown.minOf { it.rank }, f?.min ?: Int.MAX_VALUE) to maxOf(shown.maxOf { it.rank }, f?.max ?: Int.MIN_VALUE)
+            }
+        }
+        val rawMin = range.first.toFloat()
+        val rawMax = range.second.toFloat()
         val span = rawMax - rawMin
         val pad = if (span == 0f) maxOf(rawMin * 0.05f, 200f) else maxOf(span * 0.18f, 80f)
         val lo by animateFloatAsState((rawMin - pad).coerceAtLeast(0f), tween(Ui.NORMAL), label = "yMin")
         val hi by animateFloatAsState(rawMax + pad, tween(Ui.NORMAL), label = "yMax")
-        val ySpan = (hi - lo).coerceAtLeast(1f)
+        // Lu dans le dessin, jamais en composition : l'animation de l'axe ne redessine que le graphique
+        fun yOf(v: Float, ch: Float) = ch - (v - lo) / (hi - lo).coerceAtLeast(1f) * ch
 
         Canvas(Modifier.fillMaxSize()) {
             val lm = lMargin.toPx()
             val ch = size.height - 22.dp.toPx()
-            val y = { v: Float -> ch - (v - lo) / ySpan * ch }
+            val y = { v: Float -> yOf(v, ch) }
             drawYAxis(yTicks(lo, hi, s.isEnglish), lm, ch, y)
         }
 
@@ -212,7 +220,7 @@ internal fun PerformanceChart(
                 val ch = size.height - 22.dp.toPx()
                 val sl = size.width / totalSlots
                 fun x(i: Int) = sl * i + sl / 2f
-                fun y(v: Float) = ch - (v - lo) / ySpan * ch
+                fun y(v: Float) = yOf(v, ch)
                 // Seuls les matchs visibles sont dessinés : le défilement reste fluide avec plus de 1 000 matchs
                 val from = (scroll.value / sl).toInt().minus(1).coerceIn(0, points.size - 1)
                 val to = ((scroll.value + viewportPx) / sl).toInt().plus(1).coerceIn(from, points.size - 1)
@@ -307,7 +315,7 @@ internal fun PerformanceChart(
         // Objectif : ligne fixe, par-dessus, visible seulement si elle tombe dans la plage affichée
         if (goal != null) Canvas(Modifier.fillMaxSize()) {
             val ch = size.height - 22.dp.toPx()
-            val gy = ch - (goal - lo) / ySpan * ch
+            val gy = yOf(goal.toFloat(), ch)
             if (gy in 0f..ch) {
                 drawLine(Tone.active, Offset(lMargin.toPx(), gy), Offset(size.width, gy), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 5.dp.toPx())))
                 val label = s.goalTitle

@@ -1,7 +1,9 @@
 package com.example.finalsranktracker.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,9 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -53,6 +60,27 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing:
         Text(text.uppercase(), style = Ui.sectionTitle, color = Tone.text, modifier = Modifier.weight(1f).semantics { heading() })
         trailing()
     }
+}
+
+// ── Emblèmes ────────────────────────────────────────────────
+
+private val emblemCache = HashMap<Pair<Int, Int>, ImageBitmap>()
+
+/**
+ * Emblème de rang, décodé une seule fois et à la taille affichée. Les images font 1 024 px :
+ * painterResource les redécoderait en entier à chaque ligne de l'historique.
+ */
+@Composable
+internal fun Emblem(res: Int, size: Dp, modifier: Modifier = Modifier) {
+    val resources = LocalContext.current.resources
+    val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
+    val sample = Integer.highestOneBit((1024 / px).coerceAtLeast(1))
+    val bitmap = remember(res, sample) {
+        emblemCache.getOrPut(res to sample) {
+            BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inSampleSize = sample; inScaled = false }).asImageBitmap()
+        }
+    }
+    Image(bitmap, null, modifier.size(size), filterQuality = FilterQuality.Medium)
 }
 
 // ── Chiffres ────────────────────────────────────────────────

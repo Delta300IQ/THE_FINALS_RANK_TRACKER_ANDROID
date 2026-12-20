@@ -1,7 +1,6 @@
 package com.example.finalsranktracker
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -20,7 +19,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -140,9 +138,9 @@ internal fun TabHistory(
             }
         }
         if (byDay) groups.forEach { (day, list) ->
-            stickyHeader(key = "jour$day") { DayHeader(dayName.format(Date(list.first().entry.timestamp)), list, s) }
-            items(list, key = { it.index }) { line(it) }
-        } else items(rows, key = { it.index }) { line(it) }
+            stickyHeader(key = "jour$day", contentType = "jour") { DayHeader(dayName.format(Date(list.first().entry.timestamp)), list, s) }
+            items(list, key = { it.index }, contentType = { "match" }) { line(it) }
+        } else items(rows, key = { it.index }, contentType = { "match" }) { line(it) }
     }
 
     if (showSheet) FilterSheet(entries, filter, customTags, s, onChange = { filter = it }) { showSheet = false }
@@ -191,7 +189,7 @@ private fun MatchRow(
                 Text(formatNum(e.rank) + " RS", style = Ui.number, color = Tone.text)
                 // Ce que le match a changé passe avant les tags
                 if (row.newRank != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(rankLogoForTier(row.newRank)), null, Modifier.size(20.dp))
+                    Emblem(rankLogoForTier(row.newRank), 20.dp)
                     Spacer(Modifier.width(Ui.xs))
                     Text((if ((row.delta ?: 0) > 0) s.promotion else s.demotion).format(getLocalizedRankName(row.newRank, s.isEnglish)), style = Ui.label, color = Tone.text)
                 }
