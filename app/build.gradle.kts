@@ -38,6 +38,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // S'installe à côté de la version publiée, avec son propre stockage (voir src/debug/DemoActivity.kt)
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
