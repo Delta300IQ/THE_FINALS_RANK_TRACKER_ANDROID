@@ -1,7 +1,6 @@
 package com.example.finalsranktracker
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,51 +9,52 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import coil.ImageLoader
-import coil.compose.AsyncImage
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import com.example.finalsranktracker.ui.IconTile
-import com.example.finalsranktracker.ui.SecondaryButton
-import com.example.finalsranktracker.ui.Ui
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import com.example.finalsranktracker.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-internal fun newsDate(date: Long, isEnglish: Boolean): String =
-    if (date <= 0) "" else java.text.SimpleDateFormat(
-        if (isEnglish) "MMM d, yyyy" else "d MMM yyyy",
-        if (isEnglish) java.util.Locale.US else java.util.Locale.FRANCE
-    ).format(java.util.Date(date)).uppercase()
+// ─────────────────────────────────────────────────────────────
+// Actus : une page d'article, sans cartes. On vient ici pour lire.
+// ─────────────────────────────────────────────────────────────
+private fun newsDate(date: Long, isEnglish: Boolean): String =
+    if (date <= 0) "" else SimpleDateFormat(if (isEnglish) "MMM d, yyyy" else "d MMM yyyy", if (isEnglish) Locale.US else Locale.FRANCE).format(Date(date))
 
-// Chargeur d'images partagé : anime les GIF et garde images/GIF sur le téléphone (voir NewsMedia)
+// Chargeur d'images partagé : anime les GIF et garde images et GIF sur le téléphone (voir NewsMedia)
 @Composable
 private fun rememberNewsImageLoader(): ImageLoader {
     val ctx = LocalContext.current
     return remember { NewsMedia.imageLoader(ctx) }
 }
 
-// natural = true : garde les proportions d'origine (images et GIF des articles) ; sinon recadré en 16:9 (vignettes)
+/** natural : proportions d'origine (images et GIF des articles) ; sinon recadrée en 16:9 (vignettes). */
 @Composable
-private fun NewsImage(url: String?, modifier: Modifier = Modifier, natural: Boolean = false) {
+private fun NewsImage(url: String?, modifier: Modifier = Modifier.fillMaxWidth(), natural: Boolean = false) {
     if (url == null) return
     val ctx = LocalContext.current
     AsyncImage(
@@ -64,10 +64,9 @@ private fun NewsImage(url: String?, modifier: Modifier = Modifier, natural: Bool
         contentScale = if (natural) ContentScale.FillWidth else ContentScale.Crop,
         onSuccess = { NewsMedia.record(ctx, url) },
         modifier = modifier
-            .fillMaxWidth()
             .then(if (natural) Modifier.heightIn(min = 120.dp) else Modifier.aspectRatio(16f / 9f))
             .clip(Ui.radius)
-            .background(Ui.inkRaised)
+            .background(Tone.raised)
     )
 }
 
@@ -76,7 +75,7 @@ private fun NewsImage(url: String?, modifier: Modifier = Modifier, natural: Bool
 @Composable
 private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
     val ctx = LocalContext.current
-    val view = androidx.compose.ui.platform.LocalView.current
+    val view = LocalView.current
     var visible by remember(streamUrl) { mutableStateOf(false) }
     var started by remember(streamUrl) { mutableStateOf(false) }
     val thumb = streamUrl.substringBeforeLast("/playlist.m3u8") + "/thumbnail"
@@ -85,7 +84,7 @@ private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
             .fillMaxWidth()
             .aspectRatio(ratio.coerceIn(0.5f, 4f))
             .clip(Ui.radius)
-            .background(Ui.inkRaised)
+            .background(Tone.raised)
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInWindow()
                 // visible si au moins un quart de la vidéo est dans la fenêtre
@@ -130,260 +129,171 @@ private fun NewsLoopVideo(streamUrl: String, ratio: Float) {
     }
 }
 
+/** Étiquette d'une rubrique de patch note (NEW CONTENT, BALANCE…). */
 @Composable
-private fun TagChip(tag: String, palette: Palette, highlight: Boolean = false) {
-    val isStore = highlight || tag.contains("STORE") || tag.contains("DLC")
-    Box(
-        modifier = Modifier
-            .background(if (isStore) palette.accent else Ui.ink, Ui.radius)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        Text(tag, style = Ui.label.copy(fontSize = 12.sp, letterSpacing = 0.8.sp), color = if (isStore) Color.Black else Color.White, maxLines = 1)
-    }
+private fun NewsTag(tag: String) {
+    val strong = tag.contains("STORE") || tag.contains("DLC")
+    Text(
+        tag, style = Ui.label, color = if (strong) Tone.ink else Tone.text, maxLines = 1,
+        modifier = Modifier.background(if (strong) Tone.gold else Tone.raised, Ui.radius).padding(horizontal = 6.dp, vertical = 1.dp)
+    )
 }
 
-// Écran plein écran : article sélectionné (résumé + images), puis liste des anciens articles
+/** Plein écran : l'article choisi (résumé et images), puis la liste des précédents. Tirer vers le bas actualise. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-internal fun NewsScreen(
-    initial: NewsPage, startIndex: Int, palette: Palette, isEnglish: Boolean,
-    onRefreshed: (NewsPage) -> Unit = {}, onClose: () -> Unit
-) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        val st = stringsFor(isEnglish)
-        val uriHandler = LocalUriHandler.current
-        val scope = rememberCoroutineScope()
-        var articles by remember { mutableStateOf(initial.articles) }
-        var nextOffset by remember { mutableStateOf(initial.nextOffset) }
-        var loadingMore by remember { mutableStateOf(false) }
-        var loadFailed by remember { mutableStateOf(false) }
-        var selected by remember { mutableIntStateOf(startIndex.coerceIn(0, (initial.articles.size - 1).coerceAtLeast(0))) }
-        val scroll = rememberScrollState()
-        LaunchedEffect(selected) { scroll.animateScrollTo(0) }
-        DisposableEffect(Unit) { onDispose { NewsMedia.releasePlayers() } }
-        val ctx = LocalContext.current
-        var refreshing by remember { mutableStateOf(false) }
-        var refreshMsg by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(refreshMsg) { if (refreshMsg != null) { kotlinx.coroutines.delay(2500); refreshMsg = null } }
-        // Tirer vers le bas : recharge la 1re page, garde l'article affiché s'il y est encore
-        val onPull: () -> Unit = {
-            refreshing = true
-            scope.launch {
-                val fresh = withContext(Dispatchers.IO) { pullNews(ctx) }
-                if (fresh != null && fresh.articles.isNotEmpty()) {
-                    val currentUrl = articles.getOrNull(selected)?.url
-                    articles = fresh.articles
-                    nextOffset = fresh.nextOffset
-                    loadFailed = false
-                    selected = fresh.articles.indexOfFirst { it.url == currentUrl }.takeIf { it >= 0 } ?: 0
-                    onRefreshed(fresh)
-                    refreshMsg = st.newsUpToDate
-                } else refreshMsg = st.newsRefreshFailed
-                refreshing = false
-            }
+internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var articles by remember { mutableStateOf(initial.articles) }
+    var nextOffset by remember { mutableStateOf(initial.nextOffset) }
+    var selected by remember { mutableIntStateOf(0) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(selected) { scroll.scrollTo(0) }
+    DisposableEffect(Unit) { onDispose { NewsMedia.releasePlayers() } }
+
+    // Recharge la première page et garde l'article affiché s'il y est encore
+    val refresh: () -> Unit = {
+        refreshing = true
+        scope.launch {
+            val fresh = withContext(Dispatchers.IO) { pullNews(ctx) }
+            if (fresh != null && fresh.articles.isNotEmpty()) {
+                val currentUrl = articles.getOrNull(selected)?.url
+                articles = fresh.articles
+                nextOffset = fresh.nextOffset
+                loadFailed = false
+                selected = fresh.articles.indexOfFirst { it.url == currentUrl }.coerceAtLeast(0)
+                onRefreshed(fresh)
+                notice = Notice(s.newsUpToDate)
+            } else notice = Notice(s.newsRefreshFailed, Tone.warn)
+            refreshing = false
         }
+    }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.radialGradient(listOf(Color(0xFF8A9FB5), Color(0xFF525B6A)), radius = 1200f))
-        ) {
-            Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                // En-tête
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Ui.sm, vertical = Ui.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconTile(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = st.back, bordered = false, onClick = onClose)
-                    Spacer(Modifier.width(Ui.xs))
-                    Text(st.newsTitle, style = Ui.title, color = palette.accent)
+    Box(Modifier.fillMaxSize().background(Tone.base)) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
+                IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, onClick = onClose)
+                Text(s.newsTitle.uppercase(), style = Ui.title, color = Tone.text, modifier = Modifier.semantics { heading() })
+            }
+            val pull = rememberPullToRefreshState()
+            PullToRefreshBox(
+                isRefreshing = refreshing, onRefresh = refresh, state = pull, modifier = Modifier.fillMaxSize(),
+                indicator = {
+                    PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing, containerColor = Tone.raised, color = Tone.gold, modifier = Modifier.align(Alignment.TopCenter))
                 }
-                val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
-                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-                    isRefreshing = refreshing,
-                    onRefresh = onPull,
-                    state = pullState,
-                    modifier = Modifier.fillMaxSize(),
-                    // Indicateur aux couleurs de l'app : arc doré sur fond sombre
-                    indicator = {
-                        androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
-                            state = pullState, isRefreshing = refreshing,
-                            containerColor = Ui.ink, color = palette.accent,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-                    }
-                ) {
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scroll)
-                        .padding(horizontal = Ui.screenH)
-                        .padding(bottom = Ui.xl)
-                ) {
+            ) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
                     val article = articles.getOrNull(selected)
-                    if (article == null) {
-                        Text(st.newsError, style = Ui.body, color = palette.textPrimary)
-                    } else {
-                        // ── Article sélectionné ──
-                        // Image d'en-tête seulement si l'intro de l'article n'a pas déjà la sienne (sinon doublon)
-                        val introHasImage = article.sections.firstOrNull()?.let { it.tag.isEmpty() && it.image != null } == true
-                        if (!introHasImage && article.thumb != null) {
-                            NewsImage(article.thumb)
-                            Spacer(Modifier.height(Ui.md))
-                        }
-                        Text(newsDate(article.date, isEnglish), style = Ui.label, color = Color.White)
-                        Text(article.title.uppercase(), style = Ui.title.copy(fontSize = 26.sp), color = Color.White)
-
-                        if (article.sections.isEmpty()) {
-                            Spacer(Modifier.height(Ui.sm))
-                            Text(st.newsNoSummary, style = Ui.body.copy(fontWeight = FontWeight.Normal), color = palette.textPrimary)
-                        }
-                        article.sections.forEach { sec ->
-                            Spacer(Modifier.height(Ui.lg))
-                            Column(modifier = Modifier.fillMaxWidth().background(palette.surface, Ui.radius).padding(Ui.md)) {
-                                if (sec.tag.isNotEmpty() || sec.title.isNotEmpty()) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (sec.tag.isNotEmpty()) { TagChip(sec.tag, palette); Spacer(Modifier.width(Ui.sm)) }
-                                        if (sec.title.isNotEmpty()) Text(sec.title, style = Ui.headline.copy(fontSize = 18.sp, fontStyle = FontStyle.Italic), color = palette.textPrimary)
-                                    }
-                                }
-                                sec.images.forEach { media ->
-                                    Spacer(Modifier.height(Ui.sm))
-                                    val video = newsVideoParts(media)
-                                    if (video != null) NewsLoopVideo(video.first, video.second)
-                                    else NewsImage(media, natural = true)
-                                }
-                                if (sec.blurb != null) {
-                                    Spacer(Modifier.height(Ui.sm))
-                                    Text(sec.blurb, style = Ui.body.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp), color = palette.textPrimary)
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(Ui.lg))
-                        SecondaryButton(
-                            text = st.patchReadFull + if (!isEnglish) " (" + st.patchEnglishOnly.lowercase() + ")" else "",
-                            modifier = Modifier.fillMaxWidth(),
-                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            textColor = palette.accent
-                        ) { uriHandler.openUri(article.url) }
-                    }
-
-                    // ── Anciens articles ──
-                    Spacer(Modifier.height(Ui.xl))
-                    SectionLabel(st.newsPrevious, palette, forceWhite = true, largeText = true)
-                    Spacer(Modifier.height(Ui.sm))
-                    articles.forEachIndexed { i, a ->
-                        val isCurrent = i == selected
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp)
-                                .background(if (isCurrent) Color.White else Ui.ink, Ui.radius)
-                                .clickable(enabled = !isCurrent) { selected = i }
-                                .padding(Ui.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (a.thumb != null) {
-                                AsyncImage(
-                                    model = a.thumb, imageLoader = rememberNewsImageLoader(), contentDescription = null, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.width(96.dp).aspectRatio(16f / 9f).clip(Ui.radius).background(Ui.inkRaised)
-                                )
-                                Spacer(Modifier.width(Ui.md))
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    a.title.uppercase(), style = Ui.body.copy(fontStyle = FontStyle.Italic),
-                                    color = if (isCurrent) Color.Black else Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
-                                )
-                                Text(newsDate(a.date, isEnglish), style = Ui.caption, color = if (isCurrent) Color.DarkGray else Ui.idle)
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(Ui.sm))
-                    when {
-                        loadingMore -> Box(Modifier.fillMaxWidth().padding(Ui.md), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.accent, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                        }
-                        nextOffset != null -> {
-                            if (loadFailed) Text(st.newsError, style = Ui.caption, color = palette.textPrimary, modifier = Modifier.padding(bottom = Ui.sm))
-                            SecondaryButton(text = st.newsLoadMore, modifier = Modifier.fillMaxWidth()) {
-                                loadingMore = true; loadFailed = false
-                                scope.launch {
-                                    val page = withContext(Dispatchers.IO) { fetchNewsPage(nextOffset) }
-                                    if (page != null) { articles = articles + page.articles; nextOffset = page.nextOffset } else loadFailed = true
-                                    loadingMore = false
-                                }
+                    if (article == null) Text(s.newsError, style = Ui.read, color = Tone.text) else Article(article, s)
+                    PreviousNews(articles, selected, s) { selected = it }
+                    if (loadingMore) Box(Modifier.fillMaxWidth().padding(Ui.md), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Tone.gold, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                    } else if (nextOffset != null) {
+                        if (loadFailed) Text(s.newsError, style = Ui.label, color = Tone.warn, modifier = Modifier.padding(top = Ui.md))
+                        Spacer(Modifier.height(Ui.md))
+                        SecondaryButton(s.newsLoadMore, Modifier.fillMaxWidth()) {
+                            loadingMore = true
+                            loadFailed = false
+                            scope.launch {
+                                val page = withContext(Dispatchers.IO) { fetchNewsPage(nextOffset) }
+                                if (page != null) { articles = articles + page.articles; nextOffset = page.nextOffset } else loadFailed = true
+                                loadingMore = false
                             }
                         }
                     }
                 }
+            }
+        }
+        NoticeHost(notice, { notice = null }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+}
+
+@Composable
+private fun Article(article: NewsArticle, s: Strings) {
+    val uriHandler = LocalUriHandler.current
+    // Image d'en-tête seulement si l'introduction n'a pas déjà la sienne (sinon doublon)
+    val introHasImage = article.sections.firstOrNull()?.let { it.tag.isEmpty() && it.image != null } == true
+    if (!introHasImage && article.thumb != null) {
+        NewsImage(article.thumb)
+        Spacer(Modifier.height(Ui.lg))
+    }
+    Text(newsDate(article.date, s.isEnglish), style = Ui.label, color = Tone.soft)
+    Text(article.title, style = Ui.title, color = Tone.text, modifier = Modifier.semantics { heading() })
+    if (article.sections.isEmpty()) {
+        Spacer(Modifier.height(Ui.sm))
+        Text(s.newsNoSummary, style = Ui.read, color = Tone.text)
+    }
+    article.sections.forEachIndexed { i, section ->
+        val titled = section.tag.isNotEmpty() || section.title.isNotEmpty()
+        Spacer(Modifier.height(if (i == 0 && !titled) Ui.md else Ui.section))
+        if (section.tag.isNotEmpty()) {
+            NewsTag(section.tag)
+            Spacer(Modifier.height(Ui.xs))
+        }
+        if (section.title.isNotEmpty()) Text(section.title, style = Ui.heading, color = Tone.text, modifier = Modifier.semantics { heading() })
+        if (section.blurb != null) {
+            Spacer(Modifier.height(Ui.xs))
+            Text(section.blurb, style = Ui.read, color = Tone.text)
+        }
+        section.images.forEach { media ->
+            Spacer(Modifier.height(Ui.md))
+            val video = newsVideoParts(media)
+            if (video != null) NewsLoopVideo(video.first, video.second) else NewsImage(media, natural = true)
+        }
+    }
+    Spacer(Modifier.height(Ui.xl))
+    SecondaryButton(
+        s.patchReadFull + if (s.patchEnglishOnly.isNotEmpty()) " (" + s.patchEnglishOnly + ")" else "", Modifier.fillMaxWidth(), color = Tone.gold
+    ) { uriHandler.openUri(article.url) }
+}
+
+@Composable
+private fun PreviousNews(articles: List<NewsArticle>, selected: Int, s: Strings, onSelect: (Int) -> Unit) {
+    Spacer(Modifier.height(Ui.section))
+    SectionTitle(s.newsPrevious)
+    Spacer(Modifier.height(Ui.sm))
+    articles.forEachIndexed { i, a ->
+        if (i != selected) {
+            Rule()
+            NewsRow(a, s, Modifier.clickable(role = Role.Button) { onSelect(i) })
+        }
+    }
+    Rule()
+}
+
+/** Vignette et titre sur une ligne, même présentation sur l'accueil et dans la liste. */
+@Composable
+private fun NewsRow(article: NewsArticle, s: Strings, modifier: Modifier = Modifier, extra: @Composable ColumnScope.() -> Unit = {}) {
+    Row(modifier.fillMaxWidth().padding(vertical = Ui.md), verticalAlignment = Alignment.CenterVertically) {
+        if (article.thumb != null) {
+            NewsImage(article.thumb, Modifier.width(112.dp))
+            Spacer(Modifier.width(Ui.md))
+        }
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Moins de 3 jours
+                if (article.date > 0 && System.currentTimeMillis() - article.date < 3L * 86_400_000) {
+                    Text(s.newsNew, style = Ui.label, color = Tone.gold)
+                    Spacer(Modifier.width(Ui.sm))
                 }
+                Text(newsDate(article.date, s.isEnglish), style = Ui.caption, color = Tone.soft)
             }
-            // Résultat de l'actualisation, en surimpression (ne décale pas le contenu)
-            refreshMsg?.let { msg ->
-                Text(
-                    msg, style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = Color.White,
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Ui.lg)
-                        .background(Ui.ink, Ui.radius).border(1.dp, Ui.line, Ui.radius)
-                        .padding(horizontal = Ui.md, vertical = Ui.sm)
-                )
-            }
+            Text(article.title, style = Ui.body, color = Tone.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            extra()
         }
     }
 }
 
-// Aperçu sur l'accueil : dernier post (mise à jour ou autre), image + jusqu'à 4 nouveautés ou le début du texte
+/** Dernier article sur l'accueil : discret, une seule ligne de contenu en plus du titre. */
 @Composable
-internal fun NewsPreviewCard(article: NewsArticle, palette: Palette, isEnglish: Boolean, onOpen: () -> Unit) {
-    val st = stringsFor(isEnglish)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.surface, Ui.radius)
-            .border(1.dp, Ui.line, Ui.radius)
-            .clickable(onClickLabel = st.newsTitle) { onOpen() }
-            .padding(Ui.lg)
-    ) {
-        NewsImage(article.thumb)
-        if (article.thumb != null) Spacer(Modifier.height(Ui.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Post de moins de 3 jours : pastille NEW
-            if (article.date > 0 && System.currentTimeMillis() - article.date < 3L * 24 * 60 * 60 * 1000) {
-                TagChip(st.newsNew, palette, highlight = true)
-                Spacer(Modifier.width(Ui.sm))
-            }
-            Text((if (article.isUpdate) st.patchCardTitle else st.newsCardLatest) + " · " + newsDate(article.date, isEnglish), style = Ui.label, color = palette.textMuted)
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(article.title.uppercase(), style = Ui.headline.copy(fontStyle = FontStyle.Italic), color = palette.textPrimary)
-        val hl = article.highlights.take(4)
-        if (hl.isEmpty()) {
-            // Post sans rubriques (lettre, annonce…) : on montre le début du texte
-            val intro = article.sections.firstNotNullOfOrNull { it.blurb }
-            Spacer(Modifier.height(Ui.xs))
-            Text(
-                intro ?: st.patchNoHighlights, style = Ui.body.copy(fontWeight = FontWeight.Normal),
-                color = if (intro != null) palette.textPrimary else palette.textMuted, maxLines = 3, overflow = TextOverflow.Ellipsis
-            )
-        }
-        hl.forEach { h ->
-            Spacer(Modifier.height(Ui.sm))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TagChip(h.tag, palette)
-                Spacer(Modifier.width(Ui.sm))
-                Text(h.title, style = Ui.body, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(Ui.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(st.newsSeeAll, style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = palette.accent, modifier = Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.accent)
-        }
+internal fun NewsPreview(article: NewsArticle, s: Strings, onOpen: () -> Unit) {
+    NewsRow(article, s, Modifier.clickable(onClickLabel = s.newsTitle, role = Role.Button, onClick = onOpen)) {
+        val teaser = article.highlights.take(3).joinToString(" · ") { it.title }.ifBlank { article.sections.firstNotNullOfOrNull { it.blurb } ?: s.patchNoHighlights }
+        Text(teaser, style = Ui.caption, color = Tone.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

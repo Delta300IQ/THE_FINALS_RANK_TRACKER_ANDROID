@@ -17,35 +17,6 @@ internal enum class ChartPeriod { WEEK, MONTH, ALL }
 // (Sert de saison par défaut et de repli si l'import ne peut pas détecter la saison.)
 internal const val CURRENT_SEASON = 12
 
-internal data class Palette(
-    val bg: Color, val surface: Color, val surfaceAlt: Color, val border: Color,
-    val accent: Color, val accentOn: Color, val cyan: Color, val green: Color,
-    val red: Color, val textPrimary: Color, val textMuted: Color,
-    // Settings screen — couleurs identiques au jeu The Finals
-    val settingsBg: Color, val settingsSectionLabel: Color, val settingsRow: Color
-)
-
-internal val DarkPalette = Palette(
-    // Fond principal — centre #8A9FB5, bords #525B6A (assombri pour que les titres or restent lisibles, contraste ≥ 3:1) (dégradé radial appliqué dans MainActivity)
-    bg = Color(0xFF525B6A),
-    surface = Color(0xFF303039),           // Surface de carte sombre
-    surfaceAlt = Color(0xFF484D58),        // Surface secondaire
-    border = Color(0xFF6B7684),            // Bordure standard
-    // Jaune doré #F7BB2A — CTA principal
-    accent = Color(0xFFF7BB2A),
-    accentOn = Color(0xFF000000),
-    // Bleu-gris #808F9F — secondaire/highlight
-    cyan = Color(0xFF808F9F),
-    green = Color(0xFF4ADE80),
-    red = Color(0xFFFF0033),
-    textPrimary = Color(0xFFFFFFFF),
-    textMuted = Color(0xFFBFC3CB),
-    // Settings "Red Alert" — rouge solide #D11E3C, aucune transparence
-    settingsBg = Color(0xFFD11E3C),
-    settingsSectionLabel = Color(0xFFFFFFFF),   // Toujours blanc dans les settings
-    settingsRow = Color(0xFF651C2B)             // Couleur des lignes de settings
-)
-
 internal val RANK_TIERS = listOf(
     0 to "Bronze 4", 2500 to "Bronze 3", 5000 to "Bronze 2", 7500 to "Bronze 1",
     10000 to "Silver 4", 12500 to "Silver 3", 15000 to "Silver 2", 17500 to "Silver 1",
@@ -178,20 +149,15 @@ internal fun rankLogoForTier(name: String): Int {
     }
 }
 
-// Couleurs de chaque rang, mesurées sur les logos (tons clair / moyen du métal)
-internal data class RankColors(val light: Color, val base: Color) {
-    val textBrush get() = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(light, base))
-    val barBrush get() = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, light))
-}
-
-internal fun rankColorsFor(rankName: String): RankColors = when (rankName.substringBefore(" ")) {
-    "Bronze" -> RankColors(Color(0xFFE3CEB7), Color(0xFFB98A68))
-    "Silver" -> RankColors(Color(0xFFEEF1F3), Color(0xFFB4B7BD))
-    "Gold" -> RankColors(Color(0xFFF0E3B4), Color(0xFFC9A455))
-    "Platinum" -> RankColors(Color(0xFFF2F0EC), Color(0xFFB3AEA6))
-    "Diamond" -> RankColors(Color(0xFFDDEFFA), Color(0xFF7FB3DA))
-    "Ruby" -> RankColors(Color(0xFFF08B9C), Color(0xFFC8283F))
-    else -> RankColors(Color.White, Color(0xFFBFC3CB))
+/** Teinte du métal de chaque ligue, mesurée sur les logos puis éclaircie pour rester lisible en texte. */
+internal fun rankTone(rankName: String): Color = when (rankName.substringBefore(" ")) {
+    "Bronze" -> Color(0xFFC99A77)
+    "Silver" -> Color(0xFFC3C8D0)
+    "Gold" -> Color(0xFFDDB866)
+    "Platinum" -> Color(0xFFD5D0C6)
+    "Diamond" -> Color(0xFF8CC0E6)
+    "Ruby" -> Color(0xFFF0687F)
+    else -> Color(0xFFB3BECC)
 }
 
 internal fun getProgressToNextRank(rs: Int, globalRank: Int? = null): Triple<Int, Int, String>? {

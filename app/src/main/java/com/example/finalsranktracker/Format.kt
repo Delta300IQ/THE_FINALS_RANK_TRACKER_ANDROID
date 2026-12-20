@@ -25,6 +25,9 @@ internal fun formatSigned(n: Int?): String {
     return (if (n >= 0) "+" else "") + formatNum(n)
 }
 
+/** « 58 % » en français, « 58% » en anglais. */
+internal fun percent(n: Int): String = if (useEnglishNumbers) "$n%" else "$n\u00A0%"
+
 internal fun formatDateTime(timestamp: Long, isEnglish: Boolean): String {
     val pattern = stringsFor(isEnglish).mmDdYyyyHh
     val locale = if (isEnglish) Locale.US else Locale.FRANCE

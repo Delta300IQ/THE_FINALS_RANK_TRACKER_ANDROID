@@ -1,387 +1,265 @@
 package com.example.finalsranktracker
 
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.ui.semantics.contentDescription
-import com.example.finalsranktracker.ui.IconTile
-import com.example.finalsranktracker.ui.Ui
+import android.Manifest
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 internal const val GITHUB_RELEASES_URL = "https://github.com/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases"
 
 // ─────────────────────────────────────────────────────────────
-// Écran Réglages (style écran de réglages du jeu, fond rouge)
+// Réglages : le rouge du jeu en bandeau, les réglages sur fond neutre pour rester lisibles
 // ─────────────────────────────────────────────────────────────
 @Composable
 internal fun SettingsScreen(
-    palette: Palette, s: Strings, isEnglish: Boolean, playerProfile: PlayerProfile?,
-    disableSplash: Boolean, autoUpdateStartup: Boolean, chartType: ChartType,
-    onBack: () -> Unit, onEditName: () -> Unit, onDisableSplashChange: (Boolean) -> Unit,
-    onLanguageChange: (Boolean) -> Unit, onAutoUpdateChange: (Boolean) -> Unit, onChartTypeChange: (ChartType) -> Unit,
-    onUpdateFound: () -> Unit, onShowDisclaimer: () -> Unit
+    s: Strings, profile: PlayerProfile?, splash: Boolean, autoSync: Boolean, chartType: ChartType, season: Int, seasonCount: Int, tools: DataTools,
+    onBack: () -> Unit, onEditName: () -> Unit, onSplashChange: (Boolean) -> Unit, onLanguageChange: (Boolean) -> Unit,
+    onAutoSyncChange: (Boolean) -> Unit, onChartTypeChange: (ChartType) -> Unit, onUpdateFound: () -> Unit,
+    onClearSeason: () -> Unit, onNotice: (Notice) -> Unit
 ) {
-    val context = LocalContext.current
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.linearGradient(colors = listOf(Color(0xFFD21F3C), Color(0xFFBE2E34)), start = Offset.Zero, end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)))
-    ) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
-            Spacer(modifier = Modifier.height(Ui.md))
-
-            // En-tête style jeu : retour à gauche (zone 48 dp), titre italique
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Ui.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconTile(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringsFor(isEnglish).back,
-                    bordered = false,
-                    onClick = onBack
-                )
-                Spacer(Modifier.width(Ui.xs))
-                Text(
-                    text = s.settingsTitle.uppercase(),
-                    style = Ui.title.copy(fontSize = 36.sp, lineHeight = 38.sp),
-                    color = Color.White
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            // Ligne décorative sous le titre
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(Color.White.copy(alpha = 0.25f)))
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Section PROFILE
-            SettingsSectionLabel(stringsFor(isEnglish).profile, palette)
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsRow(palette, clickable = onEditName) {
-                Text(stringsFor(isEnglish).playerName, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(text = playerProfile?.name ?: stringsFor(isEnglish).notSet, color = palette.textMuted, fontSize = 14.sp)
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Section APPARENCE — sans mode sombre
-            SettingsSectionLabel(stringsFor(isEnglish).display, palette)
-            Spacer(modifier = Modifier.height(4.dp))
-
-            SettingsRow(palette) {
-                Text(s.disableSplashLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = disableSplash,
-                    onCheckedChange = onDisableSplashChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Color(0xFF9A6D78),
-                        uncheckedThumbColor = Color.White.copy(alpha = 0.5f),
-                        uncheckedTrackColor = Color(0xFF491B26)
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Section LANGUE
-            SettingsSectionLabel(s.languageLabel.uppercase(), palette)
-            Spacer(modifier = Modifier.height(4.dp))
-
-            SettingsRow(palette) {
-                Text(s.languageLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "FR",
-                        color = if (!isEnglish) Color.White else Color.White.copy(alpha = 0.45f),
-                        fontFamily = BarlowCondensed,
-                        fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 16.sp,
-                        modifier = Modifier.clickable { onLanguageChange(false) }.padding(8.dp)
-                    )
-                    Text(" / ", color = Color.White.copy(alpha = 0.3f), fontSize = 14.sp)
-                    Text(
-                        "EN",
-                        color = if (isEnglish) Color.White else Color.White.copy(alpha = 0.45f),
-                        fontFamily = BarlowCondensed,
-                        fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 16.sp,
-                        modifier = Modifier.clickable { onLanguageChange(true) }.padding(8.dp)
-                    )
+    Column(Modifier.fillMaxSize().background(Tone.base)) {
+        Row(
+            Modifier.fillMaxWidth().background(Tone.brand).statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = Ui.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, tint = Color.White, onClick = onBack)
+            Text(s.settingsTitle.uppercase(), style = Ui.title, color = Color.White, modifier = Modifier.semantics { heading() })
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
+            Group(s.profile) {
+                LinkSetting(s.playerName, profile?.name?.takeIf { it.isNotBlank() } ?: s.notSet, onClick = onEditName)
+                if (profile != null) {
+                    Rule()
+                    ToggleSetting(s.autoUpdateLabel, s.autoUpdateDesc, autoSync, onAutoSyncChange)
                 }
             }
-
-            if (playerProfile != null) {
-                Spacer(modifier = Modifier.height(20.dp))
-                SettingsSectionLabel(stringsFor(isEnglish).autoUpdate, palette)
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsRow(palette) {
-                    Text(s.autoUpdateLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = autoUpdateStartup,
-                        onCheckedChange = onAutoUpdateChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(0xFF9A6D78),
-                            uncheckedThumbColor = Color.White.copy(alpha = 0.5f),
-                            uncheckedTrackColor = Color(0xFF491B26)
-                        )
-                    )
+            Group(s.display) {
+                Column(Modifier.padding(Ui.lg)) {
+                    Text(s.languageLabel, style = Ui.body, color = Tone.text)
+                    Spacer(Modifier.height(Ui.sm))
+                    Segmented(listOf(false to "Français", true to "English"), s.isEnglish, Modifier.fillMaxWidth(), onLanguageChange)
+                    Spacer(Modifier.height(Ui.lg))
+                    Text(s.chartTypeLabel, style = Ui.body, color = Tone.text)
+                    Spacer(Modifier.height(Ui.sm))
+                    ChartStylePicker(chartType, s, onChartTypeChange)
                 }
+                Rule()
+                ToggleSetting(s.splashLabel, null, splash, onSplashChange)
             }
-
-            // Section NOTIFICATIONS
-            val st = stringsFor(isEnglish)
-            var notifSession by remember { mutableStateOf(loadNotifSession(context) && canPostNotifications(context)) }
-            var notifSeason by remember { mutableStateOf(loadNotifSeason(context) && canPostNotifications(context)) }
-            var pendingNotif by remember { mutableStateOf<String?>(null) }
-            val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) {
-                    if (pendingNotif == "session") { notifSession = true; saveNotifSession(context, true) }
-                    if (pendingNotif == "season") { notifSeason = true; saveNotifSeason(context, true) }
-                } else {
-                    android.widget.Toast.makeText(context, st.notifDenied, android.widget.Toast.LENGTH_LONG).show()
-                }
-                pendingNotif = null
-            }
-            fun enableNotif(kind: String, apply: () -> Unit) {
-                if (canPostNotifications(context)) apply()
-                else { pendingNotif = kind; notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            SettingsSectionLabel(st.notifSection, palette)
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsToggleRow(palette, st.notifSessionLabel, st.notifSessionDesc, notifSession) { on ->
-                if (on) enableNotif("session") { notifSession = true; saveNotifSession(context, true) }
-                else { notifSession = false; saveNotifSession(context, false) }
-            }
-            SettingsToggleRow(palette, st.notifSeasonLabel, st.notifSeasonDesc, notifSeason) { on ->
-                if (on) enableNotif("season") { notifSeason = true; saveNotifSeason(context, true) }
-                else { notifSeason = false; saveNotifSeason(context, false) }
-            }
-
-            // Section SAUVEGARDE AUTO
-            var backupTree by remember { mutableStateOf(loadBackupTree(context)) }
-            var lastBackup by remember { mutableStateOf(loadLastAutoBackup(context)) }
-            val backupScope = rememberCoroutineScope()
-            fun backupNow() {
-                backupScope.launch(Dispatchers.IO) {
-                    val ok = runAutoBackup(context)
-                    kotlinx.coroutines.withContext(Dispatchers.Main) {
-                        lastBackup = loadLastAutoBackup(context)
-                        android.widget.Toast.makeText(context, if (ok) st.backupDone else st.backupFailed, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                if (uri != null) {
-                    try {
-                        context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    } catch (e: Exception) {}
-                    saveBackupTree(context, uri)
-                    backupTree = uri
-                    backupNow()
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            SettingsSectionLabel(st.backupSection, palette)
-            Spacer(modifier = Modifier.height(4.dp))
-            val folderName = remember(backupTree) { backupTree?.let { backupFolderName(context, it) } }
-            SettingsRow(palette, clickable = { folderLauncher.launch(null) }) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(st.backupLabel, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (backupTree != null) st.backupFolder.format(folderName ?: "?") else st.backupChooseFolder,
-                        color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp
-                    )
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.White)
-            }
-            if (backupTree != null) {
-                SettingsRow(palette, clickable = { backupNow() }) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(st.backupNow, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (lastBackup > 0) st.backupLast.format(formatDateTime(lastBackup, isEnglish)) else st.backupNever,
-                            color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Section STYLE DE GRAPHIQUE
-            SettingsSectionLabel(s.chartTypeLabel.uppercase(), palette)
-            Spacer(modifier = Modifier.height(4.dp))
-
-            listOf(
-                ChartType.CANDLESTICK to s.chartCandle,
-                ChartType.STRAIGHT_LINE to s.chartLine,
-                ChartType.CURVED_LINE to s.chartCurve
-            ).forEach { (t, label) ->
-                val isSelected = chartType == t
-                val rowModifier = Modifier
-                    .fillMaxWidth()
-                    .background(if (isSelected) Color.White else Color(0xFF651C2B))
-                    .clickable { onChartTypeChange(t) }
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-
-                Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        label,
-                        color = if (isSelected) Color.Black else Color.White,
-                        fontFamily = BarlowCondensed,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF491B26)))
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-
-            val updateScope = rememberCoroutineScope()
-            var isCheckingUpdate by remember { mutableStateOf(false) }
-            var showUpToDateMsg by remember { mutableStateOf(false) }
-            
-            SettingsRow(palette, clickable = {
-                if (!isCheckingUpdate) {
-                    isCheckingUpdate = true
-                    updateScope.launch(Dispatchers.IO) {
-                        val latestVer = checkGithubUpdate()
-                        kotlinx.coroutines.withContext(Dispatchers.Main) {
-                            if (latestVer != null) {
-                                onUpdateFound()
-                            } else {
-                                showUpToDateMsg = true
-                            }
-                            isCheckingUpdate = false
-                        }
-                        if (latestVer == null) {
-                            delay(3000)
-                            showUpToDateMsg = false
-                        }
-                    }
-                }
-            }) {
-                Text(
-                    if (isCheckingUpdate) (stringsFor(isEnglish).checking)
-                    else if (showUpToDateMsg) (stringsFor(isEnglish).appIsUpTo)
-                    else (stringsFor(isEnglish).checkForUpdates),
-                    color = if (showUpToDateMsg) palette.green else Color.White,
-                    fontFamily = BarlowCondensed,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-            SettingsRow(palette, clickable = onShowDisclaimer) {
-                Text(s.disclaimerTitle, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-            Text(
-                text = s.footer,
-                color = Color.White, // Blanc pur
-                fontFamily = BarlowCondensed,
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(8.dp)
-            )
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(id = R.drawable.namatama_feedback),
-                    contentDescription = "Mascot",
-                    modifier = Modifier.size(120.dp).alpha(0.8f)
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
+            NotificationGroup(s, onNotice)
+            DataGroup(s, season, seasonCount, tools, onClearSeason, onNotice)
+            AboutGroup(s, onUpdateFound, onNotice)
         }
     }
 }
 
+// ── Lignes ──────────────────────────────────────────────────
 @Composable
-internal fun SettingsSectionLabel(text: String, palette: Palette) {
-    // Label de section simple, blanc pur, plus grand, sans fond rouge foncé
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text(
-            text = text,
-            color = Color.White,
-            fontFamily = BarlowCondensed,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            letterSpacing = 1.sp
-        )
-    }
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Spacer(Modifier.height(Ui.xl))
+    SectionTitle(title)
+    Spacer(Modifier.height(Ui.xs))
+    Column(Modifier.fillMaxWidth().panel(), content = content)
 }
 
 @Composable
-internal fun SettingsRow(
-    palette: Palette,
-    clickable: (() -> Unit)? = null,
-    content: @Composable RowScope.() -> Unit
-) {
-    val baseModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 56.dp)
-        .background(Color(0xFF651C2B))   // Couleur de ligne settings exacte, sans transparence
-        .then(if (clickable != null) Modifier.clickable { clickable() } else Modifier)
-        .padding(horizontal = 20.dp, vertical = 14.dp)
+private fun LinkSetting(title: String, value: String? = null, color: Color = Tone.text, arrow: Boolean = true, onClick: () -> Unit) {
     Row(
-        modifier = baseModifier,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF491B26)))
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Ui.lg, vertical = Ui.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Ui.body, color = color)
+            if (value != null) Text(value, style = Ui.label, color = Tone.soft)
+        }
+        if (arrow) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Tone.soft)
+    }
 }
 
 @Composable
-internal fun SettingsToggleRow(palette: Palette, title: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    SettingsRow(palette, clickable = { onChange(!checked) }) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, color = Color.White, fontFamily = BarlowCondensed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            if (description != null) Text(description, color = Color.White.copy(alpha = 0.75f), fontFamily = BarlowCondensed, fontSize = 14.sp)
+private fun ToggleSetting(title: String, caption: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(horizontal = Ui.lg, vertical = Ui.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = Ui.md)) {
+            Text(title, style = Ui.body, color = Tone.text)
+            if (caption != null) Text(caption, style = Ui.label, color = Tone.soft)
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF9A6D78),
-                uncheckedThumbColor = Color.White.copy(alpha = 0.5f),
-                uncheckedTrackColor = Color(0xFF491B26)
-            )
-        )
+        AppSwitch(checked)
+    }
+}
+
+// ── Style du graphique : on choisit sur un aperçu, pas sur un nom ──
+private val previewSteps = listOf(0.75f, 0.5f, 0.62f, 0.3f, 0.45f, 0.15f)
+
+@Composable
+private fun ChartStylePicker(selected: ChartType, s: Strings, onSelect: (ChartType) -> Unit) {
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+        listOf(ChartType.CURVED_LINE to s.chartCurve, ChartType.STRAIGHT_LINE to s.chartLine, ChartType.CANDLESTICK to s.chartCandle).forEach { (type, label) ->
+            val on = type == selected
+            val ink = if (on) Tone.ink else Tone.soft
+            Column(
+                Modifier.weight(1f).clip(Ui.radius).background(if (on) Tone.active else Tone.raised)
+                    .selectable(on, role = Role.RadioButton) { onSelect(type) }.padding(Ui.sm),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+                    val line = 2.dp.toPx()
+                    val step = size.width / previewSteps.size
+                    val pts = previewSteps.mapIndexed { i, y -> Offset(step * (i + 0.5f), y * size.height) }
+                    if (type == ChartType.CANDLESTICK) pts.zipWithNext { a, b ->
+                        val top = Offset(b.x - step * 0.78f, minOf(a.y, b.y)) // Recentré : la première marche n'a pas de chandelle
+                        val body = Size(step * 0.56f, abs(a.y - b.y))
+                        if (b.y < a.y) drawRect(ink, top, body) else drawRect(ink, top, body, style = Stroke(line * 0.75f))
+                    } else {
+                        val path = Path()
+                        path.moveTo(pts[0].x, pts[0].y)
+                        pts.zipWithNext { a, b ->
+                            val mid = (a.x + b.x) / 2
+                            if (type == ChartType.CURVED_LINE) path.cubicTo(mid, a.y, mid, b.y, b.x, b.y) else path.lineTo(b.x, b.y)
+                        }
+                        drawPath(path, ink, style = Stroke(line))
+                    }
+                }
+                Spacer(Modifier.height(Ui.xs))
+                Text(label, style = Ui.label, color = if (on) Tone.ink else Tone.text, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+// ── Notifications ───────────────────────────────────────────
+@Composable
+private fun NotificationGroup(s: Strings, onNotice: (Notice) -> Unit) {
+    val ctx = LocalContext.current
+    var session by remember { mutableStateOf(loadNotifSession(ctx) && canPostNotifications(ctx)) }
+    var seasonEnd by remember { mutableStateOf(loadNotifSeason(ctx) && canPostNotifications(ctx)) }
+    var pending by remember { mutableStateOf<((Boolean) -> Unit)?>(null) } // Réglage qui attend l'autorisation Android
+    val setSession: (Boolean) -> Unit = { session = it; saveNotifSession(ctx, it) }
+    val setSeasonEnd: (Boolean) -> Unit = { seasonEnd = it; saveNotifSeason(ctx, it) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) pending?.invoke(true) else onNotice(Notice(s.notifDenied, Tone.warn))
+        pending = null
+    }
+    fun change(set: (Boolean) -> Unit, on: Boolean) {
+        if (!on || canPostNotifications(ctx)) set(on) else { pending = set; permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
+    Group(s.notifSection) {
+        ToggleSetting(s.notifSessionLabel, s.notifSessionDesc, session) { change(setSession, it) }
+        Rule()
+        ToggleSetting(s.notifSeasonLabel, s.notifSeasonDesc, seasonEnd) { change(setSeasonEnd, it) }
+    }
+}
+
+// ── Données ─────────────────────────────────────────────────
+@Composable
+private fun DataGroup(s: Strings, season: Int, seasonCount: Int, tools: DataTools, onClearSeason: () -> Unit, onNotice: (Notice) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tree by remember { mutableStateOf(loadBackupTree(ctx)) }
+    var last by remember { mutableLongStateOf(loadLastAutoBackup(ctx)) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val backupNow: () -> Unit = {
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { runAutoBackup(ctx) }
+            last = loadLastAutoBackup(ctx)
+            onNotice(if (ok) Notice(s.backupDone, Tone.gain) else Notice(s.backupFailed, Tone.warn))
+        }
+    }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (e: Exception) {}
+            saveBackupTree(ctx, uri)
+            tree = uri
+            backupNow()
+        }
+    }
+    val folderName = remember(tree) { tree?.let { backupFolderName(ctx, it) } }
+    Group(s.dataSection) {
+        LinkSetting(s.backupLabel, if (tree != null) s.backupFolder.format(folderName ?: "?") else s.backupChooseFolder) { folder.launch(null) }
+        if (tree != null) {
+            Rule()
+            LinkSetting(s.backupNow, if (last > 0) s.backupLast.format(formatDateTime(last, s.isEnglish)) else s.backupNever, arrow = false, onClick = backupNow)
+        }
+        Rule()
+        LinkSetting(s.exportButton, s.exportDesc, onClick = tools.export)
+        Rule()
+        LinkSetting(s.importButton, s.importDesc, onClick = tools.importFile)
+        Rule()
+        LinkSetting(s.emptyHomeImportBtn, s.importWebShort, onClick = tools.importWeb)
+        if (seasonCount > 0) {
+            Rule()
+            LinkSetting(s.clearSeason.format(season), s.clearSeasonDesc.format(seasonCount), color = Tone.loss, arrow = false) { confirmClear = true }
+        }
+    }
+    if (confirmClear) AppDialog(
+        title = s.clearSeason.format(season) + " ?", confirm = s.deleteWord, dismiss = s.cancelWord, danger = true, message = s.clearSeasonAsk.format(seasonCount),
+        onConfirm = { confirmClear = false; onClearSeason() }, onDismiss = { confirmClear = false }
+    )
+}
+
+// ── À propos ────────────────────────────────────────────────
+@Composable
+private fun AboutGroup(s: Strings, onUpdateFound: () -> Unit, onNotice: (Notice) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    Group(s.aboutSection) {
+        LinkSetting(if (checking) s.checking else s.checkForUpdates, s.versionLabel.format(BuildConfig.VERSION_NAME), arrow = false) {
+            if (!checking) {
+                checking = true
+                scope.launch {
+                    if (checkGithubUpdate() != null) onUpdateFound() else onNotice(Notice(s.appIsUpTo, Tone.gain))
+                    checking = false
+                }
+            }
+        }
+        Rule()
+        Column(Modifier.padding(Ui.lg)) {
+            Text(s.disclaimerTitle, style = Ui.body, color = Tone.text)
+            Spacer(Modifier.height(Ui.xs))
+            Text(s.disclaimerDesc, style = Ui.read, color = Tone.soft)
+        }
+        Rule()
+        Row(Modifier.padding(Ui.lg), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.footer, style = Ui.label, color = Tone.text, modifier = Modifier.weight(1f))
+            Image(painterResource(R.drawable.namatama_feedback), null, Modifier.size(88.dp))
+        }
     }
 }

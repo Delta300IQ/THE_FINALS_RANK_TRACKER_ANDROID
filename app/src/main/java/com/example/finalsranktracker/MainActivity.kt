@@ -1,490 +1,259 @@
 package com.example.finalsranktracker
 
 import android.content.pm.ActivityInfo
+import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontStyle
-import com.example.finalsranktracker.ui.Ui
-import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.finalsranktracker.ui.*
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Affichage bord à bord avec barres système sombres et lisibles.
-        // Les marges (insets) sont gérées dans RankTrackerApp pour que la barre d'onglets
-        // reste au-dessus de la barre de navigation Android, à 3 boutons comme en mode gestes.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.argb(0xE6, 0x14, 0x18, 0x1E))
-        )
+        // Bord à bord : les marges (insets) sont gérées par les barres de l'app, à 3 boutons comme en mode gestes
+        val bar = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
         super.onCreate(savedInstanceState)
         initStrings(this)
         scheduleBackgroundWork(this)
-
-        // Lock en Portrait
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-
-        setContent {
-            RankTrackerApp()
-        }
+        setContent { RankTrackerApp() }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun View.hapticConfirm() =
+    performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+
+private fun View.hapticReject() =
+    performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+
+private const val ADD = -1 // Feuille de saisie ouverte pour un nouveau match
+
 @Composable
-fun RankTrackerApp() {
+fun RankTrackerApp() = FinalsTheme {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    var currentTab by remember { mutableStateOf(AppTab.HOME) }
+    val view = LocalView.current
 
+    // ── Données et préférences ──
     var allSeasons by remember { mutableStateOf(loadAllSeasons(context)) }
-    var selectedSeason by remember { mutableStateOf(loadSelectedSeason(context)) }
+    var season by remember { mutableIntStateOf(loadSelectedSeason(context)) }
     var isEnglish by remember { mutableStateOf(loadLanguage(context)) }
     var disableSplash by remember { mutableStateOf(loadDisableSplash(context)) }
-    var autoUpdateStartup by remember { mutableStateOf(loadAutoUpdate(context)) }
+    var autoSync by remember { mutableStateOf(loadAutoUpdate(context)) }
     var chartType by remember { mutableStateOf(loadChartType(context)) }
-
-    var rankGoals by remember { mutableStateOf(loadRankGoals(context)) }
+    var goals by remember { mutableStateOf(loadRankGoals(context)) }
     var customTags by remember { mutableStateOf(loadCustomTags(context)) }
-    var hiddenStatsTags by remember { mutableStateOf(loadHiddenStatsTags(context)) }
-    var playerProfile by remember { mutableStateOf(loadPlayerProfile(context)) }
+    var hiddenTags by remember { mutableStateOf(loadHiddenStatsTags(context)) }
+    var profile by remember { mutableStateOf(loadPlayerProfile(context)) }
+    val player = profile?.takeIf { it.name.isNotBlank() } // Joueur que l'on peut synchroniser
 
-    var showSplash by remember { mutableStateOf(!disableSplash) }
-    var showSettings by remember { mutableStateOf(false) }
-    var updateAvailableUrl by remember { mutableStateOf<String?>(null) }
-    var autoUpdateInProgress by remember { mutableStateOf(false) }
+    // ── Navigation ──
+    var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    var showSplash by rememberSaveable { mutableStateOf(!disableSplash) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf<Int?>(null) } // ADD ou numéro du match à modifier
+    var showNews by rememberSaveable { mutableStateOf(false) }
+    var showGoal by rememberSaveable { mutableStateOf(false) }
+    var showName by rememberSaveable { mutableStateOf(false) }
+    var news by remember { mutableStateOf<NewsPage?>(null) }
+    var updateFound by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var sync by remember { mutableStateOf(Sync.IDLE) }
 
-    val palette = DarkPalette // Thème unique (pas de mode clair)
     setNumberLocale(isEnglish) // Format des nombres selon la langue de l'app
     val s = if (isEnglish) EN else FR
-    val tagGroups = getTagGroups(isEnglish)
+    val entries = allSeasons[season] ?: emptyList()
 
-    val hapticView = androidx.compose.ui.platform.LocalView.current
-    fun persistSeason(next: List<RankEntry>) {
-        val updated = allSeasons.toMutableMap()
-        updated[selectedSeason] = next
-        allSeasons = updated
-        saveAllSeasons(context, updated)
+    fun saveAll(next: Map<Int, List<RankEntry>>) {
+        allSeasons = next
+        saveAllSeasons(context, next)
+        notice = null // Une annulation proposée plus tôt ne correspond plus aux données
+    }
+    /** Enregistre la saison affichée ; undo : propose de revenir à l'état d'avant pendant quelques secondes. */
+    fun saveSeason(next: List<RankEntry>, message: String, undo: Boolean) {
+        val before = allSeasons
+        saveAll(before + (season to next))
+        notice = if (undo) Notice(message, action = s.undoWord) { saveAll(before) } else Notice(message)
+    }
+    fun saveProfile(p: PlayerProfile) { profile = p; savePlayerProfile(context, p) }
+    fun saveTags(tags: List<String>) { customTags = tags; saveCustomTags(context, tags) }
+    fun saveGoal(threshold: Int?) {
+        goals = if (threshold != null) goals + (season to threshold) else goals - season
+        saveRankGoals(context, goals)
+        showGoal = false
     }
 
-    val currentSeasonEntries = allSeasons[selectedSeason] ?: emptyList()
-    val currentRank = currentSeasonEntries.lastOrNull()?.rank
+    val tools = rememberDataTools(allSeasons, s, onReplaceAll = ::saveAll, onProfile = ::saveProfile) { notice = it }
 
-    val animatedRankScore by animateIntAsState(targetValue = currentRank ?: 0, animationSpec = tween(1000, easing = FastOutSlowInEasing), label = "RSScore")
-    val rankName = rankNameFor(currentRank ?: 0, playerProfile?.globalRank)
-
-    // Couleur du rang = couleur du logo (dégradé clair → métal)
-    val rankColors = rankColorsFor(rankName)
-    val animatedRankBrush = rankColors.textBrush
-
-    var showBottomSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    val fabInteractionSource = remember { MutableInteractionSource() }
-    val isFabPressed by fabInteractionSource.collectIsPressedAsState()
-    val fabClickScale by animateFloatAsState(targetValue = if (isFabPressed) 0.92f else 1f, label = "FabPress")
-
-    // Bouton retour système (3 boutons ou geste) : ferme d'abord ce qui est ouvert, puis revient à l'accueil
-    BackHandler(enabled = !showSettings && !showSplash && currentTab != AppTab.HOME) {
-        currentTab = AppTab.HOME
-    }
-
-    var editingDialogIndex by remember { mutableStateOf<Int?>(null) }
-    var tagToDelete by remember { mutableStateOf<String?>(null) }
-    var showDisclaimer by remember { mutableStateOf(false) }
-    var showUsernameDialog by remember { mutableStateOf(false) }
-    var tempUsername by remember { mutableStateOf("") }
-
-    // GitHub Update Check (1 fois par jour avec 5 sec de délai)
+    // Mise à jour GitHub : une fois par jour, 5 s après l'ouverture
     LaunchedEffect(Unit) {
         delay(5000)
-        val lastCheck = loadLastGithubCheck(context)
-        val snoozed = loadSnoozeGithub(context)
         val now = System.currentTimeMillis()
-
-        if (now - lastCheck > 24L * 3600 * 1000 && now - snoozed > 24L * 3600 * 1000) {
-            val latestVer = checkGithubUpdate()
-            if (latestVer != null) {
-                updateAvailableUrl = GITHUB_RELEASES_URL
-            }
+        val day = 24L * 3_600_000
+        if (now - loadLastGithubCheck(context) > day && now - loadSnoozeGithub(context) > day) {
+            if (checkGithubUpdate() != null) updateFound = true
             saveLastGithubCheck(context, now)
         }
     }
+    LaunchedEffect(Unit) { if (autoSync && player != null) sync = Sync.SILENT }
 
-    // Auto-update Start
-    LaunchedEffect(Unit) {
-        if (autoUpdateStartup && playerProfile != null) {
-            autoUpdateInProgress = true
-        }
+    // Retour système : ferme ce qui est ouvert, puis revient à l'accueil, puis quitte
+    BackHandler(enabled = !showSplash && (showSettings || showNews || tab != AppTab.HOME)) {
+        if (showSettings) showSettings = false else if (showNews) showNews = false else tab = AppTab.HOME
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = palette.accent, background = palette.bg, surface = palette.surface)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0xFF8A9FB5), Color(0xFF525B6A)),
-                        radius = 1200f // Dégradé ajusté pour voir les bords sombres
-                    )
-                )
-        ) {
-            AnimatedVisibility(visible = !showSplash, enter = fadeIn(tween(600)), exit = fadeOut()) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        // Barre d'onglets style THE FINALS : onglet actif = bloc blanc, texte noir italique.
-                        // navigationBarsPadding() la place AU-DESSUS des boutons Android (3 boutons) ou de la barre de geste.
-                        val tabs = listOf(AppTab.HOME to s.tabHome, AppTab.STATS to s.tabStats, AppTab.HISTORY to s.tabHistory)
-                        Column(modifier = Modifier.fillMaxWidth().background(Ui.ink)) {
-                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Ui.line))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .navigationBarsPadding()
-                                    .padding(horizontal = Ui.sm, vertical = Ui.sm),
-                                horizontalArrangement = Arrangement.spacedBy(Ui.xs)
-                            ) {
-                                tabs.forEach { (tab, label) ->
-                                    val isSelected = currentTab == tab
-                                    val bg by animateColorAsState(if (isSelected) Color.White else Color.Transparent, tween(180), label = "TabBg")
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(Ui.touch)
-                                            .background(bg, Ui.radius)
-                                            .clickable(role = Role.Tab) { currentTab = tab },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label.uppercase(),
-                                            // Libellé d'onglet : suit la police système jusqu'à +15 %, au-delà il déborderait
-                                            style = Ui.label.copy(fontSize = (16f * minOf(LocalDensity.current.fontScale, 1.15f) / LocalDensity.current.fontScale).sp, fontStyle = FontStyle.Italic),
-                                            color = if (isSelected) Color.Black else Ui.idle,
-                                            maxLines = 1, softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    floatingActionButton = {
-                        // Action principale : ajouter un match. Libellé visible tant que la saison est vide.
-                        val isEmptySeason = currentSeasonEntries.isEmpty()
-                        Row(
-                            modifier = Modifier
-                                .scale(fabClickScale)
-                                .height(56.dp)
-                                .then(if (isEmptySeason) Modifier else Modifier.width(56.dp))
-                                .background(palette.accent, Ui.cut)
-                                .clickable(
-                                    interactionSource = fabInteractionSource,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClickLabel = s.addMatchTitle,
-                                    onClick = { showBottomSheet = true }
-                                )
-                                .padding(horizontal = if (isEmptySeason) 18.dp else 0.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = s.addMatchTitle, tint = Color.Black, modifier = Modifier.size(28.dp))
-                            if (isEmptySeason) {
-                                Spacer(Modifier.width(Ui.sm))
-                                Text(s.addMatchTitle.uppercase(), style = Ui.label.copy(fontSize = 16.sp, fontStyle = FontStyle.Italic), color = Color.Black)
-                            }
-                        }
-                    }
-                ) { innerPadding ->
-                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = Ui.screenH)) {
-                        Spacer(modifier = Modifier.height(Ui.md))
-                        val currentHeaderTitle = when(currentTab) {
-                            AppTab.HOME -> s.title
-                            AppTab.STATS -> s.statsTitle
-                            AppTab.HISTORY -> s.historyTitle
-                        }
-                        HeaderSection(s.eyebrow, currentHeaderTitle, playerProfile, palette, settingsLabel = s.settingsTitle) {
-                            showSettings = true
-                        }
-                        Spacer(modifier = Modifier.height(Ui.md))
-                        val maxSeason = maxOf(CURRENT_SEASON, allSeasons.keys.maxOrNull() ?: CURRENT_SEASON)
-                        SeasonLanguageSelector(selectedSeason, isEnglish, s.season, palette, maxSeason = maxSeason,
-                            onPreviousSeason = { if (selectedSeason > 1) { selectedSeason -= 1; saveSelectedSeason(context, selectedSeason) } },
-                            onNextSeason = { if (selectedSeason < maxSeason) { selectedSeason += 1; saveSelectedSeason(context, selectedSeason) } },
-                            onToggleLanguage = { isEnglish = it; saveLanguage(context, isEnglish) }
+    Box(Modifier.fillMaxSize().background(Tone.base)) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(season, allSeasons, syncing = sync != Sync.IDLE, s = s, onSeason = { season = it; saveSelectedSeason(context, it) }) { showSettings = true }
+            // Chaque onglet garde sa position de défilement et ses filtres
+            val kept = rememberSaveableStateHolder()
+            AnimatedContent(
+                targetState = tab to season, modifier = Modifier.weight(1f), label = "onglet",
+                transitionSpec = { fadeIn(tween(Ui.FAST)) togetherWith fadeOut(tween(Ui.FAST / 2)) }
+            ) { (shownTab, shownSeason) ->
+                val shown = allSeasons[shownSeason] ?: emptyList()
+                val goal = goals[shownSeason]
+                kept.SaveableStateProvider("$shownTab$shownSeason") {
+                    when (shownTab) {
+                        AppTab.HOME -> TabHome(
+                            shown, allSeasons[shownSeason - 1], shownSeason, goal, profile, news, s,
+                            onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onOpenStats = { tab = AppTab.STATS }, onPickGoal = { showGoal = true },
+                            onNews = { news = it }, onOpenNews = { showNews = true }
                         )
-                        Spacer(modifier = Modifier.height(Ui.md))
-
-                        AnimatedContent(
-                            targetState = Triple(currentTab, selectedSeason, isEnglish),
-                            transitionSpec = {
-                                val direction = if (targetState.second != initialState.second) {
-                                    if (targetState.second > initialState.second) 1 else -1
-                                } else {
-                                    if (targetState.first.ordinal > initialState.first.ordinal) 1 else -1
-                                }
-                                slideInHorizontally(tween(260)) { width -> direction * width / 4 } + fadeIn(tween(260)) togetherWith
-                                        slideOutHorizontally(tween(200)) { width -> -direction * width / 4 } + fadeOut(tween(200))
-                            }, label = "tab_anim"
-                        ) { target ->
-                            val (tab, season, _) = target
-                            val entries = allSeasons[season] ?: emptyList()
-                            val rank = entries.lastOrNull()?.rank
-
-                            when (tab) {
-                                AppTab.HOME -> TabHome(
-                                    currentSeasonEntries = entries, previousSeasonEntries = allSeasons[season - 1], currentRank = rank, animatedRankScore = animatedRankScore,
-                                    animatedRankBrush = animatedRankBrush, rankGoals = rankGoals, selectedSeason = season,
-                                    isEnglish = isEnglish, palette = palette, s = s,
-                                    playerProfile = playerProfile,
-                                    onSaveGoal = { threshold -> val updated = rankGoals.toMutableMap(); updated[season] = threshold; rankGoals = updated; saveRankGoals(context, updated) },
-                                    onClearGoal = { val updated = rankGoals.toMutableMap(); updated.remove(season); rankGoals = updated; saveRankGoals(context, updated) },
-                                    onEditClick = { editingDialogIndex = it },
-                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }); hapticView.hapticReject() },
-                                    onNavigateToHistory = { currentTab = AppTab.HISTORY }
-                                )
-                                AppTab.STATS -> TabStats(
-                                    currentSeasonEntries = entries, currentRank = rank, animatedRankBrush = animatedRankBrush,
-                                    allSeasons = allSeasons, selectedSeason = season, hiddenStatsTags = hiddenStatsTags,
-                                    isEnglish = isEnglish, palette = palette, s = s,
-                                    playerProfile = playerProfile, chartType = chartType,
-                                    onToggleHideTag = { tag -> val updated = if (hiddenStatsTags.contains(tag)) hiddenStatsTags - tag else hiddenStatsTags + tag; hiddenStatsTags = updated; saveHiddenStatsTags(context, updated) },
-                                    onSaveSeason = { persistSeason(it) }, customTags = customTags, tagGroups = tagGroups,
-                                    onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } }
-                                )
-                                AppTab.HISTORY -> TabHistory(
-                                    currentSeasonEntries = entries, allSeasons = allSeasons, selectedSeason = season,
-                                    isEnglish = isEnglish, palette = palette, s = s,
-                                    customTags = customTags, tagGroups = tagGroups,
-                                    playerProfile = playerProfile,
-                                    onSavePlayerProfile = { p -> playerProfile = p; savePlayerProfile(context, p) },
-                                    onSaveSeason = { persistSeason(it) },
-                                    onSaveAllSeasons = { allSeasons = it; saveAllSeasons(context, it) },
-                                    onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } },
-                                    onDeleteCustomTag = { tag -> val updated = customTags - tag; customTags = updated; saveCustomTags(context, updated) },
-                                    onEditClick = { editingDialogIndex = it },
-                                    onDeleteClick = { idx -> persistSeason(entries.filterIndexed { i, _ -> i != idx }); hapticView.hapticReject() }
-                                )
-                            }
-                        }
+                        AppTab.STATS -> TabStats(
+                            shown, allSeasons, shownSeason, goal, hiddenTags, profile, chartType, s,
+                            onHiddenTagsChange = { hiddenTags = it; saveHiddenStatsTags(context, it) }, onEditMatch = { sheet = it },
+                            onAddMatch = { sheet = ADD }, onImport = tools.importWeb
+                        )
+                        AppTab.HISTORY -> TabHistory(
+                            shown, customTags, s, onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onEdit = { sheet = it },
+                            onDelete = { i -> saveSeason(shown.filterIndexed { k, _ -> k != i }, s.matchDeleted, undo = true); view.hapticReject() }
+                        )
                     }
                 }
             }
+            if (!showSettings) NoticeHost(notice, { notice = null })
+            BottomBar(tab, s, onTab = { tab = it }) { sheet = ADD }
+        }
 
-            if (showBottomSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { showBottomSheet = false },
-                    sheetState = sheetState,
-                    containerColor = palette.surface
-                ) {
-                    InputSection(
-                        currentSeasonEntries = currentSeasonEntries, customTags = customTags, tagGroups = tagGroups,
-                        isEnglish = isEnglish, palette = palette, s = s,
-                        playerProfile = playerProfile,
-                        onTriggerAutoUpdate = {
-                            showBottomSheet = false
-                            autoUpdateInProgress = true
-                        },
-                        onSave = { parsed, notes ->
-                            persistSeason(currentSeasonEntries + RankEntry(parsed, System.currentTimeMillis(), notes.toList()))
-                            hapticView.hapticConfirm()
-                            showBottomSheet = false
-                        },
-                        onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } },
-                        onLongClickCustomTag = { tagToDelete = it }
-                    )
-                }
-            }
-
-            if (editingDialogIndex != null) {
-                val idx = editingDialogIndex!!
-                val entryToEdit = currentSeasonEntries.getOrNull(idx)
-                if (entryToEdit != null) {
-                    ChartEditMatchDialog(
-                        idx = idx, initialRank = entryToEdit.rank.toString(), initialNotes = entryToEdit.notes.toSet(),
-                        customTags = customTags, tagGroups = tagGroups, palette = palette, s = s, isEnglish = isEnglish,
-                        onSave = { parsed, notes ->
-                            val next = currentSeasonEntries.toMutableList()
-                            next[idx] = next[idx].copy(rank = parsed, notes = notes.toList())
-                            persistSeason(next)
-                            hapticView.hapticConfirm()
-                            editingDialogIndex = null
-                        },
-                        onDismiss = { editingDialogIndex = null },
-                        onAddCustomTag = { newTag -> if (!customTags.contains(newTag)) { val updated = customTags + newTag; customTags = updated; saveCustomTags(context, updated) } },
-                        onLongClickCustomTag = { tagToDelete = it }
-                    )
-                } else editingDialogIndex = null
-            }
-
-            if (tagToDelete != null) {
-                AlertDialog(
-                    onDismissRequest = { tagToDelete = null }, containerColor = palette.surface,
-                    title = { Text(s.deleteTagTitle, color = palette.textPrimary) },
-                    text = { Text("${s.deleteTagDesc}\n\"$tagToDelete\"", color = palette.textMuted) },
-                    confirmButton = { TextButton(onClick = { val updated = customTags - tagToDelete!!; customTags = updated; saveCustomTags(context, updated); tagToDelete = null }) { Text(s.confirmWord, color = palette.red) } },
-                    dismissButton = { TextButton(onClick = { tagToDelete = null }) { Text(s.cancelWord, color = palette.textMuted) } }
-                )
-            }
-
-            if (updateAvailableUrl != null) {
-                AlertDialog(
-                    onDismissRequest = { updateAvailableUrl = null },
-                    containerColor = palette.surface,
-                    title = { Text(s.updateAvailableTitle, color = palette.accent, fontWeight = FontWeight.Bold) },
-                    text = { Text(s.updateAvailableDesc, color = palette.textPrimary) },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                uriHandler.openUri(updateAvailableUrl!!)
-                                updateAvailableUrl = null
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
-                        ) {
-                            Text(s.btnUpdate)
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = {
-                            saveSnoozeGithub(context, System.currentTimeMillis())
-                            updateAvailableUrl = null
-                        }) {
-                            Text(s.btnLater, color = palette.textMuted)
-                        }
-                    }
-                )
-            }
-
-            if (showDisclaimer) {
-                AlertDialog(
-                    onDismissRequest = { showDisclaimer = false },
-                    containerColor = palette.surface,
-                    title = { Text(s.disclaimerTitle, color = palette.accent, fontWeight = FontWeight.Bold, fontFamily = BarlowCondensed, fontSize = 20.sp) },
-                    text = { Text(s.disclaimerDesc, color = palette.textPrimary, fontSize = 14.sp) },
-                    confirmButton = {
-                        TextButton(onClick = { showDisclaimer = false }) { Text(s.disclaimerBtn, color = palette.accent, fontWeight = FontWeight.Bold) }
-                    }
-                )
-            }
-
-            // Settings overlay — style The Finals Settings screen
-            BackHandler(enabled = showSettings) {
-                showSettings = false
-            }
-            AnimatedVisibility(
-                visible = showSettings,
-                enter = slideInVertically(initialOffsetY = { it }),
-                exit = slideOutVertically(targetOffsetY = { it })
-            ) {
+        val enter = slideInVertically(tween(Ui.NORMAL)) { it }
+        val exit = slideOutVertically(tween(Ui.NORMAL)) { it }
+        AnimatedVisibility(showNews && news != null, enter = enter, exit = exit) {
+            news?.let { page -> NewsScreen(page, s, onRefreshed = { news = it }) { showNews = false } }
+        }
+        AnimatedVisibility(showSettings, enter = enter, exit = exit) {
+            Box(Modifier.fillMaxSize()) {
                 SettingsScreen(
-                    palette = palette, s = s, isEnglish = isEnglish, playerProfile = playerProfile,
-                    disableSplash = disableSplash, autoUpdateStartup = autoUpdateStartup, chartType = chartType,
-                    onBack = { showSettings = false },
-                    onEditName = { tempUsername = playerProfile?.name ?: ""; showUsernameDialog = true },
-                    onDisableSplashChange = { disableSplash = it; saveDisableSplash(context, it) },
+                    s, profile, splash = !disableSplash, autoSync = autoSync, chartType = chartType, season = season, seasonCount = entries.size, tools = tools,
+                    onBack = { showSettings = false }, onEditName = { showName = true },
+                    onSplashChange = { disableSplash = !it; saveDisableSplash(context, !it) },
                     onLanguageChange = { isEnglish = it; saveLanguage(context, it) },
-                    onAutoUpdateChange = { autoUpdateStartup = it; saveAutoUpdate(context, it) },
+                    onAutoSyncChange = { autoSync = it; saveAutoUpdate(context, it) },
                     onChartTypeChange = { chartType = it; saveChartType(context, it) },
-                    onUpdateFound = { updateAvailableUrl = GITHUB_RELEASES_URL },
-                    onShowDisclaimer = { showDisclaimer = true }
+                    onUpdateFound = { updateFound = true },
+                    onClearSeason = { saveSeason(emptyList(), s.seasonCleared.format(season), undo = true); view.hapticReject() },
+                    onNotice = { notice = it }
                 )
-            }
-
-            if (autoUpdateInProgress && playerProfile != null) {
-                // Sécurité : abandon silencieux si le site ne répond pas
-                LaunchedEffect(Unit) {
-                    delay(30_000)
-                    autoUpdateInProgress = false
-                }
-                DavG25ImportWebView(playerProfile!!.name) { data ->
-                    if (!autoUpdateInProgress) return@DavG25ImportWebView
-                    if (data.success) {
-                        val merged = mergeImportedSeasons(allSeasons, data)
-                        allSeasons = merged
-                        saveAllSeasons(context, merged)
-
-                        val updatedProfile = PlayerProfile(
-                            data.name ?: playerProfile!!.name,
-                            data.globalRank ?: playerProfile!!.globalRank,
-                            data.rankChange ?: playerProfile!!.rankChange
-                        )
-                        playerProfile = updatedProfile
-                        savePlayerProfile(context, updatedProfile)
-                    }
-                    autoUpdateInProgress = false
-                }
-            }
-
-            AnimatedVisibility(
-                visible = showSplash,
-                enter = fadeIn(),
-                exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.95f, animationSpec = tween(200))
-            ) {
-                SplashUI(palette, isEnglish, currentRank, animatedRankBrush) { showSplash = false }
-            }
-
-            if (showUsernameDialog) {
-                AlertDialog(
-                    onDismissRequest = { showUsernameDialog = false },
-                    containerColor = palette.surface,
-                    title = { Text(stringsFor(isEnglish).playerName, color = palette.textPrimary) },
-                    text = {
-                        OutlinedTextField(
-                            value = tempUsername,
-                            onValueChange = { if (it.length <= 30) tempUsername = it },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = palette.textPrimary,
-                                unfocusedTextColor = palette.textPrimary,
-                                focusedBorderColor = palette.accent,
-                                unfocusedBorderColor = palette.border
-                            )
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val p = playerProfile ?: PlayerProfile(name = "", globalRank = null, rankChange = null)
-                            val newP = p.copy(name = tempUsername.trim())
-                            playerProfile = newP
-                            savePlayerProfile(context, newP)
-                            showUsernameDialog = false
-                        }) { Text(s.confirmWord, color = palette.accent) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showUsernameDialog = false }) { Text(s.cancelWord, color = palette.textMuted) }
-                    }
-                )
+                NoticeHost(notice, { notice = null }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             }
         }
+
+        // ── Fenêtres ──
+        sheet?.let { target ->
+            val index = target.takeIf { it != ADD }
+            if (index != null && index !in entries.indices) sheet = null else MatchSheet(
+                entries, index, season, customTags, s, canSync = player != null && season == CURRENT_SEASON,
+                onDismiss = { sheet = null }, onSync = { sheet = null; sync = Sync.MANUAL },
+                onSave = { rank, notes ->
+                    if (index != null) saveSeason(entries.toMutableList().also { it[index] = it[index].copy(rank = rank, notes = notes.toList()) }, s.matchEdited, undo = true)
+                    else saveSeason(entries + RankEntry(rank, System.currentTimeMillis(), notes.toList()), savedMessage(entries, rank, s), undo = true)
+                    view.hapticConfirm()
+                    sheet = null
+                },
+                onAddCustomTag = { if (it !in customTags) saveTags(customTags + it) }, onDeleteCustomTag = { saveTags(customTags - it) }
+            )
+        }
+        if (showGoal) GoalSheet(entries.lastOrNull()?.rank, goals[season], s, onSave = ::saveGoal, onClear = { saveGoal(null) }) { showGoal = false }
+        if (showName) NameDialog(profile?.name ?: "", s, onDismiss = { showName = false }) {
+            saveProfile((profile ?: PlayerProfile("", null, null)).copy(name = it))
+            showName = false
+        }
+        if (updateFound) AppDialog(
+            title = s.updateAvailableTitle, message = s.updateAvailableDesc, confirm = s.btnUpdate, dismiss = s.btnLater,
+            onConfirm = { updateFound = false; uriHandler.openUri(GITHUB_RELEASES_URL) },
+            onDismiss = { updateFound = false; saveSnoozeGithub(context, System.currentTimeMillis()) }
+        )
+
+        // ── Synchronisation avec le classement (WebView invisible) ──
+        if (sync != Sync.IDLE && player != null) {
+            fun finish(result: Notice?) { if (sync == Sync.MANUAL && result != null) notice = result; sync = Sync.IDLE }
+            LaunchedEffect(Unit) { delay(30_000); finish(Notice(s.syncFailed, Tone.warn)) } // Le site ne répond pas
+            DavG25ImportWebView(player.name) { data ->
+                if (sync == Sync.IDLE) return@DavG25ImportWebView
+                if (data.success) {
+                    val before = allSeasons.values.sumOf { it.size }
+                    val merged = mergeImportedSeasons(allSeasons, data)
+                    val added = merged.values.sumOf { it.size } - before
+                    saveAll(merged)
+                    saveProfile(PlayerProfile(data.name ?: player.name, data.globalRank ?: player.globalRank, data.rankChange ?: player.rankChange))
+                    finish(Notice(if (added > 0) s.syncDone.format(added) else s.syncNothing, if (added > 0) Tone.gain else Tone.text))
+                } else finish(Notice(if (data.error == DAVG25_NOT_FOUND) s.importWebNotFound else s.syncFailed, Tone.warn))
+            }
+        }
+
+        AnimatedVisibility(showSplash, enter = fadeIn(tween(0)), exit = fadeOut(tween(Ui.NORMAL))) { SplashUI { showSplash = false } }
+    }
+}
+
+private enum class Sync { IDLE, SILENT, MANUAL } // Au démarrage, un échec ne dérange pas ; demandé à la main, il est expliqué
+
+/** « +320 RS · Platine II » : le résultat, pas seulement « enregistré ». */
+private fun savedMessage(before: List<RankEntry>, rank: Int, s: Strings): String {
+    val last = before.lastOrNull() ?: return s.startSaved.format(formatNum(rank))
+    return s.matchSaved.format(signed(rank - last.rank), getLocalizedRankName(rankNameFor(rank), s.isEnglish))
+}
+
+@Composable
+private fun NameDialog(current: String, s: Strings, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current) }
+    AppDialog(title = s.playerName, confirm = s.saveButton, dismiss = s.cancelWord, message = s.playerNameDesc, onConfirm = { onSave(text.trim()) }, onDismiss = onDismiss) {
+        AppField(
+            text, { text = it.take(30) }, placeholder = s.playerNameHint,
+            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            actions = KeyboardActions(onDone = { onSave(text.trim()) })
+        )
     }
 }
