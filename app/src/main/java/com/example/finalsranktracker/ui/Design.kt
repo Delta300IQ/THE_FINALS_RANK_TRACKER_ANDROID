@@ -7,6 +7,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -28,28 +31,44 @@ internal val BarlowCondensed = FontFamily(
     Font(R.font.barlow_condensed_regular, FontWeight.Normal)
 )
 
-/** Couleurs. Contrastes mesurés sur [base], [panel] et [raised] : texte ≥ 4,5:1, contours de contrôle ≥ 3:1. */
+/**
+ * Couleurs des menus de THE FINALS : fond ardoise, cartes sombres, or, et rouge pour les paramètres.
+ * Le fond est trop clair pour du texte fin : tout se lit sur [bar], [panel] ou [raised] (texte ≥ 4,5:1, contours ≥ 3:1).
+ */
 internal object Tone {
-    // Surfaces, de la plus profonde à la plus proche
-    val base = Color(0xFF161B22)    // Fond de l'app
-    val panel = Color(0xFF1F2630)   // Groupe de contenu, feuille, dialogue
-    val raised = Color(0xFF2B3440)  // Contrôle posé sur un groupe
-    val line = Color(0xFF3A4655)    // Filet décoratif
-    val control = Color(0xFF7B8BA0) // Contour d'un champ ou d'une case
+    // Fond de l'app : halo clair au centre, ardoise sur les bords
+    val glow = Color(0xFF8A9FB5)
+    val slate = Color(0xFF525B6A)
+
+    // Surfaces
+    val bar = Color(0xFF14181E)     // Barres et cadres intérieurs
+    val panel = Color(0xFF303039)   // Carte, feuille, dialogue
+    val raised = Color(0xFF484D58)  // Contrôle posé sur une carte
+    val line = Color(0xFF4C505B)    // Filet décoratif
+    val edge = Color(0xFF6B7684)    // Contour d'une carte
+    val control = Color(0xFF8F9BAB) // Contour d'un champ ou d'une case
 
     // Texte
-    val text = Color(0xFFF5F7FA)
-    val soft = Color(0xFFB3BECC)
-    val ink = Color(0xFF161B22)     // Sur fond blanc ou or
+    val text = Color(0xFFFFFFFF)
+    val soft = Color(0xFFBFC3CB)
+    val ink = Color(0xFF14181E)     // Sur fond blanc ou or
 
     // Identité
-    val gold = Color(0xFFF7BB2A)    // Action principale, prédiction
+    val gold = Color(0xFFF7BB2A)    // Action principale, titres, prédiction
     val active = Color(0xFFFFFFFF)  // Élément sélectionné
-    val brand = Color(0xFFD11E3C)   // Bandeau des réglages
 
-    // Sens. Toujours doublés d'un signe, d'une flèche ou d'une forme.
+    // Paramètres : le rouge du jeu
+    val red = Color(0xFFD21F3C)
+    val redEnd = Color(0xFFBE2E34)
+    val redPanel = Color(0xFF651C2B)
+    val redDeep = Color(0xFF491B26)
+    val redSoft = Color(0xFFD8C6CA)
+    val redSwitch = Color(0xFF9A6D78)
+
+    // Sens. Le rouge vif du jeu sert aux aplats ; en texte fin il est éclairci pour rester lisible.
     val gain = Color(0xFF4ADE80)
-    val loss = Color(0xFFFF6B70)
+    val loss = Color(0xFFFF6478)
+    val lossFill = Color(0xFFFF0033)
     val warn = Color(0xFFFF9F43)
 
     // Saisons comparées (≥ 6,5:1 sur panel), dans cet ordre
@@ -60,17 +79,25 @@ internal object Tone {
         delta > 0 -> gain
         else -> loss
     }
+
+    /** Même sens que [of], pour une barre, une bougie ou une case. */
+    fun fill(delta: Int): Color = if (delta == 0) soft else if (delta > 0) gain else lossFill
 }
 
-/** Teinte du métal de chaque ligue, mesurée sur les logos puis éclaircie pour rester lisible en texte. */
-internal fun rankTone(rankName: String): Color = when (rankName.substringBefore(" ")) {
-    "Bronze" -> Color(0xFFC99A77)
-    "Silver" -> Color(0xFFC3C8D0)
-    "Gold" -> Color(0xFFDDB866)
-    "Platinum" -> Color(0xFFD5D0C6)
-    "Diamond" -> Color(0xFF8CC0E6)
-    "Ruby" -> Color(0xFFF0687F)
-    else -> Color(0xFFB3BECC)
+/** Reflet métallique de chaque ligue, mesuré sur les logos : nom du rang, score et jauge. */
+internal class RankColors(private val light: Color, private val base: Color) {
+    val text get() = Brush.verticalGradient(listOf(light, base))
+    val bar get() = Brush.horizontalGradient(listOf(base, light))
+}
+
+internal fun rankColors(rankName: String): RankColors = when (rankName.substringBefore(" ")) {
+    "Bronze" -> RankColors(Color(0xFFE3CEB7), Color(0xFFB98A68))
+    "Silver" -> RankColors(Color(0xFFEEF1F3), Color(0xFFB4B7BD))
+    "Gold" -> RankColors(Color(0xFFF0E3B4), Color(0xFFC9A455))
+    "Platinum" -> RankColors(Color(0xFFF2F0EC), Color(0xFFB3AEA6))
+    "Diamond" -> RankColors(Color(0xFFDDEFFA), Color(0xFF7FB3DA))
+    "Ruby" -> RankColors(Color(0xFFF08B9C), Color(0xFFE0405A))
+    else -> RankColors(Color.White, Color(0xFFBFC3CB))
 }
 
 /** Espacements, formes et textes. */
@@ -81,7 +108,7 @@ internal object Ui {
     val md = 12.dp
     val lg = 16.dp
     val xl = 24.dp
-    val section = 32.dp   // Entre deux sections d'un écran
+    val gap = 12.dp       // Entre deux cartes
     val screenH = 16.dp   // Marge latérale des écrans
     val touch = 48.dp     // Zone tactile minimale
 
@@ -92,6 +119,7 @@ internal object Ui {
     // Mouvement : court, sans rebond. Compose suit le réglage Android « supprimer les animations ».
     const val FAST = 120
     const val NORMAL = 220
+    const val SLIDE = 300 // Glissement d'une page entière
 
     // Textes. Barlow Condensed : titres, libellés, chiffres. [read] (police du système) : phrases à lire.
     private const val TNUM = "tnum" // Chiffres de largeur fixe : les scores ne bougent pas
@@ -110,6 +138,12 @@ internal object Ui {
     val read = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp)
 }
 
+/** Fond des menus du jeu. Le halo suit la taille de l'écran : il s'arrête toujours au bord du haut et du bas. */
+internal fun Modifier.gameBackground(): Modifier = drawWithCache {
+    val halo = Brush.radialGradient(listOf(Tone.glow, Tone.slate), radius = size.maxDimension / 2)
+    onDrawBehind { drawRect(halo) }
+}
+
 /** Thème Material aux couleurs de l'app : dialogues, calendrier, menus et champs suivent la même police. */
 @Composable
 internal fun FinalsTheme(content: @Composable () -> Unit) {
@@ -117,7 +151,7 @@ internal fun FinalsTheme(content: @Composable () -> Unit) {
         colorScheme = darkColorScheme(
             primary = Tone.gold, onPrimary = Tone.ink, primaryContainer = Tone.raised, onPrimaryContainer = Tone.text,
             secondary = Tone.soft, onSecondary = Tone.ink, secondaryContainer = Tone.raised, onSecondaryContainer = Tone.text,
-            background = Tone.base, onBackground = Tone.text,
+            background = Tone.slate, onBackground = Tone.text,
             surface = Tone.panel, onSurface = Tone.text, surfaceVariant = Tone.raised, onSurfaceVariant = Tone.soft,
             surfaceContainer = Tone.panel, surfaceContainerHigh = Tone.panel, surfaceContainerHighest = Tone.raised,
             surfaceContainerLow = Tone.panel, surfaceTint = Color.Transparent,

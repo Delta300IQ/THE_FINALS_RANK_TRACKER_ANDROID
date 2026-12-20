@@ -34,3 +34,8 @@ internal fun formatDateTime(timestamp: Long, isEnglish: Boolean): String {
     val sdf = SimpleDateFormat(pattern, locale)
     return sdf.format(Date(timestamp))
 }
+
+// Un match rapporte ou coûte des RS selon la place finale et le seed : on compte des gains et des pertes, pas des victoires.
+internal fun Strings.gains(n: Int) = (if (isSingular(n)) gainOne else gainMany).format(n)
+internal fun Strings.losses(n: Int) = (if (isSingular(n)) lossOne else lossMany).format(n)
+private fun Strings.isSingular(n: Int) = n == 1 || (n == 0 && !isEnglish)

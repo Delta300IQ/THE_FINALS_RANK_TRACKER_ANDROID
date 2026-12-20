@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -39,12 +40,11 @@ import kotlin.math.roundToInt
 // ─────────────────────────────────────────────────────────────
 // Accueil : où j'en suis, où je vais, comment se passe la session
 // ─────────────────────────────────────────────────────────────
-private const val FORM_MATCHES = 20
 
 @Composable
 internal fun TabHome(
     entries: List<RankEntry>, previousSeasonEntries: List<RankEntry>?, season: Int, goal: Int?, profile: PlayerProfile?, news: NewsPage?, s: Strings,
-    onAddMatch: () -> Unit, onImport: () -> Unit, onOpenStats: () -> Unit, onPickGoal: () -> Unit, onNews: (NewsPage) -> Unit, onOpenNews: () -> Unit
+    onAddMatch: () -> Unit, onImport: () -> Unit, onPickGoal: () -> Unit, onNews: (NewsPage) -> Unit, onOpenNews: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH).padding(top = Ui.sm, bottom = Ui.xl)) {
@@ -53,32 +53,32 @@ internal fun TabHome(
         } else {
             val rank = entries.last().rank
             val deltas = remember(entries) { entries.map { it.rank }.zipWithNext { a, b -> b - a } }
-            RankHero(rank, deltas.lastOrNull(), season, profile, s)
-            KeyFigures(entries.size, deltas, season == CURRENT_SEASON, s)
-            if (deltas.isNotEmpty()) RecentForm(deltas.takeLast(FORM_MATCHES), s, onOpenStats)
+            Panel {
+                RankHero(rank, deltas.lastOrNull(), season, profile, s)
+                KeyFigures(entries.size, deltas, isOngoing(season), s)
+            }
 
             val now = System.currentTimeMillis()
             val session = remember(entries) { lastSession(entries) }
             if (session != null && now - session.end < 24 * 3_600_000L) {
-                Spacer(Modifier.height(Ui.xl))
+                Spacer(Modifier.height(Ui.gap))
                 SessionPanel(session, live = now - session.end < SESSION_GAP_MS, now = now, s = s)
             }
             val lossesInARow = deltas.asReversed().takeWhile { it < 0 }.size
             if (lossesInARow >= 3) {
-                Spacer(Modifier.height(Ui.sm))
+                Spacer(Modifier.height(Ui.gap))
                 TiltPanel(lossesInARow, s)
             }
-            if (season == CURRENT_SEASON || goal != null) {
-                Spacer(Modifier.height(Ui.sm))
+            if (isOngoing(season) || goal != null) {
+                Spacer(Modifier.height(Ui.gap))
                 GoalPanel(entries, previousSeasonEntries, season, rank, goal, s, onPickGoal)
             }
         }
 
         NewsSection(news, s, onNews, onOpenNews)
-        Spacer(Modifier.height(Ui.lg))
-        Rule()
+        Spacer(Modifier.height(Ui.gap))
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { uriHandler.openUri(DAVG25_URL) },
+            Modifier.fillMaxWidth().panel().clickable(role = Role.Button) { uriHandler.openUri(DAVG25_URL) }.heightIn(min = 56.dp).padding(horizontal = Ui.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(s.top10kLabel, style = Ui.body, color = Tone.text, modifier = Modifier.weight(1f))
@@ -90,7 +90,7 @@ internal fun TabHome(
 /** Saison sans match, commun aux trois onglets : ce qui manque et les deux façons d'y remédier. */
 @Composable
 internal fun EmptyState(image: Int, title: String, text: String?, s: Strings, onAddMatch: () -> Unit, onImport: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = Ui.lg), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().panel().padding(Ui.lg), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(image), null, Modifier.size(168.dp))
         Spacer(Modifier.height(Ui.lg))
         Text(title, style = Ui.title, color = Tone.text, textAlign = TextAlign.Center)
@@ -110,6 +110,7 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
     val globalRank = profile?.globalRank?.takeIf { it > 0 && season == CURRENT_SEASON }
     val rankName = rankNameFor(rank, globalRank)
     val localName = getLocalizedRankName(rankName, s.isEnglish)
+    val metal = rankColors(rankName).text // Nom et score portent la couleur du rang
     // Le compteur ne défile que si le score change sous les yeux (match ajouté), jamais à l'ouverture
     val shownRank by animateIntAsState(rank, tween(500), label = "rs")
 
@@ -125,14 +126,14 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(if (season == CURRENT_SEASON) s.currentRankLabel else s.finalRank, style = Ui.label, color = Tone.soft)
-            Text(localName.uppercase(), style = Ui.title, color = rankTone(rankName))
+            Text(if (isOngoing(season)) s.currentRankLabel else s.finalRank, style = Ui.label, color = Tone.soft)
+            Text(localName.uppercase(), style = Ui.title.copy(brush = metal))
             if (rankName == "Ruby" && globalRank != null) {
                 // Ruby : le classement mondial fait le rang, pas le RS
-                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text)
+                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, brush = metal)
                 Text(formatNum(shownRank) + " RS", style = Ui.number, color = Tone.soft)
             } else Row {
-                FitText(formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline())
+                FitText(formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline(), brush = metal)
                 Text(" RS", style = Ui.heading, color = Tone.soft, modifier = Modifier.alignByBaseline())
             }
             if (lastDelta != null) Delta(lastDelta, Ui.heading, suffix = s.lastMatch)
@@ -150,13 +151,13 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
 private fun LeagueGauge(rankName: String, pct: Int, caption: String) {
     val done = 4 - (rankName.substringAfter(" ").toIntOrNull() ?: 4)
     val fill by animateFloatAsState(pct / 100f, tween(500), label = "palier")
-    val color = rankTone(rankName)
+    val metal = rankColors(rankName).bar
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(4) { i ->
-                Box(Modifier.weight(1f).height(10.dp).background(Tone.raised)) {
+                Box(Modifier.weight(1f).height(10.dp).clip(Ui.radius).background(Tone.raised)) {
                     val part = if (i < done) 1f else if (i == done) fill else 0f
-                    if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(color.copy(alpha = if (i < done) 0.55f else 1f)))
+                    if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(metal, alpha = if (i < done) 0.6f else 1f))
                 }
             }
         }
@@ -169,36 +170,17 @@ private fun LeagueGauge(rankName: String, pct: Int, caption: String) {
 
 @Composable
 private fun KeyFigures(matchCount: Int, deltas: List<Int>, ongoing: Boolean, s: Strings) {
-    // Part des matchs gagnés (RS en hausse), matchs nuls exclus
+    // Part des matchs avec un gain de RS, matchs nuls exclus
     val decided = deltas.filter { it != 0 }
     val winRate = if (decided.isNotEmpty()) (decided.count { it > 0 } * 100f / decided.size).roundToInt() else null
     val last = deltas.lastOrNull() ?: 0
     val streak = deltas.asReversed().takeWhile { (it > 0 && last > 0) || (it < 0 && last < 0) }.size
     Spacer(Modifier.height(Ui.lg))
     Rule()
-    Row(Modifier.fillMaxWidth().padding(vertical = Ui.md), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+    Row(Modifier.fillMaxWidth().padding(top = Ui.md), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
         Figure(s.winRateLabel, winRate?.let(::percent) ?: "—", Modifier.weight(1f))
-        Figure(if (ongoing) s.winStreak else s.lastStreak, if (streak > 0) "$streak " + (if (last > 0) s.winShort else s.lossShort) else "—", Modifier.weight(1f), color = if (streak >= 3) Tone.of(last) else Tone.text)
+        Figure(if (ongoing) s.winStreak else s.lastStreak, if (streak == 0) "—" else if (last > 0) s.gains(streak) else s.losses(streak), Modifier.weight(1f), color = if (streak >= 3) Tone.of(last) else Tone.text)
         Figure(s.matches, formatNum(matchCount), Modifier.weight(1f))
-    }
-    Rule()
-}
-
-@Composable
-private fun RecentForm(deltas: List<Int>, s: Strings, onOpenStats: () -> Unit) {
-    val net = deltas.sum()
-    Column(
-        Modifier.fillMaxWidth().clickable(onClickLabel = s.tabStats, role = Role.Button, onClick = onOpenStats)
-            .semantics(mergeDescendants = true) {}.padding(vertical = Ui.md)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (deltas.size > 1) s.formTitle.format(deltas.size) else s.lastMatch.replaceFirstChar { it.uppercase() }, style = Ui.body, color = Tone.text, modifier = Modifier.weight(1f))
-            Delta(net)
-            Text(" RS", style = Ui.label, color = Tone.soft)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Tone.soft)
-        }
-        Spacer(Modifier.height(Ui.sm))
-        FormChart(deltas)
     }
 }
 
@@ -213,9 +195,10 @@ private fun SessionPanel(session: GameSession, live: Boolean, now: Long, s: Stri
             }
             Text(if (session.matches == 1) s.sessionOneMatch.format(whenText) else s.sessionMatches.format(session.matches, whenText), style = Ui.label, color = Tone.soft)
         }
+        Spacer(Modifier.width(Ui.md))
         Column(horizontalAlignment = Alignment.End) {
             Delta(session.net, Ui.figure)
-            Text(s.sessionRecord.format(session.wins, session.losses), style = Ui.label, color = Tone.soft)
+            Text(s.gains(session.gains) + " · " + s.losses(session.losses), style = Ui.label, color = Tone.soft)
         }
     }
 }
@@ -236,12 +219,12 @@ private fun TiltPanel(losses: Int, s: Strings) {
 private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, season: Int, rank: Int, goal: Int?, s: Strings, onPick: () -> Unit) {
     val ctx = LocalContext.current
     // Simulation Monte-Carlo (docs/PREDICTION.md), hors du thread principal
-    val history = remember(entries, previous, season) { if (season == CURRENT_SEASON) buildMatchHistory(entries, previous) else null }
+    val history = remember(entries, previous, season) { if (isOngoing(season)) buildMatchHistory(entries, previous) else null }
     val forecast by produceState<GoalForecast?>(null, history, goal, rank) {
         value = null
         if (history != null && goal != null && goal > rank) value = withContext(Dispatchers.Default) {
             val pace = matchesPerDay(entries)
-            val left = daysUntilSeasonEnd(ctx)?.let { d -> pace?.let { (it * d).toInt() } }
+            val left = daysUntilSeasonEnd(ctx, season)?.let { d -> pace?.let { (it * d).toInt() } }
             forecastGoal(history, rank, goal, loadRsCurve(ctx), matchesLeft = left)
         }
     }
@@ -251,9 +234,9 @@ private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, seas
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (goal == null) {
-            Text(s.rankGoalPlaceholder, style = Ui.body, color = Tone.gold, modifier = Modifier.weight(1f))
+            Text(s.rankGoalPlaceholder, style = Ui.heading, color = Tone.gold, modifier = Modifier.weight(1f))
         } else {
-            val tier = RANK_TIERS.lastOrNull { goal >= it.first }?.second ?: rankNameFor(goal)
+            val tier = goalTier(goal)
             val reached = rank >= goal
             if (reached) Image(painterResource(R.drawable.namatama_objectif), null, Modifier.size(56.dp)) else Emblem(rankLogoForTier(tier), 56.dp)
             Spacer(Modifier.width(Ui.md))
@@ -267,7 +250,7 @@ private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, seas
                     // « Hors de portée » ne s'affiche que si les chances sont vraiment faibles : les deux phrases se contrediraient
                     if (f == null || f.median != null || chance == null || chance < 0.1) Text(
                         when {
-                            history == null -> if (season == CURRENT_SEASON) s.forecastNotEnough else s.rankGoalNotEnoughData
+                            history == null -> if (isOngoing(season)) s.forecastNotEnough else s.rankGoalNotEnoughData
                             f == null -> "…"
                             f.median == null -> s.goalUnlikely
                             f.high != null -> s.goalRange.format(f.low ?: f.median, f.median, f.high)
@@ -298,7 +281,10 @@ internal fun GoalSheet(rank: Int?, goal: Int?, s: Strings, onSave: (Int) -> Unit
                 ) {
                     Emblem(rankLogoForTier(name), 40.dp)
                     Spacer(Modifier.width(Ui.md))
-                    Text(getLocalizedRankName(name, s.isEnglish), style = Ui.body, color = if (on) Tone.ink else Tone.text, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(getLocalizedRankName(name, s.isEnglish), style = Ui.body, color = if (on) Tone.ink else Tone.text)
+                        if (name == "Ruby") Text((if (rubyKnown) s.rubyCutoff else s.rubyEstimate).format(formatNum(threshold)), style = Ui.caption, color = if (on) Tone.ink else Tone.soft)
+                    }
                     Text(if (rank != null) "+" + formatNum(threshold - rank) + " RS" else formatNum(threshold) + " RS", style = Ui.number, color = if (on) Tone.ink else Tone.soft)
                 }
             }
@@ -306,7 +292,7 @@ internal fun GoalSheet(rank: Int?, goal: Int?, s: Strings, onSave: (Int) -> Unit
     }
 }
 
-// ── Actus : une ligne, en bas. Le détail vit dans son propre écran. ──
+// ── Actus : une carte, en bas. Le détail vit dans son propre écran. ──
 @Composable
 private fun NewsSection(news: NewsPage?, s: Strings, onNews: (NewsPage) -> Unit, onOpen: () -> Unit) {
     val ctx = LocalContext.current
@@ -319,8 +305,9 @@ private fun NewsSection(news: NewsPage?, s: Strings, onNews: (NewsPage) -> Unit,
         }
     }
     val latest = news?.articles?.firstOrNull() ?: return
-    Spacer(Modifier.height(Ui.section))
-    SectionTitle(s.newsTitle)
-    Spacer(Modifier.height(Ui.xs))
-    NewsPreview(latest, s, onOpen)
+    Spacer(Modifier.height(Ui.gap))
+    Column(Modifier.fillMaxWidth().panel().clickable(onClickLabel = s.newsTitle, role = Role.Button, onClick = onOpen).padding(start = Ui.lg, end = Ui.lg, top = Ui.md)) {
+        SectionTitle(s.newsTitle)
+        NewsPreview(latest, s)
+    }
 }

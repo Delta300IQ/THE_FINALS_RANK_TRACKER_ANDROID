@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -18,12 +19,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -65,47 +64,43 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, s: Strings) {
     var picked by remember(entries) { mutableStateOf<Pair<Long, Long>?>(null) } // numéro du jour, date à afficher
     val longDate = remember(locale) { SimpleDateFormat(if (s.isEnglish) "EEEE, MMMM d" else "EEEE d MMMM", locale) }
     val monthName = remember(locale) { SimpleDateFormat("MMMM yyyy", locale) }
-    val today = epochDay(System.currentTimeMillis())
-    val cell = 28.dp // Case de 24 dp et 2 dp de marge tactile tout autour
+    val cell = 26.dp // Case de 22 dp et 2 dp de marge tactile tout autour
+    val head = 24.dp
+    val square = RoundedCornerShape(3.dp)
 
     Row(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(top = 24.dp)) {
+        Column(Modifier.padding(top = head + 4.dp)) { // 4 dp : marge intérieure du cadre des mois
             (if (s.isEnglish) DAY_LABELS_EN else DAY_LABELS_FR).forEach {
                 Box(Modifier.height(cell).padding(end = Ui.sm), contentAlignment = Alignment.CenterStart) { Text(it, style = Ui.caption, color = Tone.soft) }
             }
         }
         // Le mois le plus récent d'abord ; la colonne des jours reste visible
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState(Int.MAX_VALUE)), horizontalArrangement = Arrangement.spacedBy(Ui.lg)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState(Int.MAX_VALUE)), horizontalArrangement = Arrangement.spacedBy(Ui.md)) {
             months.forEach { (year, month) ->
                 val first = remember(year, month) { Calendar.getInstance().apply { clear(); set(year, month, 1) } }
                 val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7 // 0 = lundi
                 val count = first.getActualMaximum(Calendar.DAY_OF_MONTH)
                 Column {
-                    Text(monthName.format(first.time).replaceFirstChar { it.uppercase() }, style = Ui.label, color = Tone.text, maxLines = 1, modifier = Modifier.height(24.dp))
-                    Row {
+                    Text(monthName.format(first.time).uppercase(), style = Ui.caption.copy(fontWeight = FontWeight.Bold), color = Tone.soft, maxLines = 1, modifier = Modifier.height(head))
+                    Row(Modifier.background(Tone.raised.copy(alpha = 0.2f), Ui.radius).border(1.dp, Tone.edge.copy(alpha = 0.5f), Ui.radius).padding(4.dp)) {
                         repeat((count + offset + 6) / 7) { week ->
                             Column {
                                 repeat(7) { d ->
                                     val dom = week * 7 + d - offset + 1
                                     val millis = remember(year, month, dom) { Calendar.getInstance().apply { clear(); set(year, month, dom, 12, 0) }.timeInMillis }
                                     val key = epochDay(millis)
-                                    // Les jours à venir restent vides : ce ne sont pas des jours sans match
-                                    if (dom !in 1..count || key > today) Spacer(Modifier.size(cell)) else {
+                                    // Case pâle hors du mois : la grille reste rectangulaire
+                                    if (dom !in 1..count) Box(Modifier.size(cell).padding(2.dp).background(Tone.raised.copy(alpha = 0.2f), square)) else {
                                         val day = days[key]
                                         val on = picked?.first == key
                                         val label = longDate.format(Date(millis)) + " : " + (if (day == null) s.legendNone else "${day.matches} ${s.matches}, ${signed(day.net)} RS")
-                                        val fill = when {
-                                            day == null -> Tone.panel
-                                            day.net == 0 -> Tone.raised
-                                            else -> lerp(Tone.raised, Tone.of(day.net), 0.3f + 0.7f * abs(day.net) / top)
-                                        }
+                                        val fill = if (day == null || day.net == 0) Tone.raised else Tone.fill(day.net).copy(alpha = 0.2f + 0.8f * abs(day.net) / top)
                                         Box(
                                             Modifier.size(cell)
                                                 .semantics { contentDescription = label; this.selected = on }
                                                 .clickable(role = Role.Button) { picked = if (on) null else key to millis }
-                                                .padding(2.dp).background(fill, Ui.radius)
-                                                .then(if (on) Modifier.border(2.dp, Tone.active, Ui.radius) else Modifier)
-                                                .drawBehind { if (day != null && day.net < 0) lossMark() }
+                                                .padding(2.dp).background(fill, square)
+                                                .then(if (on) Modifier.border(1.5.dp, Tone.active, square) else Modifier)
                                         )
                                     }
                                 }
@@ -116,38 +111,17 @@ internal fun CalendarHeatmap(entries: List<RankEntry>, s: Strings) {
             }
         }
     }
-    Spacer(Modifier.height(Ui.md))
-    // Légende, remplacée par le détail du jour touché
-    Box(Modifier.heightIn(min = 24.dp), contentAlignment = Alignment.CenterStart) {
-        val p = picked
-        if (p == null) Row(horizontalArrangement = Arrangement.spacedBy(Ui.lg)) {
-            Legend(Tone.gain, s.gainWord)
-            Legend(Tone.loss, s.lossWord, loss = true)
-            Legend(Tone.panel, s.legendNone)
-        } else Row(verticalAlignment = Alignment.CenterVertically) {
-            val day = days[p.first]
-            Text(
-                longDate.format(Date(p.second)).replaceFirstChar { it.uppercase() } + " · " + (if (day == null) s.legendNone else "${day.matches} " + s.matches.lowercase()),
-                style = Ui.body, color = Tone.text
-            )
-            if (day != null) {
-                Spacer(Modifier.width(Ui.md))
-                Delta(day.net)
+    // Détail du jour touché
+    picked?.let { (key, millis) ->
+        val day = days[key]
+        Spacer(Modifier.height(Ui.md))
+        Row(Modifier.fillMaxWidth().background(Tone.bar, Ui.radius).padding(Ui.md), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(longDate.format(Date(millis)).replaceFirstChar { it.uppercase() }, style = Ui.body, color = Tone.text)
+                Text(if (day == null) s.legendNone else "${day.matches} " + s.matches.lowercase(), style = Ui.label, color = Tone.soft)
             }
+            if (day != null) Delta(day.net)
         }
-    }
-}
-
-/** Trait « − » des jours perdants : lisible sans distinguer le rouge du vert. */
-private fun DrawScope.lossMark() =
-    drawRect(Tone.base, Offset(size.width * 0.28f, size.height / 2 - 1.dp.toPx()), Size(size.width * 0.44f, 2.dp.toPx()))
-
-@Composable
-private fun Legend(color: Color, text: String, loss: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(16.dp).background(color, Ui.radius).drawBehind { if (loss) lossMark() })
-        Spacer(Modifier.width(6.dp))
-        Text(text, style = Ui.caption, color = Tone.soft)
     }
 }
 
@@ -159,29 +133,30 @@ internal fun CompareSection(entries: List<RankEntry>, season: Int, allSeasons: M
     var open by rememberSaveable { mutableStateOf(false) }
     var picked by rememberSaveable(stateSaver = intSetSaver) { mutableStateOf(emptySet()) }
     val others = allSeasons.filter { it.key != season && it.value.isNotEmpty() }.keys.sorted()
-    Spacer(Modifier.height(Ui.section))
-    Rule()
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) {
-            open = !open
-            if (open && picked.isEmpty()) picked = others.takeLast(1).toSet() // Saison la plus récente déjà choisie
-        },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SectionTitle(s.compareTitle, Modifier.weight(1f))
-        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = Tone.soft)
+    Spacer(Modifier.height(Ui.gap))
+    Column(Modifier.fillMaxWidth().panel().padding(horizontal = Ui.md)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) {
+                open = !open
+                if (open && picked.isEmpty()) picked = others.takeLast(1).toSet() // Saison la plus récente déjà choisie
+            },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SectionTitle(s.compareTitle, Modifier.weight(1f))
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = Tone.soft)
+        }
+        if (open) {
+            if (others.isEmpty()) Text(s.compareSeasonsNoOthers, style = Ui.read, color = Tone.soft)
+            else CompareBody(entries, season, others, picked.filter { it in others }.toSet(), allSeasons, s) { picked = it }
+            Spacer(Modifier.height(Ui.md))
+        }
     }
-    if (!open) {
-        Rule()
-        return
-    }
-    if (others.isEmpty()) {
-        Text(s.compareSeasonsNoOthers, style = Ui.read, color = Tone.soft)
-        return
-    }
-    val shown = picked.filter { it in others }.toSet()
+}
+
+@Composable
+private fun CompareBody(entries: List<RankEntry>, season: Int, others: List<Int>, shown: Set<Int>, allSeasons: Map<Int, List<RankEntry>>, s: Strings, onPick: (Set<Int>) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
-        others.forEach { n -> Chip(s.season + " $n", n in shown) { picked = if (n in shown) shown - n else shown + n } }
+        others.forEach { n -> Chip(s.season + " $n", n in shown) { onPick(if (n in shown) shown - n else shown + n) } }
     }
     if (shown.isEmpty()) {
         Text(s.compareSeasonsPrompt, style = Ui.read, color = Tone.soft, modifier = Modifier.padding(vertical = Ui.sm))
@@ -270,7 +245,7 @@ private fun CompareRow(label: String, values: List<Int?>, scroll: ScrollState, f
                 // Meilleure valeur de la ligne : graisse et couleur, les autres restent en retrait
                 Box(Modifier.width(columnWidth), contentAlignment = Alignment.CenterEnd) {
                     Text(
-                        v?.let(format) ?: "—", style = if (wins) Ui.number else Ui.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                        v?.let(format) ?: "—", style = if (wins) Ui.number else Ui.body.copy(fontWeight = FontWeight.Normal),
                         color = if (wins) Tone.ink else Tone.text, maxLines = 1, softWrap = false,
                         modifier = if (wins) Modifier.background(Tone.active, Ui.radius).padding(horizontal = 6.dp) else Modifier
                     )

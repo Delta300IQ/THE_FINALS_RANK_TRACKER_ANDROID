@@ -13,6 +13,7 @@
     <string name="chooseSeason">Choisir la saison</string>
     <string name="live">En cours</string>
     <string name="seasonEnded">Terminée</string>
+    <string name="seasonUpcoming">À venir</string>
     <string name="daysLeftOne">1 jour restant</string>
     <string name="daysLeftMany">%1$d jours restants</string>
 
@@ -33,8 +34,6 @@
     <string name="matches">Matchs</string>
     <string name="matchN">Match %1$d</string>
     <string name="today">Aujourd\'hui</string>
-    <string name="thisWeek">Semaine</string>
-    <string name="thisMonth">Mois</string>
     <string name="mmDdYyyyHh">dd/MM/yyyy HH:mm</string>
 
     <!-- Accueil -->
@@ -43,19 +42,19 @@
     <string name="worldRank">%1$s au classement mondial</string>
     <string name="rsToRank">%1$s RS avant %2$s</string>
     <string name="lastMatch">dernier match</string>
-    <string name="winRateLabel">Taux de victoire</string>
+    <string name="winRateLabel">Taux de gain</string>
     <string name="winStreak">Série en cours</string>
     <string name="lastStreak">Dernière série</string>
-    <string name="winShort">V</string>
-    <string name="lossShort">D</string>
-    <string name="formTitle">%1$d derniers matchs</string>
+    <string name="gainOne">%1$d gain</string>
+    <string name="gainMany">%1$d gains</string>
+    <string name="lossOne">%1$d perte</string>
+    <string name="lossMany">%1$d pertes</string>
     <string name="sessionLive">Session en cours</string>
     <string name="sessionLast">Dernière session</string>
     <string name="sessionMatches">en %1$s matchs %2$s</string>
     <string name="sessionOneMatch">en 1 match %1$s</string>
-    <string name="sessionRecord">%1$sV · %2$sD</string>
     <string name="tiltWarning">Alerte tilt</string>
-    <string name="lossesInARow">%1$s défaites d\'affilée. Une petite pause pourrait sauver ton rang.</string>
+    <string name="lossesInARow">%1$s pertes d\'affilée. Une petite pause pourrait sauver ton rang.</string>
     <string name="top10kLabel">Voir le classement Top 10 000</string>
     <string name="noMatchThisSeason">Aucun match cette saison</string>
     <string name="addYourCurrentRank">Saisis ton Rank Score actuel pour commencer, ou importe ton historique si tu es dans le Top 10 000.</string>
@@ -74,6 +73,8 @@
     <string name="goalRange">Le plus probable : ~%2$d matchs (%1$d à %3$d)</string>
     <string name="goalRangeOpen">Le plus probable : ~%1$d matchs, peut-être bien plus</string>
     <string name="goalChance">%1$d %% de chances avant la fin de saison</string>
+    <string name="rubyCutoff">500e du classement : %1$s RS</string>
+    <string name="rubyEstimate">Top 500 : environ %1$s RS</string>
     <string name="goalUnlikely">Hors de portée avec tes résultats actuels</string>
 
     <!-- Saisie d'un match -->
@@ -136,23 +137,28 @@
     <string name="forecastCaption">20 prochains matchs : 8 chances sur 10 de rester dans la zone</string>
     <string name="forecastNotEnough">Prédiction disponible après 10 matchs</string>
     <string name="forecastLabel">estimation</string>
-    <string name="forecastMatchTitle">Match %1$d · estimation</string>
+    <string name="forecastNext">Prochain match · estimation</string>
+    <string name="forecastIn">Dans environ %1$d matchs</string>
     <string name="forecastRange">%1$s à %2$s RS</string>
     <string name="forecastLikely">Le plus probable : %1$s RS</string>
     <string name="forecastHow">Comment marche la prédiction</string>
-    <string name="forecastHint">Simulée à partir de ton taux de victoire récent et de tes vrais gains, corrigés selon le rang : plus tu montes, moins tu gagnes. C\'est une tendance, pas une promesse.</string>
+    <string name="forecastHint">Simulée à partir de ton taux de gain récent et de tes vrais gains, corrigés selon le rang : plus tu montes, moins tu gagnes. C\'est une tendance, pas une promesse.</string>
 
     <!-- Statistiques -->
     <string name="emptyStats">Ajoute un match pour voir tes statistiques</string>
     <string name="resultsTitle">Bilan</string>
-    <string name="winRateSentence">de matchs gagnés</string>
+    <string name="winRateSentence">de matchs avec un gain</string>
     <string name="perMatch">%1$s RS par match</string>
-    <string name="winsWord">Victoires</string>
-    <string name="lossesWord">Défaites</string>
+    <string name="gainsWord">Gains</string>
+    <string name="lossesWord">Pertes</string>
     <string name="avgRs">RS moyen</string>
     <string name="biggest">Le plus gros</string>
     <string name="longestStreakLabel">Plus longue série</string>
     <string name="progressTitle">Progression</string>
+    <string name="progressTodayLabel">Progression du jour</string>
+    <string name="progressWeekLabel">Progression de la semaine</string>
+    <string name="progressMonthLabel">Progression du mois</string>
+    <string name="progressSeasonLabel">Progression de la saison (totale)</string>
     <string name="avgStatsByTag">Par tag</string>
     <string name="avgGain">Gain moyen</string>
     <string name="avgLoss">Perte moyenne</string>
@@ -162,8 +168,6 @@
     <string name="performanceByTimeTitle">Selon le jour et l\'heure</string>
     <string name="perSlotCaption">RS moyen par match</string>
     <string name="activity">Activité</string>
-    <string name="gainWord">Gain</string>
-    <string name="lossWord">Perte</string>
     <string name="legendNone">Aucun match</string>
     <string name="compareTitle">Comparer des saisons</string>
     <string name="compareSeasonsPrompt">Choisis au moins une saison.</string>
@@ -172,8 +176,8 @@
     <string name="compTableFinal">Dernier RS</string>
     <string name="compTableNet">Progression</string>
     <string name="compTableAvgMatch">RS par match</string>
-    <string name="bestWinStreakLabel">Victoires de suite</string>
-    <string name="bestLoseStreakLabel">Défaites de suite</string>
+    <string name="bestWinStreakLabel">Gains de suite</string>
+    <string name="bestLoseStreakLabel">Pertes de suite</string>
     <string name="compBestNote">Bloc blanc : meilleure valeur de la ligne.</string>
 
     <!-- Historique -->

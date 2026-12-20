@@ -15,10 +15,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,6 +95,7 @@ fun RankTrackerApp() = FinalsTheme {
     setNumberLocale(isEnglish) // Format des nombres selon la langue de l'app
     val s = if (isEnglish) EN else FR
     val entries = allSeasons[season] ?: emptyList()
+    val goal = goals[season]?.let { goalRs(it, season) }
 
     fun saveAll(next: Map<Int, List<RankEntry>>) {
         allSeasons = next
@@ -112,7 +111,7 @@ fun RankTrackerApp() = FinalsTheme {
     fun saveProfile(p: PlayerProfile) { profile = p; savePlayerProfile(context, p) }
     fun saveTags(tags: List<String>) { customTags = tags; saveCustomTags(context, tags) }
     fun saveGoal(threshold: Int?) {
-        goals = if (threshold != null) goals + (season to threshold) else goals - season
+        goals = if (threshold != null) goals + (season to goalToSave(threshold)) else goals - season
         saveRankGoals(context, goals)
         showGoal = false
     }
@@ -130,13 +129,16 @@ fun RankTrackerApp() = FinalsTheme {
         }
     }
     LaunchedEffect(Unit) { if (autoSync && player != null) sync = Sync.SILENT }
+    // Seuil Ruby : lu seulement quand il sert (choix d'un objectif, objectif Ruby, ou joueur au sommet)
+    val needsRuby = showGoal || goals[season] == RUBY_FALLBACK || (entries.lastOrNull()?.rank ?: 0) >= 45_000
+    LaunchedEffect(needsRuby, showGoal) { if (needsRuby) refreshRubyRs(context) }
 
     // Retour système : ferme ce qui est ouvert, puis revient à l'accueil, puis quitte
     BackHandler(enabled = !showSplash && (showSettings || showNews || tab != AppTab.HOME)) {
         if (showSettings) showSettings = false else if (showNews) showNews = false else tab = AppTab.HOME
     }
 
-    Box(Modifier.fillMaxSize().background(Tone.base)) {
+    Box(Modifier.fillMaxSize().gameBackground()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(season, allSeasons, syncing = sync != Sync.IDLE, s = s, onSeason = { season = it; saveSelectedSeason(context, it) }) { showSettings = true }
             // Chaque onglet garde sa position de défilement et ses filtres
@@ -144,15 +146,19 @@ fun RankTrackerApp() = FinalsTheme {
             AnimatedContent(
                 targetState = tab to season, modifier = Modifier.weight(1f).fillMaxWidth(), label = "onglet",
                 contentAlignment = Alignment.TopCenter,
-                transitionSpec = { fadeIn(tween(Ui.FAST)) togetherWith fadeOut(tween(Ui.FAST / 2)) }
+                transitionSpec = {
+                    val (toTab, toSeason) = targetState
+                    val (fromTab, fromSeason) = initialState
+                    slidePages(forward = if (toSeason != fromSeason) toSeason > fromSeason else toTab > fromTab)
+                }
             ) { (shownTab, shownSeason) ->
                 val shown = allSeasons[shownSeason] ?: emptyList()
-                val goal = goals[shownSeason]
+                val goal = goals[shownSeason]?.let { goalRs(it, shownSeason) }
                 kept.SaveableStateProvider("$shownTab$shownSeason") {
                     Box(Modifier.readable()) { when (shownTab) {
                         AppTab.HOME -> TabHome(
                             shown, allSeasons[shownSeason - 1], shownSeason, goal, profile, news, s,
-                            onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onOpenStats = { tab = AppTab.STATS }, onPickGoal = { showGoal = true },
+                            onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onPickGoal = { showGoal = true },
                             onNews = { news = it }, onOpenNews = { showNews = true }
                         )
                         AppTab.STATS -> TabStats(
@@ -171,8 +177,9 @@ fun RankTrackerApp() = FinalsTheme {
             BottomBar(tab, s, onTab = { tab = it }) { sheet = ADD }
         }
 
-        val enter = slideInVertically(tween(Ui.NORMAL)) { it }
-        val exit = slideOutVertically(tween(Ui.NORMAL)) { it }
+        // Les pages arrivent par la droite et repartent par la droite
+        val enter = slideInHorizontally(tween(Ui.SLIDE)) { it }
+        val exit = slideOutHorizontally(tween(Ui.SLIDE)) { it }
         AnimatedVisibility(showNews && news != null, enter = enter, exit = exit) {
             news?.let { page -> NewsScreen(page, s, onRefreshed = { news = it }) { showNews = false } }
         }
@@ -208,7 +215,7 @@ fun RankTrackerApp() = FinalsTheme {
                 onAddCustomTag = { if (it !in customTags) saveTags(customTags + it) }, onDeleteCustomTag = { saveTags(customTags - it) }
             )
         }
-        if (showGoal) GoalSheet(entries.lastOrNull()?.rank, goals[season], s, onSave = ::saveGoal, onClear = { saveGoal(null) }) { showGoal = false }
+        if (showGoal) GoalSheet(entries.lastOrNull()?.rank, goal, s, onSave = ::saveGoal, onClear = { saveGoal(null) }) { showGoal = false }
         if (showName) NameDialog(profile?.name ?: "", s, onDismiss = { showName = false }) {
             saveProfile((profile ?: PlayerProfile("", null, null)).copy(name = it))
             showName = false

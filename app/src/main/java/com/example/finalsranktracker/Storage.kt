@@ -29,6 +29,7 @@ internal const val KEY_AUTO_UPDATE = "auto_update_startup"
 internal const val KEY_CHART_TYPE = "chart_type"
 internal const val KEY_LAST_GITHUB_CHECK = "last_github_check"
 internal const val KEY_SNOOZE_GITHUB = "snooze_github"
+internal const val KEY_RUBY_RS = "ruby_rs" // "saison:RS du 500e:date de lecture"
 
 private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

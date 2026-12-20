@@ -64,6 +64,9 @@ Trois pistes comparées :
 - Le rouge du jeu devient un bandeau de tête dans les Réglages ; les lignes passent sur fond neutre.
 - L'emblème du rang porte seul l'effet métal ; le RS est blanc, sans dégradé.
 
+> **Révisé après les avis de Victor (20/12/2026)** : le fond uni faisait générique. Retour au dégradé et aux cartes sombres du jeu,
+> voir « Avis de Victor ». Le contraste est garanti autrement : aucun texte fin n'est posé directement sur le dégradé.
+
 ## Système de design
 
 Code : `ui/Design.kt` (jetons), `ui/Components.kt` (composants), `ui/Icons.kt` (icônes). Voir `docs/DESIGN_SYSTEM.md`.
@@ -84,6 +87,36 @@ Planches avant / après (données de démonstration) : `docs/refonte/`.
 | Actus | page de lecture, aperçu d'une ligne sur l'accueil | 14 |
 | Démarrage | 1,2 s, un appui le passe, plus de fausse barre de progression | 20 |
 
+## Avis de Victor (20/12/2026)
+
+29 changements jugés : 17 gardés tels quels, 8 à retoucher, 4 refusés. Le tableau ci-dessus décrit la première version ; voici ce qui prime.
+
+| Sujet | Décision appliquée |
+|---|---|
+| Fond | dégradé ardoise du jeu et cartes sombres, comme en 2.1.4 |
+| 20 derniers matchs | carte retirée de l'accueil |
+| Progression | ancienne liste dans un cadre sombre : jour, semaine, mois, saison |
+| Calendrier d'activité | ancienne présentation : mois encadrés, jours vides gris, vert ou rouge selon le RS, détail dessous |
+| Graphique | bougies toujours pleines |
+| Rang | nom, score et jauge à la couleur du rang ; jauge en 4 parts conservée |
+| Paramètres | rouge du jeu, avec la nouvelle disposition et les icônes |
+| Bilan | barre rouge pleine ; gains et pertes au lieu de victoires et défaites, dans toute l'app |
+| Heures | 24 h en français et en anglais |
+| Jour et heure | barres arrondies |
+| Estimation | « Dans environ N matchs » au lieu du numéro du match |
+| Objectif Ruby | RS du 500e joueur lu dans le classement, au lieu de 55 000 fixe |
+| Transitions | glissement entre les onglets, les saisons, les pages et les articles |
+| Nouvelle saison | plus d'avertissement « saison terminée » quand on ajoute un match à une saison à venir |
+
+### Seuil Ruby
+
+- Source : `GET …/api/vaiiya/leaderboard/` sur davg25.com, le site déjà utilisé par l'import. Trié par place, saison dans l'en-tête `X-SeasonId`.
+- Le 20/12/2026 : 500e joueur à 53 709 RS, 501e à 53 688 RS (Diamant I). L'ancienne valeur fixe surestimait l'objectif de 1 291 RS.
+- Lecture arrêtée au 500e, au plus une fois par heure, et seulement si elle sert : choix d'un objectif, objectif Ruby, ou joueur à 45 000 RS et plus.
+- Hors ligne ou si le format change : dernier seuil connu, sinon « environ 55 000 RS ».
+- Un objectif Ruby reste enregistré avec 55 000 : les sauvegardes restent lisibles par les anciennes versions, et inversement.
+- Être Ruby demande toujours une place dans les 500 premiers : la règle de rang n'a pas changé.
+
 ## Changements de comportement
 
 Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.
@@ -100,7 +133,8 @@ Indispensables à la refonte ou corrections de défauts. Aucune fonction retiré
 
 ## Inchangé, vérifié par comparaison avec 2.1.4
 
-`Prediction.kt`, `Stats.kt`, `Storage.kt`, `Reminders.kt`, `DavG25Import.kt`, `PatchNotes.kt`, `NewsMedia.kt`, le manifeste et les dépendances : aucune ligne modifiée.
+`Prediction.kt`, `Stats.kt`, `PatchNotes.kt`, `NewsMedia.kt`, le manifeste et les dépendances : aucune ligne modifiée.
+Le seuil Ruby a demandé un ajout dans `DavG25Import.kt` (lecture du classement), `Storage.kt` (une clé de préférence) et `Reminders.kt` (objectif et vocabulaire des notifications) ; l'import, les sauvegardes et les horaires des rappels n'ont pas bougé.
 Mêmes données au même instant dans les deux versions : mêmes moyennes par jour et par moment de la journée.
 
 ## Tests
@@ -125,6 +159,25 @@ Fluidité avec 1 200 matchs, après un passage de chauffe, sans autre activité 
 
 La 2.1.4 a été mesurée non minifiée : l'écart de 1 ms n'est pas un gain démontré, seulement l'absence de régression visible.
 
+### Après les avis de Victor (20/12/2026)
+
+- Tests unitaires : 18 réussis sur 18, dont 4 nouveaux sur le seuil Ruby. `assembleRelease` réussi, signature et identifiant inchangés, banc d'essai absent.
+- Regardé sur le téléphone : accueil, statistiques, estimation, historique, paramètres, actus, objectif Ruby (53 709 RS lus en direct), saison 13 sans avertissement, saisie, démarrage.
+- Anglais, et 320 dp avec police × 1,3 : quatre débordements trouvés et corrigés (choix de période, en-têtes des tags, valeurs des barres, phrase du bilan).
+- Données importées dans l'app de test : sauvegardées avant les essais, remises après, fichier identique (93 + 40 matchs).
+
+Fluidité, version minifiée :
+
+| Geste | Images en retard | Médiane | 95e centile |
+|---|---|---|---|
+| Historique, 1 200 matchs | 0 sur 937 | 5 ms | 7 ms |
+| Statistiques, 1 200 matchs | 0 sur 271 | 6 ms | 7 ms |
+| Glissement d'onglet, 64 matchs | 33 sur 443 | 13 ms | 24 ms |
+| Glissement des Paramètres | 18 sur 223 | 14 ms | 19 ms |
+
+Le retard des glissements se concentre sur la première image, quand l'écran suivant se construit : 60 à 150 ms juste après l'installation,
+40 à 110 ms une fois l'app optimisée par Android. Le glissement lui-même reste à 60 images par seconde.
+
 ## Audit final contradictoire
 
 Rendu relu comme celui d'un autre. Défauts trouvés à cette étape **et corrigés** :
@@ -135,7 +188,7 @@ Rendu relu comme celui d'un autre. Défauts trouvés à cette étape **et corrig
 - « Hors de portée » affiché à côté de « 36 % de chances » ;
 - jours à venir présentés comme « Aucun match » ; axe Y trop large en vue dézoomée.
 
-Notes sur 10, après corrections. 9 = rien à reprendre ; 10 n'est pas attribué sans essai par d'autres joueurs.
+Notes sur 10 de la première version, avant les avis de Victor (non refaites depuis). 9 = rien à reprendre ; 10 n'est pas attribué sans essai par d'autres joueurs.
 
 | Écran | Esthétique | Lisibilité | Cohérence | Ergonomie | Accessibilité | Densité | Identité | Interaction | Performance |
 |---|---|---|---|---|---|---|---|---|---|
@@ -176,4 +229,5 @@ Pourquoi pas plus :
 - [x] Accueil, graphique, statistiques, historique
 - [x] Paramètres, données, actus, démarrage
 - [x] Vérification visuelle et audit final
+- [x] Avis de Victor appliqués
 - [ ] Numéro de version, notes de version, captures du README, publication : **attendre l'accord de Victor**

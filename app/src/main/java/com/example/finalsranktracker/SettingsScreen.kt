@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -25,9 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -44,7 +48,7 @@ import kotlin.math.abs
 internal const val GITHUB_RELEASES_URL = "https://github.com/Delta300IQ/THE_FINALS_RANK_TRACKER_ANDROID/releases"
 
 // ─────────────────────────────────────────────────────────────
-// Réglages : le rouge du jeu en bandeau, les réglages sur fond neutre pour rester lisibles
+// Réglages : le code couleur du jeu, fond rouge et lignes bordeaux
 // ─────────────────────────────────────────────────────────────
 @Composable
 internal fun SettingsScreen(
@@ -53,19 +57,17 @@ internal fun SettingsScreen(
     onAutoSyncChange: (Boolean) -> Unit, onChartTypeChange: (ChartType) -> Unit, onUpdateFound: () -> Unit,
     onClearSeason: () -> Unit, onNotice: (Notice) -> Unit
 ) {
-    Column(Modifier.screen()) {
-        Row(
-            Modifier.fillMaxWidth().background(Tone.brand).statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = Ui.xs),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, tint = Color.White, onClick = onBack)
-            Text(s.settingsTitle.uppercase(), style = Ui.title, color = Color.White, modifier = Modifier.semantics { heading() })
+    Column(Modifier.screen().background(redBackground).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, onClick = onBack)
+            Text(s.settingsTitle.uppercase(), style = Ui.title, color = Tone.text, modifier = Modifier.semantics { heading() })
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
+        Rule(Modifier.padding(horizontal = Ui.screenH), Color.White.copy(alpha = 0.25f))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.xl)) {
             Group(s.profile) {
                 LinkSetting(s.playerName, profile?.name?.takeIf { it.isNotBlank() } ?: s.notSet, onClick = onEditName)
                 if (profile != null) {
-                    Rule()
+                    Line()
                     ToggleSetting(s.autoUpdateLabel, s.autoUpdateDesc, autoSync, onAutoSyncChange)
                 }
             }
@@ -73,13 +75,13 @@ internal fun SettingsScreen(
                 Column(Modifier.padding(Ui.lg)) {
                     Text(s.languageLabel, style = Ui.body, color = Tone.text)
                     Spacer(Modifier.height(Ui.sm))
-                    Segmented(listOf(false to "Français", true to "English"), s.isEnglish, Modifier.fillMaxWidth(), onLanguageChange)
+                    Segmented(listOf(false to "Français", true to "English"), s.isEnglish, Modifier.fillMaxWidth(), track = Tone.redDeep, onSelect = onLanguageChange)
                     Spacer(Modifier.height(Ui.lg))
                     Text(s.chartTypeLabel, style = Ui.body, color = Tone.text)
                     Spacer(Modifier.height(Ui.sm))
                     ChartStylePicker(chartType, s, onChartTypeChange)
                 }
-                Rule()
+                Line()
                 ToggleSetting(s.splashLabel, null, splash, onSplashChange)
             }
             NotificationGroup(s, onNotice)
@@ -89,26 +91,31 @@ internal fun SettingsScreen(
     }
 }
 
+private val redBackground = Brush.linearGradient(listOf(Tone.red, Tone.redEnd), start = Offset.Zero, end = Offset.Infinite)
+
 // ── Lignes ──────────────────────────────────────────────────
+@Composable
+private fun Line() = Rule(color = Tone.redDeep)
+
 @Composable
 private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     Spacer(Modifier.height(Ui.xl))
-    SectionTitle(title)
+    SectionTitle(title, color = Tone.text)
     Spacer(Modifier.height(Ui.xs))
-    Column(Modifier.fillMaxWidth().panel(), content = content)
+    Column(Modifier.fillMaxWidth().panel(Tone.redPanel, edge = Tone.redDeep), content = content)
 }
 
 @Composable
-private fun LinkSetting(title: String, value: String? = null, color: Color = Tone.text, arrow: Boolean = true, onClick: () -> Unit) {
+private fun LinkSetting(title: String, value: String? = null, icon: ImageVector? = Icons.AutoMirrored.Filled.KeyboardArrowRight, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Ui.lg, vertical = Ui.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = Ui.body, color = color)
-            if (value != null) Text(value, style = Ui.label, color = Tone.soft)
+            Text(title, style = Ui.body, color = Tone.text)
+            if (value != null) Text(value, style = Ui.label, color = Tone.redSoft)
         }
-        if (arrow) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Tone.soft)
+        if (icon != null) Icon(icon, null, tint = Tone.redSoft)
     }
 }
 
@@ -120,9 +127,9 @@ private fun ToggleSetting(title: String, caption: String?, checked: Boolean, onC
     ) {
         Column(Modifier.weight(1f).padding(end = Ui.md)) {
             Text(title, style = Ui.body, color = Tone.text)
-            if (caption != null) Text(caption, style = Ui.label, color = Tone.soft)
+            if (caption != null) Text(caption, style = Ui.label, color = Tone.redSoft)
         }
-        AppSwitch(checked)
+        AppSwitch(checked, red = true)
     }
 }
 
@@ -134,9 +141,9 @@ private fun ChartStylePicker(selected: ChartType, s: Strings, onSelect: (ChartTy
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
         listOf(ChartType.CURVED_LINE to s.chartCurve, ChartType.STRAIGHT_LINE to s.chartLine, ChartType.CANDLESTICK to s.chartCandle).forEach { (type, label) ->
             val on = type == selected
-            val ink = if (on) Tone.ink else Tone.soft
+            val ink = if (on) Tone.ink else Tone.redSoft
             Column(
-                Modifier.weight(1f).clip(Ui.radius).background(if (on) Tone.active else Tone.raised)
+                Modifier.weight(1f).clip(Ui.radius).background(if (on) Tone.active else Tone.redDeep)
                     .selectable(on, role = Role.RadioButton) { onSelect(type) }.padding(Ui.sm),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -147,7 +154,7 @@ private fun ChartStylePicker(selected: ChartType, s: Strings, onSelect: (ChartTy
                     if (type == ChartType.CANDLESTICK) pts.zipWithNext { a, b ->
                         val top = Offset(b.x - step * 0.78f, minOf(a.y, b.y)) // Recentré : la première marche n'a pas de chandelle
                         val body = Size(step * 0.56f, abs(a.y - b.y))
-                        if (b.y < a.y) drawRect(ink, top, body) else drawRect(ink, top, body, style = Stroke(line * 0.75f))
+                        drawRect(ink, top, body, alpha = if (b.y < a.y) 1f else 0.55f)
                     } else {
                         val path = Path()
                         path.moveTo(pts[0].x, pts[0].y)
@@ -186,7 +193,7 @@ private fun NotificationGroup(s: Strings, onNotice: (Notice) -> Unit) {
     }
     Group(s.notifSection) {
         ToggleSetting(s.notifSessionLabel, s.notifSessionDesc, session) { change(setSession, it) }
-        Rule()
+        Line()
         ToggleSetting(s.notifSeasonLabel, s.notifSeasonDesc, seasonEnd) { change(setSeasonEnd, it) }
     }
 }
@@ -218,18 +225,18 @@ private fun DataGroup(s: Strings, season: Int, seasonCount: Int, tools: DataTool
     Group(s.dataSection) {
         LinkSetting(s.backupLabel, if (tree != null) s.backupFolder.format(folderName ?: "?") else s.backupChooseFolder) { folder.launch(null) }
         if (tree != null) {
-            Rule()
-            LinkSetting(s.backupNow, if (last > 0) s.backupLast.format(formatDateTime(last, s.isEnglish)) else s.backupNever, arrow = false, onClick = backupNow)
+            Line()
+            LinkSetting(s.backupNow, if (last > 0) s.backupLast.format(formatDateTime(last, s.isEnglish)) else s.backupNever, icon = Icons.Filled.Refresh, onClick = backupNow)
         }
-        Rule()
+        Line()
         LinkSetting(s.exportButton, s.exportDesc, onClick = tools.export)
-        Rule()
+        Line()
         LinkSetting(s.importButton, s.importDesc, onClick = tools.importFile)
-        Rule()
+        Line()
         LinkSetting(s.emptyHomeImportBtn, s.importWebShort, onClick = tools.importWeb)
         if (seasonCount > 0) {
-            Rule()
-            LinkSetting(s.clearSeason.format(season), s.clearSeasonDesc.format(seasonCount), color = Tone.loss, arrow = false) { confirmClear = true }
+            Line()
+            LinkSetting(s.clearSeason.format(season), s.clearSeasonDesc.format(seasonCount), icon = Icons.Filled.Delete) { confirmClear = true }
         }
     }
     if (confirmClear) AppDialog(
@@ -244,7 +251,7 @@ private fun AboutGroup(s: Strings, onUpdateFound: () -> Unit, onNotice: (Notice)
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     Group(s.aboutSection) {
-        LinkSetting(if (checking) s.checking else s.checkForUpdates, s.versionLabel.format(BuildConfig.VERSION_NAME), arrow = false) {
+        LinkSetting(if (checking) s.checking else s.checkForUpdates, s.versionLabel.format(BuildConfig.VERSION_NAME), icon = Icons.Filled.Refresh) {
             if (!checking) {
                 checking = true
                 scope.launch {
@@ -253,13 +260,13 @@ private fun AboutGroup(s: Strings, onUpdateFound: () -> Unit, onNotice: (Notice)
                 }
             }
         }
-        Rule()
+        Line()
         Column(Modifier.padding(Ui.lg)) {
             Text(s.disclaimerTitle, style = Ui.body, color = Tone.text)
             Spacer(Modifier.height(Ui.xs))
-            Text(s.disclaimerDesc, style = Ui.read, color = Tone.soft)
+            Text(s.disclaimerDesc, style = Ui.read, color = Tone.redSoft)
         }
-        Rule()
+        Line()
         Row(Modifier.padding(Ui.lg), verticalAlignment = Alignment.CenterVertically) {
             Text(s.footer, style = Ui.label, color = Tone.text, modifier = Modifier.weight(1f))
             Image(painterResource(R.drawable.namatama_feedback), null, Modifier.size(88.dp))

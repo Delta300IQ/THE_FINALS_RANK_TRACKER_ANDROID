@@ -14,6 +14,7 @@
     <string name="chooseSeason">Choose a season</string>
     <string name="live">In progress</string>
     <string name="seasonEnded">Ended</string>
+    <string name="seasonUpcoming">Not started yet</string>
     <string name="daysLeftOne">1 day left</string>
     <string name="daysLeftMany">%1$d days left</string>
 
@@ -34,9 +35,7 @@
     <string name="matches">Matches</string>
     <string name="matchN">Match %1$d</string>
     <string name="today">Today</string>
-    <string name="thisWeek">Week</string>
-    <string name="thisMonth">Month</string>
-    <string name="mmDdYyyyHh">MM/dd/yyyy hh:mm a</string>
+    <string name="mmDdYyyyHh">MM/dd/yyyy HH:mm</string>
 
     <!-- Accueil -->
     <string name="currentRankLabel">Current rank</string>
@@ -44,17 +43,17 @@
     <string name="worldRank">World rank %1$s</string>
     <string name="rsToRank">%1$s RS to %2$s</string>
     <string name="lastMatch">last match</string>
-    <string name="winRateLabel">Win rate</string>
+    <string name="winRateLabel">Gain rate</string>
     <string name="winStreak">Current streak</string>
     <string name="lastStreak">Last streak</string>
-    <string name="winShort">W</string>
-    <string name="lossShort">L</string>
-    <string name="formTitle">Last %1$d matches</string>
+    <string name="gainOne">%1$d gain</string>
+    <string name="gainMany">%1$d gains</string>
+    <string name="lossOne">%1$d loss</string>
+    <string name="lossMany">%1$d losses</string>
     <string name="sessionLive">Current session</string>
     <string name="sessionLast">Last session</string>
     <string name="sessionMatches">in %1$s matches %2$s</string>
     <string name="sessionOneMatch">in 1 match %1$s</string>
-    <string name="sessionRecord">%1$sW · %2$sL</string>
     <string name="tiltWarning">Tilt warning</string>
     <string name="lossesInARow">%1$s losses in a row. A short break could save your rank.</string>
     <string name="top10kLabel">See the Top 10,000 leaderboard</string>
@@ -75,6 +74,8 @@
     <string name="goalRange">Most likely in ~%2$d matches (%1$d to %3$d)</string>
     <string name="goalRangeOpen">Most likely in ~%1$d matches, maybe much more</string>
     <string name="goalChance">%1$d%% chance before the season ends</string>
+    <string name="rubyCutoff">500th player: %1$s RS</string>
+    <string name="rubyEstimate">Top 500: about %1$s RS</string>
     <string name="goalUnlikely">Out of reach at your current results</string>
 
     <!-- Saisie d'un match -->
@@ -137,23 +138,28 @@
     <string name="forecastCaption">Next 20 matches: 8 chances in 10 to stay inside the area</string>
     <string name="forecastNotEnough">Prediction available after 10 matches</string>
     <string name="forecastLabel">estimate</string>
-    <string name="forecastMatchTitle">Match %1$d · estimate</string>
+    <string name="forecastNext">Next match · estimate</string>
+    <string name="forecastIn">In about %1$d matches</string>
     <string name="forecastRange">%1$s to %2$s RS</string>
     <string name="forecastLikely">Most likely: %1$s RS</string>
     <string name="forecastHow">How the prediction works</string>
-    <string name="forecastHint">Simulated from your recent win rate and real gains, adjusted for rank: the higher you climb, the less you gain. It is a trend, not a promise.</string>
+    <string name="forecastHint">Simulated from your recent gain rate and real gains, adjusted for rank: the higher you climb, the less you gain. It is a trend, not a promise.</string>
 
     <!-- Statistiques -->
     <string name="emptyStats">Add a match to see your statistics</string>
     <string name="resultsTitle">Results</string>
-    <string name="winRateSentence">of matches won</string>
+    <string name="winRateSentence">of matches with a gain</string>
     <string name="perMatch">%1$s RS per match</string>
-    <string name="winsWord">Wins</string>
+    <string name="gainsWord">Gains</string>
     <string name="lossesWord">Losses</string>
     <string name="avgRs">Average RS</string>
     <string name="biggest">Biggest</string>
     <string name="longestStreakLabel">Longest streak</string>
     <string name="progressTitle">Progress</string>
+    <string name="progressTodayLabel">Today\'s progress</string>
+    <string name="progressWeekLabel">This week\'s progress</string>
+    <string name="progressMonthLabel">This month\'s progress</string>
+    <string name="progressSeasonLabel">Season progress (total)</string>
     <string name="avgStatsByTag">By tag</string>
     <string name="avgGain">Average gain</string>
     <string name="avgLoss">Average loss</string>
@@ -163,8 +169,6 @@
     <string name="performanceByTimeTitle">By day and time</string>
     <string name="perSlotCaption">Average RS per match</string>
     <string name="activity">Activity</string>
-    <string name="gainWord">Gain</string>
-    <string name="lossWord">Loss</string>
     <string name="legendNone">No match</string>
     <string name="compareTitle">Compare seasons</string>
     <string name="compareSeasonsPrompt">Pick at least one season.</string>
@@ -173,8 +177,8 @@
     <string name="compTableFinal">Last RS</string>
     <string name="compTableNet">Progress</string>
     <string name="compTableAvgMatch">RS per match</string>
-    <string name="bestWinStreakLabel">Win streak</string>
-    <string name="bestLoseStreakLabel">Losing streak</string>
+    <string name="bestWinStreakLabel">Gains in a row</string>
+    <string name="bestLoseStreakLabel">Losses in a row</string>
     <string name="compBestNote">White block: best value in the row.</string>
 
     <!-- Historique -->

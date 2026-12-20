@@ -60,7 +60,7 @@ internal fun loadLastAutoBackup(c: Context) = prefs(c).getLong(KEY_LAST_AUTO_BAC
 internal const val SESSION_GAP_MS = 60 * 60 * 1000L
 
 internal data class GameSession(
-    val matches: Int, val net: Int, val wins: Int, val losses: Int,
+    val matches: Int, val net: Int, val gains: Int, val losses: Int,
     val start: Long, val end: Long, val endRank: Int
 )
 
@@ -73,7 +73,7 @@ internal fun lastSession(entries: List<RankEntry>): GameSession? {
     val deltas = (s..e.lastIndex).map { e[it].rank - e[it - 1].rank }
     return GameSession(
         matches = deltas.size, net = e.last().rank - e[s - 1].rank,
-        wins = deltas.count { it > 0 }, losses = deltas.count { it < 0 },
+        gains = deltas.count { it > 0 }, losses = deltas.count { it < 0 },
         start = e[s].timestamp, end = e.last().timestamp, endRank = e.last().rank
     )
 }
@@ -148,8 +148,8 @@ private fun checkSeasonEnd(c: Context, s: Strings, isEnglish: Boolean) {
     if (sent.size == 2 && sent[0].toIntOrNull() == CURRENT_SEASON && (sent[1].toIntOrNull() ?: 99) <= threshold) return
 
     val rank = loadAllSeasons(c)[CURRENT_SEASON]?.maxByOrNull { it.timestamp }?.rank ?: return
-    val goal = loadRankGoals(c)[CURRENT_SEASON]?.takeIf { it > rank }
-    val target = if (goal != null) goal to (RANK_TIERS.lastOrNull { goal >= it.first }?.second ?: rankNameFor(goal))
+    val goal = loadRankGoals(c)[CURRENT_SEASON]?.let { goalRs(it, CURRENT_SEASON) }?.takeIf { it > rank }
+    val target = if (goal != null) goal to goalTier(goal)
                  else RANK_TIERS.firstOrNull { it.first > rank && it.second != "Ruby" }?.let { it.first to it.second }
     val text = if (target != null)
         s.seasonEndNotifText.format(formatNum(target.first - rank), getLocalizedRankName(target.second, isEnglish), days)
@@ -274,7 +274,7 @@ class SessionRecapWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (session.matches < 2) return@withContext Result.success()
         val text = s.sessionNotifText.format(
             signedRs(session.net), session.matches, sessionWhen(session.start, now, s),
-            s.sessionRecord.format(session.wins, session.losses),
+            s.gains(session.gains) + " · " + s.losses(session.losses),
             getLocalizedRankName(rankNameFor(session.endRank), isEnglish)
         )
         postNotification(c, 1001, CH_REMINDERS, s.sessionNotifTitle, text)
@@ -290,6 +290,7 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         setNumberLocale(isEnglish)
         if (loadNotifSeason(c)) {
             refreshSeasonEnd(c)
+            if (loadRankGoals(c)[CURRENT_SEASON] == RUBY_FALLBACK) refreshRubyRs(c)
             checkSeasonEnd(c, stringsFor(isEnglish), isEnglish)
         }
         if (loadBackupTree(c) != null && System.currentTimeMillis() - loadLastAutoBackup(c) >= TimeUnit.DAYS.toMillis(7) - TimeUnit.HOURS.toMillis(2)) {

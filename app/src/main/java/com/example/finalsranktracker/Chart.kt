@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.example.finalsranktracker.ui.Tone
 import com.example.finalsranktracker.ui.Ui
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -46,7 +45,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 // ─────────────────────────────────────────────────────────────
-// Graphiques (Canvas) : RS par match, comparaison de saisons, forme récente
+// Graphiques (Canvas) : RS par match, comparaison de saisons
 // ─────────────────────────────────────────────────────────────
 
 /** Police des graduations. Le dessin se fait sur le thread principal : un seul pinceau partagé suffit. */
@@ -113,7 +112,7 @@ private fun DrawScope.drawYAxis(ticks: List<Pair<Int, String>>, lm: Float, ch: F
 
 /**
  * RS match par match. [points] : historique ; [forecast] : estimation après le dernier match ; [goal] : RS visé.
- * Gain et perte se distinguent sans la couleur : bougie pleine contre bougie creuse, ou pente de la courbe.
+ * Bougies pleines, vertes pour un gain, rouges pour une perte ; toucher un match donne l'écart avec son signe.
  */
 @Composable
 internal fun PerformanceChart(
@@ -234,25 +233,19 @@ internal fun PerformanceChart(
                 clipRect(bottom = ch) {
                     if (type == ChartType.CANDLESTICK) {
                         val w = (sl * 0.62f).coerceIn(2.dp.toPx(), 22.dp.toPx())
-                        val stroke = 1.5.dp.toPx()
                         for (i in from..to) {
                             val r = points[i].rank.toFloat()
                             val p = if (i == 0) r else points[i - 1].rank.toFloat()
                             val top = y(maxOf(p, r))
                             val h = (y(minOf(p, r)) - top).coerceAtLeast(2.dp.toPx())
                             val left = x(i) - w / 2
-                            when {
-                                i == 0 || r == p -> drawRect(Tone.soft, Offset(left, top - 1.dp.toPx()), Size(w, 2.dp.toPx()))
-                                r > p -> drawRect(Tone.gain, Offset(left, top), Size(w, h))
-                                // Trop étroite ou trop courte pour être creuse : pleine
-                                w < stroke * 3 || h < stroke * 3 -> drawRect(Tone.loss, Offset(left, top), Size(w, h))
-                                else -> drawRect(Tone.loss, Offset(left + stroke / 2, top + stroke / 2), Size(w - stroke, h - stroke), style = Stroke(stroke))
-                            }
+                            if (i == 0 || r == p) drawRect(Tone.soft, Offset(left, top - 1.dp.toPx()), Size(w, 2.dp.toPx()))
+                            else drawRect(Tone.fill(if (r > p) 1 else -1), Offset(left, top), Size(w, h))
                         }
                     } else {
                         for (i in maxOf(1, from)..to) {
                             val a = points[i - 1].rank; val b = points[i].rank
-                            val color = if (b >= a) Tone.gain else Tone.loss
+                            val color = Tone.fill(if (b >= a) 1 else -1)
                             val x0 = x(i - 1); val y0 = y(a.toFloat()); val x1 = x(i); val y1 = y(b.toFloat())
                             if (type == ChartType.STRAIGHT_LINE) drawLine(color, Offset(x0, y0), Offset(x1, y1), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                             else drawPath(Path().apply { moveTo(x0, y0); val c = (x0 + x1) / 2; cubicTo(c, y0, c, y1, x1, y1) }, color, style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
@@ -262,8 +255,8 @@ internal fun PerformanceChart(
                             val turn = i == 0 || i == points.size - 1 || (points[i].rank - points[i - 1].rank >= 0) != (points[i + 1].rank - points[i].rank >= 0)
                             if (turn) {
                                 val c = Offset(x(i), y(points[i].rank.toFloat()))
-                                drawCircle(Tone.base, 4.dp.toPx(), c)
-                                drawCircle(if (i > 0 && points[i].rank < points[i - 1].rank) Tone.loss else Tone.gain, 2.5.dp.toPx(), c)
+                                drawCircle(Tone.panel, 4.dp.toPx(), c)
+                                drawCircle(if (i > 0 && points[i].rank < points[i - 1].rank) Tone.lossFill else Tone.gain, 2.5.dp.toPx(), c)
                             }
                         }
                     }
@@ -297,17 +290,18 @@ internal fun PerformanceChart(
                     val k = selectedIndex - points.size
                     val v = if (k < 0) points[selectedIndex].rank else forecast?.median?.get(k) ?: return@Canvas
                     val c = Offset(x(selectedIndex), y(v.toFloat()))
-                    drawCircle(Tone.base, 7.dp.toPx(), c)
+                    drawCircle(Tone.panel, 7.dp.toPx(), c)
                     drawCircle(if (k < 0) Tone.active else Tone.gold, 5.dp.toPx(), c)
                 }
 
-                // Axe X : numéros de match, à pas rond
+                // Axe X : numéros de match à pas rond, puis nombre de matchs restants (+5, +10…) dans l'estimation
                 val step = niceStep(44.dp.toPx() / sl.toDouble())
                 val firstNo = points.first().absoluteIndex + 1
                 val last = ((scroll.value + viewportPx) / sl).toInt().plus(1).coerceAtMost(totalSlots - 1)
                 for (i in from..last) {
-                    val no = firstNo + i
-                    if (no % step == 0) xLabel("$no", x(i), if (i < points.size) Tone.soft else Tone.gold)
+                    val ahead = i - points.size + 1
+                    if (ahead > 0) { if (ahead % step == 0) xLabel("+$ahead", x(i), Tone.gold) }
+                    else if ((firstNo + i) % step == 0) xLabel("${firstNo + i}", x(i), Tone.soft)
                 }
             }
         }
@@ -325,24 +319,6 @@ internal fun PerformanceChart(
                 drawRect(Tone.active, Offset(lMargin.toPx(), top), Size(w, h))
                 drawIntoCanvas { it.nativeCanvas.drawText(label, lMargin.toPx() + 5.dp.toPx(), top + h / 2 - (p.fontMetrics.ascent + p.fontMetrics.descent) / 2, p) }
             }
-        }
-    }
-}
-
-/** Forme récente : une barre par match, vers le haut pour un gain, vers le bas pour une perte. */
-@Composable
-internal fun FormChart(deltas: List<Int>, modifier: Modifier = Modifier) {
-    val top = (deltas.maxOfOrNull { abs(it) } ?: 0).coerceAtLeast(1)
-    Canvas(modifier.fillMaxWidth().height(72.dp)) {
-        val mid = size.height / 2
-        val step = size.width / deltas.size.coerceAtLeast(10)
-        val w = (step * 0.66f).coerceAtMost(18.dp.toPx())
-        drawLine(Tone.control, Offset(0f, mid), Offset(size.width, mid), 1.dp.toPx())
-        deltas.forEachIndexed { i, d ->
-            val h = (abs(d).toFloat() / top * (mid - 2.dp.toPx())).coerceAtLeast(2.dp.toPx())
-            val left = step * i + (step - w) / 2
-            if (d == 0) drawRect(Tone.soft, Offset(left, mid - 1.dp.toPx()), Size(w, 2.dp.toPx()))
-            else drawRect(Tone.of(d), Offset(left, if (d > 0) mid - h else mid + 1.dp.toPx()), Size(w, h))
         }
     }
 }

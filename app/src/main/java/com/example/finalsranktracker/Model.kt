@@ -1,5 +1,8 @@
 package com.example.finalsranktracker
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -16,13 +19,41 @@ internal enum class ChartPeriod { WEEK, MONTH, ALL }
 // (Sert de saison par défaut et de repli si l'import ne peut pas détecter la saison.)
 internal const val CURRENT_SEASON = 12
 
-internal val RANK_TIERS = listOf(
+private val LEAGUE_TIERS = listOf(
     0 to "Bronze 4", 2500 to "Bronze 3", 5000 to "Bronze 2", 7500 to "Bronze 1",
     10000 to "Silver 4", 12500 to "Silver 3", 15000 to "Silver 2", 17500 to "Silver 1",
     20000 to "Gold 4", 22500 to "Gold 3", 25000 to "Gold 2", 27500 to "Gold 1",
     30000 to "Platinum 4", 32500 to "Platinum 3", 35000 to "Platinum 2", 37500 to "Platinum 1",
-    40000 to "Diamond 4", 42500 to "Diamond 3", 45000 to "Diamond 2", 47500 to "Diamond 1", 55000 to "Ruby"
+    40000 to "Diamond 4", 42500 to "Diamond 3", 45000 to "Diamond 2", 47500 to "Diamond 1"
 )
+
+/** Une saison future compte comme ouverte : elle peut commencer avant la mise à jour de l'app. */
+internal fun isOngoing(season: Int) = season >= CURRENT_SEASON
+
+// Ruby n'a pas de score fixe : ce sont les 500 premiers du classement. [RANK_TIERS] suit donc le RS du 500e joueur
+// (refreshRubyRs), et l'ancienne valeur fixe ne sert plus que de repli tant que le classement n'a jamais été lu.
+internal const val RUBY_PLACES = 500
+internal const val RUBY_FALLBACK = 55_000
+internal var RANK_TIERS by mutableStateOf(LEAGUE_TIERS + (RUBY_FALLBACK to "Ruby"))
+    private set
+
+/** Ignoré sous Diamant I : en début de saison, le 500e joueur n'a pas encore un score de Ruby. */
+internal fun setRubyRs(rs: Int) {
+    if (rs <= LEAGUE_TIERS.last().first) return
+    RANK_TIERS = LEAGUE_TIERS + (rs to "Ruby")
+    rubyKnown = true
+}
+
+/** Faux tant que le seuil affiché n'est qu'une estimation. */
+internal var rubyKnown by mutableStateOf(false)
+    private set
+internal val rubyRs: Int get() = RANK_TIERS.last().first
+
+/** Un objectif Ruby est enregistré avec la valeur de repli, comme dans les versions précédentes, puis suit le classement. */
+internal fun goalToSave(threshold: Int) = if (threshold == rubyRs) RUBY_FALLBACK else threshold
+internal fun goalRs(saved: Int, season: Int) = if (saved == RUBY_FALLBACK && isOngoing(season)) rubyRs else saved
+/** Rang visé. La valeur de repli reste « Ruby » même si le seuil actuel est plus haut (objectif d'une saison passée). */
+internal fun goalTier(rs: Int) = if (rs == RUBY_FALLBACK) "Ruby" else RANK_TIERS.lastOrNull { rs >= it.first }?.second ?: rankNameFor(rs)
 
 internal val DAY_LABELS_FR = listOf("Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim")
 internal val DAY_LABELS_EN = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -87,7 +118,7 @@ internal fun translateTag(tag: String, toEnglish: Boolean): String {
 internal fun rankNameFor(rs: Int, globalRank: Int? = null): String {
     val base = RANK_TIERS.lastOrNull { rs >= it.first }?.second ?: "Bronze 4"
     if (base == "Ruby") {
-        return if (globalRank != null && globalRank <= 500) "Ruby" else "Diamond 1"
+        return if (globalRank != null && globalRank <= RUBY_PLACES) "Ruby" else "Diamond 1"
     }
     return base
 }
@@ -157,7 +188,7 @@ internal fun getProgressToNextRank(rs: Int, globalRank: Int? = null): Triple<Int
     val current = RANK_TIERS[idx]
     val next = RANK_TIERS[idx + 1]
 
-    if (next.second == "Ruby" && (globalRank == null || globalRank > 500)) return null
+    if (next.second == "Ruby" && (globalRank == null || globalRank > RUBY_PLACES)) return null
 
     val pct = (((rs - current.first).toFloat() / (next.first - current.first)) * 100).roundToInt().coerceIn(0, 100)
     return Triple(pct, next.first - rs, next.second)

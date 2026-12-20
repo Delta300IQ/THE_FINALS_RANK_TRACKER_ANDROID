@@ -1,6 +1,11 @@
 package com.example.finalsranktracker.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -18,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -31,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -49,25 +57,37 @@ import kotlin.math.abs
 
 // ── Surfaces et titres ──────────────────────────────────────
 
-/** Écran posé par-dessus un autre : fond opaque, et aucun appui ne traverse vers ce qui est dessous. */
-internal fun Modifier.screen(): Modifier = fillMaxSize().background(Tone.base).pointerInput(Unit) {}
+/** Écran posé par-dessus un autre : fond du jeu, opaque, et aucun appui ne traverse vers ce qui est dessous. */
+internal fun Modifier.screen(): Modifier = fillMaxSize().gameBackground().pointerInput(Unit) {}
 
 /** Colonne centrée de 640 dp au plus : sur grand écran, un libellé reste près de sa valeur. */
 internal fun Modifier.readable(): Modifier = wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth()
 
-/** Groupe de contenu : une nuance plus claire que le fond, sans contour. */
-internal fun Modifier.panel(color: Color = Tone.panel): Modifier = background(color, Ui.radius).clip(Ui.radius)
+/** Carte sombre au contour fin, posée sur le fond du jeu. */
+internal fun Modifier.panel(color: Color = Tone.panel, edge: Color = Tone.edge): Modifier = clip(Ui.radius).background(color).border(1.dp, edge, Ui.radius)
 
 @Composable
-internal fun Rule(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Tone.line))
+internal fun Panel(modifier: Modifier = Modifier, padding: Dp = Ui.lg, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().panel().padding(padding), content = content)
+
+@Composable
+internal fun Rule(modifier: Modifier = Modifier, color: Color = Tone.line) = Box(modifier.fillMaxWidth().height(1.dp).background(color))
 
 /** Titre de section, annoncé comme titre par TalkBack. */
 @Composable
-internal fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
+internal fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Tone.gold, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = Ui.sectionTitle, color = Tone.text, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(text.uppercase(), style = Ui.sectionTitle, color = color, modifier = Modifier.weight(1f).semantics { heading() })
         trailing()
     }
+}
+
+// ── Mouvement ───────────────────────────────────────────────
+
+/** Les pages glissent côte à côte : la suivante arrive par la droite, la précédente par la gauche. */
+internal fun slidePages(forward: Boolean): ContentTransform {
+    val side = if (forward) 1 else -1
+    return slideInHorizontally(tween(Ui.SLIDE)) { side * it } togetherWith slideOutHorizontally(tween(Ui.SLIDE)) { -side * it }
 }
 
 // ── Emblèmes ────────────────────────────────────────────────
@@ -125,21 +145,36 @@ internal fun Delta(delta: Int, style: TextStyle = Ui.number, suffix: String? = n
     }
 }
 
-/** Texte sur une ligne, réduit si besoin pour tenir dans la largeur (petit écran, très grande police). */
+/** Gains et pertes d'un jour en deux chiffres fléchés, lus en toutes lettres par TalkBack. */
 @Composable
-internal fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun GainLoss(gains: Int, losses: Int, spoken: String, modifier: Modifier = Modifier) {
+    Row(modifier.clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
+        listOf(gains to 1, losses to -1).filter { it.first > 0 }.forEachIndexed { i, (n, sign) ->
+            if (i > 0) Spacer(Modifier.width(Ui.sm))
+            DeltaArrow(sign, size = 8.dp)
+            Spacer(Modifier.width(3.dp))
+            Text("$n", style = Ui.label, color = Tone.soft)
+        }
+    }
+}
+
+/** Texte sur une ligne, réduit si besoin pour tenir dans la largeur (petit écran, très grande police). [like] : texte le plus large d'une série, pour une taille commune. */
+@Composable
+internal fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, brush: Brush? = null, like: String = text) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
-        val limit = constraints.maxWidth
+        val limit = constraints.maxWidth * 0.96f // Marge : les arrondis de largeur rogneraient la dernière lettre
         // Un nombre est mesuré avec des zéros : sa taille ne change pas pendant qu'il défile
-        val sample = if (text.any(Char::isDigit)) "0".repeat(text.length) else text
+        val sample = like.map { if (it.isDigit()) '0' else it }.joinToString("")
         val fitted = remember(sample, style, limit, measurer) {
             val w = measurer.measure(sample, style, softWrap = false, maxLines = 1).size.width
             if (w <= limit || w == 0) return@remember style
-            val k = limit * 0.97f / w // 3 % de marge : les arrondis de largeur rogneraient la dernière lettre
+            val k = limit / w
             style.copy(fontSize = style.fontSize * k, lineHeight = style.lineHeight * k, letterSpacing = 0.sp)
         }
-        Text(text, style = fitted, color = color, maxLines = 1, softWrap = false)
+        // Le reflet (brush) ne change jamais la mesure : il s'ajoute après coup
+        if (brush != null) Text(text, style = fitted.copy(brush = brush), maxLines = 1, softWrap = false)
+        else Text(text, style = fitted, color = color, maxLines = 1, softWrap = false)
     }
 }
 
@@ -213,8 +248,9 @@ internal fun IconTile(icon: ImageVector, contentDescription: String, tint: Color
 
 /** Choix exclusif entre 2 à 4 options courtes : l'option active est un bloc blanc, comme dans les menus du jeu. */
 @Composable
-internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    Row(modifier.clip(Ui.radius).background(Tone.raised).selectableGroup()) {
+internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, track: Color = Tone.raised, onSelect: (T) -> Unit) {
+    val widest = options.maxOf { it.second.length }.let { n -> options.first { it.second.length == n }.second }
+    Row(modifier.clip(Ui.radius).background(track).selectableGroup()) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
@@ -227,7 +263,7 @@ internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier
                     .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
                     .padding(horizontal = Ui.xs),
                 contentAlignment = Alignment.Center
-            ) { FitText(label, Ui.body, if (on) Tone.ink else Tone.soft) }
+            ) { FitText(label, Ui.body, if (on) Tone.ink else Tone.soft, like = widest) }
         }
     }
 }
@@ -265,12 +301,14 @@ internal fun Chip(
     }
 }
 
+/** Interrupteur or, ou blanc sur rouge dans les paramètres. */
 @Composable
-internal fun AppSwitch(checked: Boolean) = Switch(
+internal fun AppSwitch(checked: Boolean, red: Boolean = false) = Switch(
     checked = checked, onCheckedChange = null,
     colors = SwitchDefaults.colors(
-        checkedThumbColor = Tone.ink, checkedTrackColor = Tone.gold,
-        uncheckedThumbColor = Tone.soft, uncheckedTrackColor = Color.Transparent, uncheckedBorderColor = Tone.control
+        checkedThumbColor = if (red) Color.White else Tone.ink, checkedTrackColor = if (red) Tone.redSwitch else Tone.gold,
+        uncheckedThumbColor = if (red) Tone.redSoft else Tone.soft, uncheckedTrackColor = if (red) Tone.redDeep else Color.Transparent,
+        uncheckedBorderColor = if (red) Tone.redSwitch else Tone.control
     )
 )
 
@@ -355,7 +393,7 @@ internal fun NoticeHost(notice: Notice?, onDone: () -> Unit, modifier: Modifier 
             .padding(horizontal = Ui.screenH, vertical = Ui.sm)
             .fillMaxWidth()
             .background(Tone.raised, Ui.radius)
-            .border(1.dp, Tone.line, Ui.radius)
+            .border(1.dp, Tone.edge, Ui.radius)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(start = Ui.lg, end = Ui.xs)
             .heightIn(min = Ui.touch),

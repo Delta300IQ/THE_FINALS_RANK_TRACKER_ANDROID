@@ -2,7 +2,6 @@ package com.example.finalsranktracker
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -20,10 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -48,12 +53,12 @@ internal fun TabStats(
     entries: List<RankEntry>, allSeasons: Map<Int, List<RankEntry>>, season: Int, goal: Int?, hiddenTags: Set<String>, profile: PlayerProfile?,
     chartType: ChartType, s: Strings, onHiddenTagsChange: (Set<String>) -> Unit, onEditMatch: (Int) -> Unit, onAddMatch: () -> Unit, onImport: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH).padding(top = Ui.sm, bottom = Ui.section)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH).padding(top = Ui.sm, bottom = Ui.xl)) {
         if (entries.isEmpty()) {
             EmptyState(R.drawable.namatama_analytics, s.emptyStats, null, s, onAddMatch, onImport)
         } else {
             val deltas = remember(entries) { entries.map { it.rank }.zipWithNext { a, b -> b - a } }
-            ChartSection(entries, allSeasons[season - 1], season, goal, profile, chartType, s, onEditMatch)
+            Panel(padding = Ui.md) { ChartSection(entries, allSeasons[season - 1], season, goal, profile, chartType, s, onEditMatch) }
             if (deltas.any { it != 0 }) ResultsSection(deltas, s)
             if (entries.size >= 2) {
                 ProgressSection(entries, s)
@@ -68,10 +73,12 @@ internal fun TabStats(
 
 @Composable
 private fun Section(title: String, trailing: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Spacer(Modifier.height(Ui.section))
-    SectionTitle(title, trailing = trailing)
-    Spacer(Modifier.height(Ui.sm))
-    Column(Modifier.fillMaxWidth(), content = content)
+    Spacer(Modifier.height(Ui.gap))
+    Panel(padding = Ui.md) {
+        SectionTitle(title, trailing = trailing)
+        Spacer(Modifier.height(Ui.sm))
+        content()
+    }
 }
 
 // ── Graphique ───────────────────────────────────────────────
@@ -88,7 +95,7 @@ private fun ChartSection(
 
     // Prédiction : saison en cours uniquement, calculée hors du thread principal
     val rank = entries.last().rank
-    val history = remember(entries, previous, season) { if (season == CURRENT_SEASON) buildMatchHistory(entries, previous) else null }
+    val history = remember(entries, previous, season) { if (isOngoing(season)) buildMatchHistory(entries, previous) else null }
     val computed by produceState<RsForecast?>(null, history, rank) {
         value = if (history != null) withContext(Dispatchers.Default) { forecastRs(history, rank, loadRsCurve(ctx)) } else null
     }
@@ -116,19 +123,28 @@ private fun ChartSection(
     } else {
         PerformanceChart(
             points, chartType, selected, zoom, s, onSelect = { selected = if (selected == it) null else it },
-            onPinch = zoomBy, forecast = forecast, goal = goal.takeIf { season == CURRENT_SEASON }
+            onPinch = zoomBy, forecast = forecast, goal = goal.takeIf { isOngoing(season) }
         )
     }
     Spacer(Modifier.height(Ui.sm))
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val periods: @Composable (Modifier) -> Unit = { m ->
         Segmented(
-            listOf(ChartPeriod.WEEK to s.periodWeek, ChartPeriod.MONTH to s.periodMonth, ChartPeriod.ALL to s.periodAll), period, Modifier.weight(1f)
+            listOf(ChartPeriod.WEEK to s.periodWeek, ChartPeriod.MONTH to s.periodMonth, ChartPeriod.ALL to s.periodAll), period, m
         ) { period = it; selected = null }
-        Spacer(Modifier.width(Ui.xs))
-        IconTile(Glyph.minus, s.zoomOut, enabled = zoom > minZoom) { zoomBy(1 / 1.5f) }
-        IconTile(Icons.Filled.Add, s.zoomIn, enabled = zoom < 2f) { zoomBy(1.5f) }
     }
-    if (season == CURRENT_SEASON && period == ChartPeriod.ALL) {
+    BoxWithConstraints {
+        // Petit écran ou grande police : la période prend toute la ligne, le zoom passe dessous
+        val narrow = maxWidth / LocalDensity.current.fontScale < 280.dp
+        Column {
+            if (narrow) periods(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (!narrow) { periods(Modifier.weight(1f)); Spacer(Modifier.width(Ui.xs)) }
+                IconTile(Glyph.minus, s.zoomOut, enabled = zoom > minZoom) { zoomBy(1 / 1.5f) }
+                IconTile(Icons.Filled.Add, s.zoomIn, enabled = zoom < 2f) { zoomBy(1.5f) }
+            }
+        }
+    }
+    if (isOngoing(season) && period == ChartPeriod.ALL) {
         val locked = history == null
         var explain by rememberSaveable { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +185,7 @@ private fun ChartReadout(
     Box(Modifier.fillMaxWidth().heightIn(min = 96.dp)) {
         if (selected != null && forecast != null && k in 0 until forecast.horizon) Row {
             Column(Modifier.weight(1f)) {
-                Text(s.forecastMatchTitle.format(points.last().absoluteIndex + 2 + k), style = Ui.label, color = Tone.gold)
+                Text(if (k == 0) s.forecastNext else s.forecastIn.format(k + 1), style = Ui.label, color = Tone.gold)
                 FitText(s.forecastRange.format(formatNum(forecast.p10[k]), formatNum(forecast.p90[k])), Ui.figure, Tone.text)
                 Text(s.forecastLikely.format(formatNum(forecast.median[k])), style = Ui.label, color = Tone.soft)
             }
@@ -188,7 +204,7 @@ private fun ChartReadout(
                     }
                 }
                 Text(signed(p.rank - low) + " " + s.vsLowest + " · " + signed(p.rank - peak) + " " + s.vsHighest, style = Ui.caption, color = Tone.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (tags.isNotEmpty()) Text(tagLine(tags, s), style = Ui.caption, color = Tone.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (tags.isNotEmpty()) Text(tagLine(tags, s), style = Ui.caption, color = Tone.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconTile(Icons.Filled.Edit, s.editMatch) { onEdit(p.absoluteIndex) }
             IconTile(Icons.Filled.Close, s.close, tint = Tone.soft, onClick = onClose)
@@ -203,27 +219,30 @@ private fun ChartReadout(
 
 internal fun tagLine(notes: List<String>, s: Strings) = notes.map { translateTag(it, s.isEnglish) }.sortedWith(TAG_COMPARATOR).joinToString(" · ")
 
-// ── Bilan : victoires et défaites face à face ───────────────
+// ── Bilan : gains et pertes face à face ───────────────
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResultsSection(deltas: List<Int>, s: Strings) {
     val gains = deltas.filter { it > 0 }
     val losses = deltas.filter { it < 0 }
     val rate = (gains.size * 100f / (gains.size + losses.size)).roundToInt()
     Section(s.resultsTitle) {
-        Row {
-            Text(percent(rate), style = Ui.figure, color = Tone.text, modifier = Modifier.alignByBaseline())
-            Text("  " + s.winRateSentence, style = Ui.body, color = Tone.soft, modifier = Modifier.weight(1f).alignByBaseline())
-            Text(s.perMatch.format(signed(deltas.average().roundToInt())), style = Ui.label, color = Tone.soft, modifier = Modifier.alignByBaseline())
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row {
+                Text(percent(rate), style = Ui.figure, color = Tone.text, modifier = Modifier.alignByBaseline())
+                Text("  " + s.winRateSentence, style = Ui.body, color = Tone.soft, modifier = Modifier.alignByBaseline())
+            }
+            Text(s.perMatch.format(signed(deltas.average().roundToInt())), style = Ui.label, color = Tone.soft, modifier = Modifier.align(Alignment.CenterVertically))
         }
         Spacer(Modifier.height(Ui.sm))
-        Row(Modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.fillMaxWidth().height(10.dp).clip(Ui.radius), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (gains.isNotEmpty()) Box(Modifier.weight(gains.size.toFloat()).fillMaxHeight().background(Tone.gain))
-            if (losses.isNotEmpty()) Box(Modifier.weight(losses.size.toFloat()).fillMaxHeight().border(1.5.dp, Tone.loss))
+            if (losses.isNotEmpty()) Box(Modifier.weight(losses.size.toFloat()).fillMaxHeight().background(Tone.lossFill))
         }
         Spacer(Modifier.height(Ui.sm))
         val avg = { l: List<Int> -> if (l.isNotEmpty()) signed(l.average().roundToInt()) else "—" }
         val streak = { n: Int -> if (n > 0) "×$n" else "—" }
-        VersusRow("", s.winsWord, s.lossesWord, header = true)
+        VersusRow("", s.gainsWord, s.lossesWord, header = true)
         VersusRow(s.matches, "${gains.size}", "${losses.size}")
         VersusRow(s.avgRs, avg(gains), avg(losses))
         VersusRow(s.biggest, gains.maxOrNull()?.let(::signed) ?: "—", losses.minOrNull()?.let(::signed) ?: "—")
@@ -232,11 +251,11 @@ private fun ResultsSection(deltas: List<Int>, s: Strings) {
 }
 
 @Composable
-private fun VersusRow(label: String, win: String, loss: String, header: Boolean = false) {
+private fun VersusRow(label: String, gain: String, loss: String, header: Boolean = false) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = if (header) 28.dp else 36.dp), verticalAlignment = Alignment.CenterVertically) {
         val style = if (header) Ui.label else Ui.number
         Text(label, style = Ui.body, color = Tone.soft, modifier = Modifier.weight(1.3f))
-        Text(win, style = style, color = Tone.gain, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Text(gain, style = style, color = Tone.gain, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         Text(loss, style = style, color = Tone.loss, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
     Rule()
@@ -252,9 +271,13 @@ private fun ProgressSection(entries: List<RankEntry>, s: Strings) {
         listOf(today(), monday, firstOfMonth).map { getProgressForPeriod(entries, it.timeInMillis) } + (entries.last().rank - entries.first().rank)
     }
     Section(s.progressTitle) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
-            listOf(s.today, s.thisWeek, s.thisMonth, s.season).forEachIndexed { i, label ->
-                Figure(label, values[i]?.let(::signed) ?: "—", Modifier.weight(1f), color = Tone.of(values[i]), style = Ui.heading)
+        Column(Modifier.fillMaxWidth().background(Tone.bar, Ui.radius).padding(horizontal = Ui.md, vertical = Ui.xs)) {
+            listOf(s.progressTodayLabel, s.progressWeekLabel, s.progressMonthLabel, s.progressSeasonLabel).forEachIndexed { i, label ->
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = Ui.body, color = Tone.text, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(Ui.sm))
+                    Text(values[i]?.let(::signed) ?: "—", style = Ui.number, color = Tone.of(values[i]))
+                }
             }
         }
     }
@@ -304,7 +327,7 @@ private fun TagRow(tag: String, count: String, gain: String, loss: String, heade
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = if (header) 28.dp else 36.dp), verticalAlignment = Alignment.CenterVertically) {
         val style = if (header) Ui.label else Ui.number
         Text(tag, style = Ui.body, color = Tone.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.35f))
-        Text(count, style = style, color = Tone.soft, textAlign = TextAlign.End, modifier = Modifier.weight(0.6f))
+        Box(Modifier.weight(0.6f), contentAlignment = Alignment.CenterEnd) { FitText(count, style, Tone.soft) }
         Text(gain, style = style, color = if (header) Tone.soft else Tone.gain, textAlign = TextAlign.End, modifier = Modifier.weight(0.95f))
         Text(loss, style = style, color = if (header) Tone.soft else Tone.loss, textAlign = TextAlign.End, modifier = Modifier.weight(1.1f))
     }
@@ -332,6 +355,8 @@ private fun SlotBars(labels: List<String>, values: List<Double?>) {
     val best = values.filterNotNull().maxOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val worst = -(values.filterNotNull().minOrNull()?.coerceAtMost(0.0) ?: 0.0)
     val span = (best + worst).coerceAtLeast(1.0)
+    val shown = labels.indices.map { i -> values.getOrNull(i)?.let { signed(it.roundToInt()) } ?: "—" }
+    val widest = shown.maxBy { it.length }
     Row(Modifier.fillMaxWidth()) {
         labels.forEachIndexed { i, label ->
             val v = values.getOrNull(i)
@@ -344,10 +369,18 @@ private fun SlotBars(labels: List<String>, values: List<Double?>) {
                     if (v != null) {
                         val h = (room * abs(v) / span).toFloat().coerceAtLeast(least)
                         val w = minOf(size.width * 0.5f, 28.dp.toPx())
-                        drawRect(Tone.of(if (v >= 0) 1 else -1), Offset((size.width - w) / 2, if (v >= 0) zero - h else zero), Size(w, h))
+                        val round = CornerRadius(minOf(4.dp.toPx(), h)) // Arrondi du côté libre, à plat sur la ligne zéro
+                        val up = v >= 0
+                        drawPath(Path().apply {
+                            addRoundRect(RoundRect(
+                                Rect(Offset((size.width - w) / 2, if (up) zero - h else zero), Size(w, h)),
+                                topLeft = if (up) round else CornerRadius.Zero, topRight = if (up) round else CornerRadius.Zero,
+                                bottomLeft = if (up) CornerRadius.Zero else round, bottomRight = if (up) CornerRadius.Zero else round
+                            ))
+                        }, Tone.fill(if (up) 1 else -1))
                     }
                 })
-                Text(v?.let { signed(it.roundToInt()) } ?: "—", style = Ui.label, color = Tone.of(v?.roundToInt()), maxLines = 1, softWrap = false)
+                FitText(shown[i], Ui.label, Tone.of(v?.roundToInt()), Modifier.padding(horizontal = 2.dp), like = widest)
                 Text(label, style = Ui.caption, color = Tone.soft, maxLines = 1, softWrap = false)
             }
         }

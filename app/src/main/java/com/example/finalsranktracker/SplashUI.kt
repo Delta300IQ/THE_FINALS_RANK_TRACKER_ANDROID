@@ -49,7 +49,7 @@ internal fun SplashUI(onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(320, easing = FastOutSlowInEasing)) }
     LaunchedEffect(Unit) { delay(SPLASH_MS); onDismiss() }
     Column(
-        Modifier.fillMaxSize().background(Tone.base).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss).padding(Ui.xl),
+        Modifier.fillMaxSize().background(Tone.bar).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss).padding(Ui.xl),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Image(painterResource(mascot), null, Modifier.weight(1f, fill = false).size(300.dp).graphicsLayer { alpha = enter.value; translationY = (1 - enter.value) * 24.dp.toPx() })

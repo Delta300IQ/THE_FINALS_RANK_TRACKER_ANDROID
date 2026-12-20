@@ -32,49 +32,52 @@ import com.example.finalsranktracker.ui.*
 // Cadre de l'app : barre du haut (saison, réglages) et barre du bas (onglets, ajout)
 // ─────────────────────────────────────────────────────────────
 
-/** 56 dp, la même partout : la saison choisie s'applique aux trois onglets. */
+/** La même partout, en blocs sombres sur le fond du jeu : la saison choisie s'applique aux trois onglets. */
 @Composable
 internal fun TopBar(season: Int, allSeasons: Map<Int, List<RankEntry>>, syncing: Boolean, s: Strings, onSeason: (Int) -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
     val maxSeason = maxOf(CURRENT_SEASON, allSeasons.keys.maxOrNull() ?: CURRENT_SEASON)
     var menu by remember { mutableStateOf(false) }
     val daysLeft = if (season == CURRENT_SEASON) daysUntilSeasonEnd(ctx) else null
-    Column(Modifier.fillMaxWidth().background(Tone.base).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.AutoMirrored.Filled.KeyboardArrowLeft, s.previousSeason, enabled = season > 1) { onSeason(season - 1) }
-            Box {
-                Column(
-                    Modifier.clip(Ui.radius).clickable(onClickLabel = s.chooseSeason, role = Role.DropdownList) { menu = true }
-                        .heightIn(min = Ui.touch).widthIn(min = 112.dp).padding(horizontal = Ui.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-                ) {
-                    Text((s.season + " $season").uppercase(), style = Ui.heading.copy(fontStyle = FontStyle.Italic, lineHeight = 22.sp), color = Tone.text, maxLines = 1)
-                    Text(
-                        when {
-                            season < CURRENT_SEASON -> s.seasonEnded
-                            daysLeft == null -> s.live
-                            daysLeft == 1 -> s.daysLeftOne
-                            else -> s.daysLeftMany.format(daysLeft)
-                        },
-                        style = Ui.caption.copy(lineHeight = 16.sp), color = if (daysLeft != null && daysLeft <= 7) Tone.warn else Tone.soft, maxLines = 1
-                    )
-                }
-                DropdownMenu(menu, { menu = false }, containerColor = Tone.raised, shape = Ui.radius) {
-                    for (n in maxSeason downTo 1) {
-                        val count = allSeasons[n]?.size ?: 0
-                        // Les saisons vides restent accessibles par les flèches
-                        if (count == 0 && n != maxSeason && n != season) continue
-                        DropdownMenuItem(
-                            text = { Text(s.season + " $n", style = Ui.body, color = if (n == season) Tone.gold else Tone.text) },
-                            trailingIcon = { Text("$count " + s.matches.lowercase(), style = Ui.label, color = Tone.soft) },
-                            onClick = { menu = false; onSeason(n) }
+    val over = (seasonEndMillis(ctx, CURRENT_SEASON) ?: Long.MAX_VALUE) < System.currentTimeMillis()
+    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Ui.screenH, vertical = Ui.xs), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+            Row(Modifier.weight(1f).background(Tone.bar.copy(alpha = 0.85f), Ui.radius), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                IconTile(Icons.AutoMirrored.Filled.KeyboardArrowLeft, s.previousSeason, tint = Tone.gold, enabled = season > 1) { onSeason(season - 1) }
+                Box {
+                    Column(
+                        Modifier.clip(Ui.radius).clickable(onClickLabel = s.chooseSeason, role = Role.DropdownList) { menu = true }
+                            .heightIn(min = Ui.touch).widthIn(min = 112.dp).padding(horizontal = Ui.sm),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+                    ) {
+                        Text((s.season + " $season").uppercase(), style = Ui.heading.copy(fontStyle = FontStyle.Italic, lineHeight = 22.sp), color = Tone.text, maxLines = 1)
+                        Text(
+                            when {
+                                season < CURRENT_SEASON || (season == CURRENT_SEASON && over) -> s.seasonEnded
+                                season > CURRENT_SEASON && !over -> s.seasonUpcoming
+                                daysLeft == null -> s.live
+                                daysLeft == 1 -> s.daysLeftOne
+                                else -> s.daysLeftMany.format(daysLeft)
+                            },
+                            style = Ui.caption.copy(lineHeight = 16.sp), color = if (daysLeft != null && daysLeft <= 7) Tone.warn else Tone.soft, maxLines = 1
                         )
                     }
+                    DropdownMenu(menu, { menu = false }, containerColor = Tone.raised, shape = Ui.radius) {
+                        for (n in maxSeason downTo 1) {
+                            val count = allSeasons[n]?.size ?: 0
+                            // Les saisons vides restent accessibles par les flèches
+                            if (count == 0 && n != maxSeason && n != season) continue
+                            DropdownMenuItem(
+                                text = { Text(s.season + " $n", style = Ui.body, color = if (n == season) Tone.gold else Tone.text) },
+                                trailingIcon = { Text("$count " + s.matches.lowercase(), style = Ui.label, color = Tone.soft) },
+                                onClick = { menu = false; onSeason(n) }
+                            )
+                        }
+                    }
                 }
+                IconTile(Icons.AutoMirrored.Filled.KeyboardArrowRight, s.nextSeason, tint = Tone.gold, enabled = season < maxSeason) { onSeason(season + 1) }
             }
-            IconTile(Icons.AutoMirrored.Filled.KeyboardArrowRight, s.nextSeason, enabled = season < maxSeason) { onSeason(season + 1) }
-            Spacer(Modifier.weight(1f))
-            IconTile(Icons.Filled.Settings, s.settingsTitle, onClick = onSettings)
+            Box(Modifier.background(Tone.bar.copy(alpha = 0.85f), Ui.radius)) { IconTile(Icons.Filled.Settings, s.settingsTitle, onClick = onSettings) }
         }
         // Synchronisation : filet animé sous la barre, sans bloquer l'écran
         if (syncing) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Tone.gold, trackColor = Tone.raised)
@@ -85,7 +88,7 @@ internal fun TopBar(season: Int, allSeasons: Map<Int, List<RankEntry>>, syncing:
 /** Onglets et ajout d'un match dans la même barre : le + ne recouvre plus rien et reste sous le pouce. */
 @Composable
 internal fun BottomBar(current: AppTab, s: Strings, onTab: (AppTab) -> Unit, onAdd: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Tone.panel)) {
+    Column(Modifier.fillMaxWidth().background(Tone.bar)) {
         Rule()
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(Ui.sm), horizontalArrangement = Arrangement.spacedBy(Ui.xs)) {
             val item = Modifier.weight(1f)
@@ -105,7 +108,7 @@ internal fun BottomBar(current: AppTab, s: Strings, onTab: (AppTab) -> Unit, onA
 
 @Composable
 private fun BarItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) Tone.active else Tone.panel, tween(Ui.FAST), label = "onglet")
+    val bg by animateColorAsState(if (selected) Tone.active else Tone.bar, tween(Ui.FAST), label = "onglet")
     val ink: Color = if (selected) Tone.ink else Tone.soft
     Column(
         modifier.height(56.dp).clip(Ui.radius).background(bg).selectable(selected, role = Role.Tab, onClick = onClick).padding(horizontal = Ui.xs),

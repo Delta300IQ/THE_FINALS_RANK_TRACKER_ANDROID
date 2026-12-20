@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finalsranktracker.ui.*
 import java.text.SimpleDateFormat
@@ -94,7 +94,7 @@ internal fun TabHistory(
     onAddMatch: () -> Unit, onImport: () -> Unit, onEdit: (Int) -> Unit, onDelete: (Int) -> Unit
 ) {
     if (entries.isEmpty()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH).padding(top = Ui.xs)) {
             EmptyState(R.drawable.namatama_history, s.emptyHistory, null, s, onAddMatch, onImport)
         }
         return
@@ -111,7 +111,7 @@ internal fun TabHistory(
     val peak = remember(entries) { entries.maxOf { it.rank } }
     val locale = if (s.isEnglish) Locale.US else Locale.FRANCE
     val dayName = remember(locale) { SimpleDateFormat(if (s.isEnglish) "EEE, MMM d" else "EEE d MMM", locale) }
-    val time = remember(locale) { SimpleDateFormat(if (s.isEnglish) "h:mm a" else "HH:mm", locale) }
+    val time = remember(locale) { SimpleDateFormat("HH:mm", locale) } // 24 h dans les deux langues
     val line: @Composable (HistoryRow) -> Unit = { row ->
         MatchRow(
             row, (if (byDay) time else dayName).format(Date(row.entry.timestamp)), expanded == row.index, low, peak, s,
@@ -119,10 +119,10 @@ internal fun TabHistory(
         )
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Ui.xl)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = Ui.screenH), contentPadding = PaddingValues(top = Ui.xs, bottom = Ui.xl)) {
         item(key = "barre") {
             val tint = if (filter.count > 0) Tone.gold else Tone.text
-            Row(Modifier.fillMaxWidth().padding(start = Ui.screenH, end = Ui.sm), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().panel().padding(start = Ui.lg, end = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatNum(rows.size) + " " + s.matches.lowercase(), style = Ui.body, color = Tone.soft, modifier = Modifier.weight(1f))
                 Row(Modifier.heightIn(min = Ui.touch).clickable(role = Role.Button) { showSheet = true }.padding(horizontal = Ui.sm), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Glyph.tune, null, tint = tint, modifier = Modifier.size(20.dp))
@@ -132,15 +132,20 @@ internal fun TabHistory(
         }
         if (filter.count > 0) item(key = "filtres") { ActiveFilters(filter, s) { filter = it } }
         if (rows.isEmpty()) item(key = "vide") {
-            Column(Modifier.fillMaxWidth().padding(Ui.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(top = Ui.gap).fillMaxWidth().panel().padding(Ui.xl), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(s.noMatchForFilter, style = Ui.heading, color = Tone.text)
                 TextAction(s.resetFilters) { filter = HistoryFilter() }
             }
         }
+        // Un jour = une carte : son en-tête reste collé en haut tant que ses matchs défilent
         if (byDay) groups.forEach { (day, list) ->
+            item(key = "avant$day", contentType = "espace") { Spacer(Modifier.height(Ui.gap)) }
             stickyHeader(key = "jour$day", contentType = "jour") { DayHeader(dayName.format(Date(list.first().entry.timestamp)), list, s) }
             items(list, key = { it.index }, contentType = { "match" }) { line(it) }
-        } else items(rows, key = { it.index }, contentType = { "match" }) { line(it) }
+        } else {
+            if (rows.isNotEmpty()) item(key = "avant") { Spacer(Modifier.height(Ui.gap)) }
+            items(rows, key = { it.index }, contentType = { "match" }) { line(it) }
+        }
     }
 
     if (showSheet) FilterSheet(entries, filter, customTags, s, onChange = { filter = it }) { showSheet = false }
@@ -157,16 +162,19 @@ internal fun TabHistory(
 @Composable
 private fun DayHeader(date: String, rows: List<HistoryRow>, s: Strings) {
     val deltas = rows.mapNotNull { it.delta }
-    Column(Modifier.fillMaxWidth().background(Tone.base).semantics(mergeDescendants = true) { heading() }) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Ui.screenH).padding(top = Ui.sm).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(date.replaceFirstChar { it.uppercase() }, style = Ui.heading, color = Tone.text, modifier = Modifier.weight(1f))
-            if (deltas.isNotEmpty()) {
-                Text(s.sessionRecord.format(deltas.count { it > 0 }, deltas.count { it < 0 }), style = Ui.label, color = Tone.soft)
-                Spacer(Modifier.width(Ui.md))
-                Delta(deltas.sum())
-            }
+    val top = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+    Row(
+        Modifier.fillMaxWidth().background(Tone.bar, top).semantics(mergeDescendants = true) { heading() }.heightIn(min = 44.dp).padding(horizontal = Ui.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(date.replaceFirstChar { it.uppercase() }, style = Ui.heading, color = Tone.text, modifier = Modifier.weight(1f))
+        if (deltas.isNotEmpty()) {
+            val gains = deltas.count { it > 0 }
+            val losses = deltas.count { it < 0 }
+            GainLoss(gains, losses, s.gains(gains) + ", " + s.losses(losses))
+            Spacer(Modifier.width(Ui.md))
+            Delta(deltas.sum())
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Tone.control))
     }
 }
 
@@ -176,10 +184,10 @@ private fun MatchRow(
     onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
 ) {
     val e = row.entry
-    Column(Modifier.fillMaxWidth().background(if (open) Tone.panel else Tone.base)) {
+    Column(Modifier.fillMaxWidth().background(if (open) Tone.bar else Tone.panel)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = s.details, role = Role.Button, onClick = onToggle)
-                .heightIn(min = 60.dp).padding(horizontal = Ui.screenH, vertical = Ui.sm),
+                .heightIn(min = 60.dp).padding(horizontal = Ui.md, vertical = Ui.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.widthIn(min = 92.dp)) {
@@ -194,7 +202,7 @@ private fun MatchRow(
                     Text((if ((row.delta ?: 0) > 0) s.promotion else s.demotion).format(getLocalizedRankName(row.newRank, s.isEnglish)), style = Ui.label, color = Tone.text)
                 }
                 if (row.isPeak) Text(s.seasonRecord, style = Ui.label, color = Tone.gold)
-                if (e.notes.isNotEmpty() && !open) Text(tagLine(e.notes, s), style = Ui.caption, color = Tone.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (e.notes.isNotEmpty() && !open) Text(tagLine(e.notes, s), style = Ui.caption, color = Tone.soft)
             }
             Spacer(Modifier.width(Ui.sm))
             Column(horizontalAlignment = Alignment.End) {
@@ -202,7 +210,7 @@ private fun MatchRow(
                 Text("#${row.index + 1}", style = Ui.caption, color = Tone.soft)
             }
         }
-        if (open) Column(Modifier.padding(horizontal = Ui.screenH).padding(bottom = Ui.md)) {
+        if (open) Column(Modifier.padding(horizontal = Ui.md).padding(bottom = Ui.md)) {
             Text(formatDateTime(e.timestamp, s.isEnglish), style = Ui.label, color = Tone.soft)
             if (e.notes.isNotEmpty()) Text(tagLine(e.notes, s), style = Ui.body, color = Tone.text)
             Spacer(Modifier.height(Ui.xs))
@@ -214,7 +222,7 @@ private fun MatchRow(
                 SecondaryButton(s.deleteWord, Modifier.weight(1f), icon = Icons.Filled.Delete, color = Tone.loss, onClick = onDelete)
             }
         }
-        Box(Modifier.padding(horizontal = Ui.screenH)) { Rule() }
+        Rule()
     }
 }
 
@@ -239,7 +247,7 @@ private fun periodName(f: HistoryFilter, s: Strings): String = when (f.period) {
 
 @Composable
 private fun ActiveFilters(f: HistoryFilter, s: Strings, onChange: (HistoryFilter) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Ui.screenH), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
+    Row(Modifier.fillMaxWidth().padding(top = Ui.xs).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
         val x = Icons.Filled.Close
         if (f.sort != HistorySortMode.NEWEST_FIRST) Chip(sortName(f.sort, s), false, icon = x, role = Role.Button) { onChange(f.copy(sort = HistorySortMode.NEWEST_FIRST)) }
         if (f.period != HistoryDateFilter.ALL) Chip(periodName(f, s), false, icon = x, role = Role.Button) { onChange(f.copy(period = HistoryDateFilter.ALL, from = null, to = null)) }

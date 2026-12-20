@@ -70,7 +70,7 @@ internal fun MatchSheet(
         // Ajout : clavier ouvert tout de suite, il n'y a qu'un nombre à taper
         if (editIndex == null) LaunchedEffect(Unit) { withFrameNanos { }; focus.requestFocus() }
 
-        if (season != CURRENT_SEASON && editIndex == null) {
+        if (!isOngoing(season) && editIndex == null) {
             Text(s.addToSeasonWarn.format(season), style = Ui.label, color = Tone.warn)
             Spacer(Modifier.height(Ui.sm))
         }

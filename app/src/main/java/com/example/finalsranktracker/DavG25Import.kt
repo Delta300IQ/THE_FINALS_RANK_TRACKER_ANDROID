@@ -1,6 +1,7 @@
 package com.example.finalsranktracker
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -19,6 +20,9 @@ import kotlinx.coroutines.launch
 
 import androidx.annotation.Keep
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -202,6 +206,56 @@ internal fun parseDavG25JsonMultipleSeasons(jsonStr: String): ParsedDavG25Data {
     } catch (e: Exception) {
         return ParsedDavG25Data(false, e.message, null, null, null, emptyMap())
     }
+}
+
+// ─────────────────────────────────────────────────────────────
+// Seuil du rang Ruby : RS du 500e joueur
+// ─────────────────────────────────────────────────────────────
+// GET …/api/vaiiya/leaderboard/ → [ {"id", "rank": 1, "points": 70520, …}, … ] trié par place (vérifié le 20/12/2026),
+// avec la saison dans l'en-tête "X-SeasonId". Aucune donnée du joueur n'est envoyée.
+private const val RUBY_MAX_AGE = 60 * 60 * 1000L
+
+/** S'arrête au 500e : environ 100 ko lus sur les 2 Mo du classement complet. */
+private fun readRubyRs(json: java.io.Reader): Int? {
+    val reader = android.util.JsonReader(json)
+    reader.beginArray()
+    while (reader.hasNext()) {
+        var place = 0
+        var points = 0
+        reader.beginObject()
+        while (reader.hasNext()) when (reader.nextName()) {
+            "rank" -> place = reader.nextInt()
+            "points" -> points = reader.nextInt()
+            else -> reader.skipValue()
+        }
+        reader.endObject()
+        if (place >= RUBY_PLACES) return points.takeIf { place == RUBY_PLACES }
+    }
+    return null
+}
+
+/** Applique le dernier seuil connu, puis le relit s'il a plus d'une heure. Sans réseau, rien ne change. */
+internal suspend fun refreshRubyRs(c: Context) = withContext(Dispatchers.IO) {
+    val prefs = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val known = prefs.getString(KEY_RUBY_RS, null)?.split(":")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 3 && it[0] == CURRENT_SEASON.toLong() }
+    if (known != null) {
+        setRubyRs(known[1].toInt())
+        if (System.currentTimeMillis() - known[2] in 0 until RUBY_MAX_AGE) return@withContext
+    }
+    var conn: HttpURLConnection? = null
+    try {
+        conn = (URL(DAVG25_URL + "api/vaiiya/leaderboard/").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000; readTimeout = 10_000
+            setRequestProperty("User-Agent", "FinalsRankTracker")
+            setRequestProperty("Accept", "application/json")
+        }
+        if (conn.responseCode != 200 || conn.getHeaderField("X-SeasonId") != "s$CURRENT_SEASON") return@withContext
+        val rs = readRubyRs(conn.inputStream.bufferedReader()) ?: return@withContext
+        setRubyRs(rs)
+        prefs.edit().putString(KEY_RUBY_RS, "$CURRENT_SEASON:$rs:${System.currentTimeMillis()}").apply()
+    } catch (e: Exception) {
+        // Pas de réseau ou format changé : le dernier seuil connu reste affiché
+    } finally { conn?.disconnect() }
 }
 
 // Fusion commune (import manuel ET mise à jour auto) des données importées avec les données locales.

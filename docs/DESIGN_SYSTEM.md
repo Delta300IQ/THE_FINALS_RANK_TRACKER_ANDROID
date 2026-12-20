@@ -5,42 +5,49 @@ Règle unique : **un écran n'invente ni couleur, ni taille de texte, ni rayon.*
 
 ## Idée directrice
 
-THE FINALS est un jeu télévisé. L'app reprend son habillage d'antenne : un score géant, des bandeaux, des blocs francs, sur un fond uni.
+L'app doit ressembler aux menus de THE FINALS : dégradé ardoise, cartes sombres, or, et rouge pour les Paramètres.
 Trois signatures, chacune avec un seul sens :
 
 | Signature | Sens | Où |
 |---|---|---|
-| Barlow Condensed italique | titre | écrans, sections, rang |
+| Barlow Condensed italique, or | titre de section | cartes |
 | Bloc blanc, texte sombre | sélectionné ou meilleur | onglet actif, choix, meilleure valeur d'une comparaison |
 | Bloc or à coins coupés | action principale | « + Match », « Enregistrer » : une seule par écran |
 
-Le rouge du jeu est réservé au bandeau des Paramètres. Il ne sert jamais à dire « perte ».
-
 ## Couleurs
 
-Contraste mesuré (WCAG 2.2) sur `base` / `panel` / `raised`. Minimum : 4,5:1 pour du texte, 3:1 pour un contour utile.
+Contraste mesuré (WCAG 2.2) sur `bar` / `panel` / `raised`. Minimum : 4,5:1 pour du texte, 3:1 pour un texte en grand ou un contour utile.
 
 | Jeton | Valeur | Rôle | Contraste |
 |---|---|---|---|
-| `base` | #161B22 | fond | – |
-| `panel` | #1F2630 | groupe, feuille, dialogue | – |
-| `raised` | #2B3440 | contrôle posé sur un groupe | – |
-| `line` | #3A4655 | filet décoratif | – |
-| `control` | #7B8BA0 | contour d'un champ, axe zéro | 5,0 / 4,4 / 3,6 |
-| `text` | #F5F7FA | texte principal | 16,1 / 14,2 / 11,7 |
-| `soft` | #B3BECC | texte secondaire | 9,2 / 8,1 / 6,7 |
-| `ink` | #161B22 | texte sur or ou blanc | 9,96 sur or |
-| `gold` | #F7BB2A | action principale, prédiction, filtre actif | 10 / 8,8 / 7,2 |
-| `brand` | #D11E3C | bandeau des Paramètres | 5,3 avec du blanc |
-| `gain` | #4ADE80 | RS gagné | 9,9 / 8,7 / 7,2 |
-| `loss` | #FF6B70 | RS perdu, suppression | 6,3 / 5,5 / 4,6 |
-| `warn` | #FF9F43 | alerte, saisie à vérifier | 8,5 / 7,5 / 6,2 |
+| `glow` → `slate` | #8A9FB5 → #525B6A | fond (`gameBackground()`) ; **jamais de texte fin dessus** | – |
+| `bar` | #14181E | barre du bas, saison, cadre intérieur | – |
+| `panel` | #303039 | carte, feuille, dialogue | – |
+| `raised` | #484D58 | contrôle posé sur une carte | – |
+| `line` / `edge` | #4C505B / #6B7684 | filet / contour de carte, décoratifs | – |
+| `control` | #8F9BAB | contour d'un champ, axe zéro | 6,3 / 4,6 / 3,0 |
+| `text` | #FFFFFF | texte principal | 17,8 / 13,1 / 8,5 |
+| `soft` | #BFC3CB | texte secondaire | 10,1 / 7,4 / 4,8 |
+| `ink` | #14181E | texte sur or ou blanc | 10,3 sur or |
+| `gold` | #F7BB2A | action principale, titres, prédiction | 10,3 / 7,5 / 4,9 |
+| `gain` | #4ADE80 | RS gagné | 10,2 / 7,5 / 4,9 |
+| `loss` | #FF6478 | RS perdu, en texte | 6,2 / 4,6 / 3,0 |
+| `lossFill` | #FF0033 | RS perdu, en aplat (bougie, barre, case) | 4,5 / 3,3 / 2,1 |
+| `warn` | #FF9F43 | alerte, saisie à vérifier | 8,7 / 6,4 / 4,2 |
 
-- `rankTone()` : teinte du métal de chaque ligue, pour le nom du rang et la jauge, **sur `base` ou `panel` seulement** (Ruby tombe à 4,2:1 sur `raised`).
+- `loss` et `lossFill` ne se posent pas sur `raised`.
+- Paramètres : `red` → `redEnd` en fond, `redPanel` pour les groupes, `redDeep` pour les contrôles et les filets, `redSoft` pour le texte secondaire (7,3:1 sur `redPanel`).
+- `rankColors()` : reflet métallique de la ligue. `.text` pour le nom du rang et le score, `.bar` pour la jauge. Grands textes seulement (Ruby descend à 3,1:1).
 - `series` : jusqu'à six saisons comparées, toujours doublées d'un trait plein, tireté ou pointillé.
 
-**La couleur n'est jamais seule.** Vert et rouge sont presque confondus en deutéranopie (1,31:1 entre eux). Chaque gain ou perte porte donc aussi
-un signe et une flèche, une bougie pleine ou creuse, une barre au-dessus ou au-dessous de zéro, ou un tiret dans le calendrier.
+**La couleur n'est jamais la seule information.** Vert et rouge sont presque confondus en deutéranopie. Un chiffre de gain ou de perte porte un signe
+et une flèche, une barre est au-dessus ou au-dessous de zéro. Les bougies et les cases du calendrier, pleines dans les deux sens, donnent leur valeur signée au toucher.
+
+## Vocabulaire
+
+- On parle de **gains** et de **pertes**, jamais de victoires ni de défaites : un match est un tournoi, une 4e place peut rapporter des RS selon le seed.
+- « Taux de gain » = part des matchs qui ont rapporté des RS, matchs nuls exclus.
+- Heure toujours sur 24 h, en français comme en anglais.
 
 ## Texte
 
@@ -63,23 +70,24 @@ un signe et une flèche, une bougie pleine ou creuse, une barre au-dessus ou au-
 
 ## Espace et forme
 
-- Grille de 4 dp : `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `section` 32. Marge d'écran : 16.
+- Grille de 4 dp : `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `gap` 12 entre deux cartes. Marge d'écran : 16.
 - Zone tactile : 48 dp au minimum (`touch`), même quand le dessin est plus petit.
 - Rayon unique de 4 dp, 12 dp en haut des feuilles, coin coupé de 10 dp pour l'action principale seulement.
-- Pas d'ombre : la profondeur vient de `base`, puis `panel`, puis `raised`.
-- Pas de carte par défaut. Un filet sépare, un `panel` regroupe ce sur quoi on agit (session, objectif, réglages).
+- Pas d'ombre : la profondeur vient du fond, puis `panel`, puis `raised` ; `bar` creuse un cadre dans une carte.
+- Une section = une carte (`Panel`), titre compris. Une seule exception : l'historique, où une carte = un jour.
 - `readable()` : colonne de 640 dp au plus, centrée, pour les tablettes.
 
 ## Composants
 
 | Besoin | Composant |
 |---|---|
+| Carte | `Panel`, ou `Modifier.panel()` pour une ligne cliquable |
 | Action principale / secondaire / discrète | `PrimaryButton` / `SecondaryButton` / `TextAction` |
 | Bouton icône | `IconTile` (description obligatoire) |
 | 2 à 4 choix courts / choix nombreux ou multiples | `Segmented` / `Chip` |
 | Oui / non | `AppSwitch` |
 | Saisie | `AppField` |
-| Chiffre clé, variation de RS | `Figure`, `Delta` |
+| Chiffre clé, variation de RS, bilan d'un jour | `Figure`, `Delta`, `GainLoss` |
 | Emblème de rang | `Emblem` (jamais `painterResource` : l'image fait 1 024 px) |
 | Tâche courte sans quitter l'écran | `AppSheet` |
 | Confirmation, petite saisie | `AppDialog` |
@@ -99,7 +107,8 @@ un signe et une flèche, une bougie pleine ou creuse, une barre au-dessus ou au-
 
 ## Mouvement
 
-- 120 ms pour un changement d'onglet, 220 ms pour un écran ou l'axe du graphique. Aucun rebond.
+- Les pages glissent côte à côte en 300 ms (`slidePages`) : onglets dans l'ordre de la barre, saisons et articles dans l'ordre du temps.
+- Paramètres et Actus arrivent par la droite et repartent par la droite. 220 ms pour l'axe du graphique. Aucun rebond.
 - Le compteur de RS ne défile qu'après un match ajouté, jamais à l'ouverture.
 - Le réglage Android « supprimer les animations » est respecté par Compose.
 
@@ -107,7 +116,7 @@ un signe et une flèche, une bougie pleine ou creuse, une barre au-dessus ou au-
 
 - L'axe Y se cale toujours sur les matchs visibles et reste fixe pendant le défilement horizontal.
 - Graduations : seuils de rang dès que deux sont visibles, sinon valeurs rondes de RS.
-- Historique : trait ou bougie. Prédiction : or, pointillés, zone claire, après une ligne « estimation ». Objectif : ligne blanche tiretée et étiquetée.
+- Historique : trait ou bougie, toujours pleine. Prédiction : or, pointillés, zone claire, après une ligne « estimation » ; l'axe y compte les matchs restants (+5, +10…). Objectif : ligne blanche tiretée et étiquetée.
 - Lire `scroll.value` et les valeurs animées **dans le dessin**, jamais en composition : c'est ce qui garde le défilement fluide.
 
 ## Vérifier une modification

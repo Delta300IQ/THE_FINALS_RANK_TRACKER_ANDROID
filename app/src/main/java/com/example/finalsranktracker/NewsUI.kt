@@ -1,5 +1,6 @@
 package com.example.finalsranktracker
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -147,13 +149,11 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
     val scope = rememberCoroutineScope()
     var articles by remember { mutableStateOf(initial.articles) }
     var nextOffset by remember { mutableStateOf(initial.nextOffset) }
-    var selected by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf(initial.articles.firstOrNull()?.url) }
     var loadingMore by remember { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
-    val scroll = rememberScrollState()
-    LaunchedEffect(selected) { scroll.scrollTo(0) }
     DisposableEffect(Unit) { onDispose { NewsMedia.releasePlayers() } }
 
     // Recharge la première page et garde l'article affiché s'il y est encore
@@ -162,11 +162,10 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
         scope.launch {
             val fresh = withContext(Dispatchers.IO) { pullNews(ctx) }
             if (fresh != null && fresh.articles.isNotEmpty()) {
-                val currentUrl = articles.getOrNull(selected)?.url
                 articles = fresh.articles
                 nextOffset = fresh.nextOffset
                 loadFailed = false
-                selected = fresh.articles.indexOfFirst { it.url == currentUrl }.coerceAtLeast(0)
+                if (fresh.articles.none { it.url == selected }) selected = fresh.articles.first().url
                 onRefreshed(fresh)
                 notice = Notice(s.newsUpToDate)
             } else notice = Notice(s.newsRefreshFailed, Tone.warn)
@@ -187,22 +186,29 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
                     PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing, containerColor = Tone.raised, color = Tone.gold, modifier = Modifier.align(Alignment.TopCenter))
                 }
             ) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
-                    val article = articles.getOrNull(selected)
-                    if (article == null) Text(s.newsError, style = Ui.read, color = Tone.text) else Article(article, s)
-                    PreviousNews(articles, selected, s) { selected = it }
-                    if (loadingMore) Box(Modifier.fillMaxWidth().padding(Ui.md), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Tone.gold, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                    } else if (nextOffset != null) {
-                        if (loadFailed) Text(s.newsError, style = Ui.label, color = Tone.warn, modifier = Modifier.padding(top = Ui.md))
-                        Spacer(Modifier.height(Ui.md))
-                        SecondaryButton(s.newsLoadMore, Modifier.fillMaxWidth()) {
-                            loadingMore = true
-                            loadFailed = false
-                            scope.launch {
-                                val page = withContext(Dispatchers.IO) { fetchNewsPage(nextOffset) }
-                                if (page != null) { articles = articles + page.articles; nextOffset = page.nextOffset } else loadFailed = true
-                                loadingMore = false
+                // Chaque article est une page : le suivant, plus ancien, arrive par la droite
+                val indexOf = { url: String? -> articles.indexOfFirst { it.url == url } }
+                AnimatedContent(selected, transitionSpec = { slidePages(forward = indexOf(targetState) > indexOf(initialState)) }, label = "article") { url ->
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.xl)) {
+                        Panel {
+                            val article = articles.getOrNull(indexOf(url))
+                            if (article == null) Text(s.newsError, style = Ui.read, color = Tone.text) else Article(article, s)
+                        }
+                        Spacer(Modifier.height(Ui.gap))
+                        Column(Modifier.fillMaxWidth().panel().padding(horizontal = Ui.lg).padding(top = Ui.md)) { PreviousNews(articles, url, s) { selected = it } }
+                        Spacer(Modifier.height(Ui.gap))
+                        if (loadingMore) Box(Modifier.fillMaxWidth().padding(Ui.md), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                        } else if (nextOffset != null) {
+                            if (loadFailed) Panel(Modifier.padding(bottom = Ui.gap), padding = Ui.md) { Text(s.newsError, style = Ui.label, color = Tone.warn) }
+                            SecondaryButton(s.newsLoadMore, Modifier.fillMaxWidth()) {
+                                loadingMore = true
+                                loadFailed = false
+                                scope.launch {
+                                    val page = withContext(Dispatchers.IO) { fetchNewsPage(nextOffset) }
+                                    if (page != null) { articles = articles + page.articles; nextOffset = page.nextOffset } else loadFailed = true
+                                    loadingMore = false
+                                }
                             }
                         }
                     }
@@ -230,7 +236,7 @@ private fun Article(article: NewsArticle, s: Strings) {
     }
     article.sections.forEachIndexed { i, section ->
         val titled = section.tag.isNotEmpty() || section.title.isNotEmpty()
-        Spacer(Modifier.height(if (i == 0 && !titled) Ui.md else Ui.section))
+        Spacer(Modifier.height(if (i == 0 && !titled) Ui.md else Ui.xl))
         if (section.tag.isNotEmpty()) {
             NewsTag(section.tag)
             Spacer(Modifier.height(Ui.xs))
@@ -253,17 +259,13 @@ private fun Article(article: NewsArticle, s: Strings) {
 }
 
 @Composable
-private fun PreviousNews(articles: List<NewsArticle>, selected: Int, s: Strings, onSelect: (Int) -> Unit) {
-    Spacer(Modifier.height(Ui.section))
+private fun PreviousNews(articles: List<NewsArticle>, selected: String?, s: Strings, onSelect: (String) -> Unit) {
     SectionTitle(s.newsPrevious)
-    Spacer(Modifier.height(Ui.sm))
-    articles.forEachIndexed { i, a ->
-        if (i != selected) {
-            Rule()
-            NewsRow(a, s, Modifier.clickable(role = Role.Button) { onSelect(i) })
-        }
+    Spacer(Modifier.height(Ui.xs))
+    articles.filter { it.url != selected }.forEachIndexed { i, a ->
+        if (i > 0) Rule()
+        NewsRow(a, s, Modifier.clickable(role = Role.Button) { onSelect(a.url) })
     }
-    Rule()
 }
 
 /** Vignette et titre sur une ligne, même présentation sur l'accueil et dans la liste. */
@@ -291,8 +293,8 @@ private fun NewsRow(article: NewsArticle, s: Strings, modifier: Modifier = Modif
 
 /** Dernier article sur l'accueil : discret, une seule ligne de contenu en plus du titre. */
 @Composable
-internal fun NewsPreview(article: NewsArticle, s: Strings, onOpen: () -> Unit) {
-    NewsRow(article, s, Modifier.clickable(onClickLabel = s.newsTitle, role = Role.Button, onClick = onOpen)) {
+internal fun NewsPreview(article: NewsArticle, s: Strings) {
+    NewsRow(article, s) {
         val teaser = article.highlights.take(3).joinToString(" · ") { it.title }.ifBlank { article.sections.firstNotNullOfOrNull { it.blurb } ?: s.patchNoHighlights }
         Text(teaser, style = Ui.caption, color = Tone.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
