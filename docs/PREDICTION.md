@@ -1,6 +1,6 @@
 # Prédiction du RS : étude et conception
 
-Mis à jour le 17/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), courbe mesurée sur 56 340 matchs, testé sur téléphone et jusqu'à 100 matchs, non publié.
+Mis à jour le 20/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), courbe mesurée sur 56 340 matchs, testé sur téléphone et jusqu'à 100 matchs, non publié.
 Scripts d'analyse : `docs/prediction-research/` (les données des joueurs ne sont pas versionnées).
 
 ## 1. Ce que l'on sait du système de RS
@@ -149,13 +149,38 @@ Probabilité d'atteindre l'objectif, nouvelle courbe :
   de 45k+ (où la sélection pèse moins), donc il est peut-être en partie réel ; non corrigé faute de pouvoir
   le séparer de la sélection (presque pas de trajectoires de saisons passées chez davg25).
 
+## 3 ter. Poids des matchs récents dans le taux de victoire (20/12/2026)
+
+Problème constaté : avec une demi-vie de 20 matchs, 8 victoires sur les 10 derniers matchs après un mauvais
+début de saison donnaient une prédiction presque plate. Parts testées : 45 % pour les 5 derniers matchs, 35 % pour
+les 5 d'avant, 20 % pour tous les plus anciens, avec ou sans estompage (la forme du moment revient vers le niveau
+global au fil des matchs simulés). Scripts : `winrate_weights.js`, `backtest_weights.js` (variables `PARTS`, `FADE`).
+
+| | Ancien (demi-vie 20) | 45/35/20 sans estompage | 45/35/20, estompage 10 | **45/35/20, estompage 20 (retenu)** | 45/35/20, estompage 40 |
+|---|---|---|---|---|---|
+| Zone, 20 / 50 / 100 matchs | 81 / 80 / 79 % | 79 / 78 / 76 % | 82 / 84 / 85 % | 81 / 84 / 85 % | 80 / 82 / 83 % |
+| Erreur moyenne, 20 matchs | 1 524 | 1 660 | 1 549 | 1 584 | 1 615 |
+| Erreur moyenne, 100 matchs | 3 726 | 4 538 | 3 589 | 3 642 | 3 785 |
+| Brier (objectif) | 0,113 | 0,122 | 0,112 | 0,114 | 0,116 |
+| Bonne série* : annoncé (réel +1 573) | +504 | +1 424 | +839 | +1 071 | +1 234 |
+| Série noire** : annoncé (réel +1 385) | +331 | −854 | −21 | −350 | −573 |
+
+\* 5 derniers ≥ 80 %, global ≤ 50 % : 86 cas. ** 5 derniers ≤ 20 %, global ≥ 50 % : 491 cas. Variation de RS sur 20 matchs.
+
+- En moyenne sur la population, un match récent ne prédit guère mieux qu'un match ancien (régression : poids par
+  match 0,013 pour les 10 derniers, 0,010 au-delà de 20). Sans estompage, surpondérer dégrade donc le long terme.
+- L'estompage rend la précision globale équivalente à l'ancien calcul tout en suivant la forme du moment.
+- Limite : après une série noire, la prédiction est trop pessimiste (les joueurs de l'échantillon rebondissent).
+- Le choix a été fait sur les mêmes données que le test : pas de validation sur des joueurs mis de côté.
+
 ## 4. Le modèle retenu
 
 Simulation de Monte-Carlo, 2 000 suites de matchs :
 
-1. **Taux de victoire** : celui de tes matchs récents (demi-vie de 20 matchs), ramené vers 50 % quand il y
-   en a peu (+5 victoires / +5 défaites fictives).
-2. **Taille des gains/pertes** : tirée parmi tes vrais gains/pertes récents.
+1. **Taux de victoire** : 45 % pour les 5 derniers matchs, 35 % pour les 5 d'avant, 20 % pour les plus anciens,
+   ramené vers 50 % (+5 victoires / +5 défaites fictives). Il revient ensuite vers le niveau global
+   (moitié du chemin tous les 20 matchs simulés).
+2. **Taille des gains/pertes** : tirée parmi tes vrais gains/pertes récents (demi-vie de 20 matchs).
 3. **Effet du rang** : chaque gain tiré est multiplié par `G(RS simulé) / G(RS où il a été obtenu)`,
    chaque perte par `P(RS simulé) / P(RS où elle a été obtenue)`, avec G et P la courbe intra-joueur mesurée (§ 3 bis).
    Sous 30k (pas de données population) : courbe plate, conforme à tes données.

@@ -78,6 +78,25 @@ class PredictionTest {
         assertTrue("couverture $rate", rate in 0.68..0.92)
     }
 
+    /** W = victoire +700, L = défaite −500, du plus ancien au plus récent. */
+    private fun history(results: String): MatchHistory {
+        var v = 30000
+        return buildMatchHistory(entries(listOf(v) + results.map { v += if (it == 'W') 700 else -500; v }))!!
+    }
+
+    @Test fun recentMatchesWeighMore() {
+        val old = "L".repeat(20) + "W".repeat(9)   // 31 % sur les anciens
+        val hot = history(old + "LWWWW" + "LWWWW") // 8 victoires sur les 10 derniers
+        assertTrue("forme ${hot.winRate}", hot.winRate > 0.58 && hot.longWinRate < 0.46)
+        // mêmes victoires, mais placées plus ou moins récemment
+        val last5 = history("L".repeat(25) + "LLLLL" + "WWWWW").winRate
+        val prev5 = history("L".repeat(25) + "WWWWW" + "LLLLL").winRate
+        val older = history("WWWWW" + "L".repeat(30)).winRate
+        assertTrue(last5 > prev5 && prev5 > older)
+        // exactement 10 matchs : pas d'anciens, pas de division par zéro
+        assertEquals(0.5, history("LWLWLWLWLW").winRate, 0.06)
+    }
+
     @Test fun goalHarderHigherUp() {
         val rnd = Random(3)
         var v = 30000.0

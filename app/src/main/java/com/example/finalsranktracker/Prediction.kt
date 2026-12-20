@@ -66,20 +66,39 @@ internal const val KEY_RS_CURVE_REMOTE = "rs_curve_remote"
 internal fun loadRsCurve(c: Context): RsCurve =
     RsCurve.parse(c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_RS_CURVE_REMOTE, null)) ?: RsCurve.DEFAULT
 
-/** Matchs récents servant de base : RS avant le match, variation, poids (demi-vie 20 matchs). */
+/**
+ * Matchs récents servant de base : RS avant le match, variation, poids (demi-vie 20 matchs).
+ * [weight] ne sert qu'à tirer la taille des gains/pertes ; le taux de victoire a ses propres parts ([FORM_SHARES]).
+ */
 internal class MatchHistory(val origin: DoubleArray, val delta: DoubleArray, val weight: DoubleArray) {
     val size get() = delta.size
-    private val totalW = weight.sum()
-    private val winW = delta.indices.sumOf { if (delta[it] > 0) weight[it] else 0.0 }
-    /** Taux de victoire pondéré, ramené vers 50 % (+5 victoires / +5 défaites fictives). */
-    val winRate = (winW + 5.0) / (totalW + 10.0)
-    /** Nombre « effectif » de matchs (pour l'incertitude sur le niveau à long terme). */
-    val effectiveCount = totalW + 10.0
     val wins = delta.indices.filter { delta[it] > 0 }
     val losses = delta.indices.filter { delta[it] < 0 }
+
+    /** Forme du moment : taux de victoire selon [FORM_SHARES], ramené vers 50 % (+5 victoires / +5 défaites fictives). */
+    val winRate: Double
+    /** Nombre « effectif » de matchs derrière [winRate] (pour son incertitude). */
+    val effectiveCount: Double
+    /** Niveau global : tous les matchs à égalité, même correction. */
+    val longWinRate = (wins.size + 5.0) / (size + 10.0)
+
+    init {
+        fun block(age: Int) = if (age < 5) 0 else if (age < 10) 1 else 2
+        val counts = IntArray(3).also { c -> for (age in 0 until size) c[block(age)]++ }
+        // Part du bloc répartie entre ses matchs ; un bloc vide est ignoré (division par le total).
+        val w = DoubleArray(size) { val b = block(size - 1 - it); FORM_SHARES[b] / counts[b] }
+        val total = w.sum()
+        val effective = total * total / w.sumOf { it * it }
+        winRate = (wins.sumOf { w[it] } / total * effective + 5.0) / (effective + 10.0)
+        effectiveCount = effective + 10.0
+    }
 }
 
 internal const val PREDICTION_MIN_MATCHES = 10
+/** Part de chaque bloc dans le taux de victoire : 5 derniers matchs, les 5 d'avant, tous les plus anciens. */
+private val FORM_SHARES = doubleArrayOf(0.45, 0.35, 0.20)
+/** La forme du moment s'estompe : après ce nombre de matchs simulés, moitié du chemin vers le niveau global. */
+private const val FORM_HALF_LIFE = 20.0
 private const val MAX_HISTORY = 60
 private const val MAX_ABS_DELTA = 2500
 
@@ -114,11 +133,13 @@ private class Simulator(private val h: MatchHistory, private val curve: RsCurve,
         return idx[lo]
     }
 
-    /** Niveau tiré pour une suite de matchs : le taux récent ± son incertitude (indispensable au-delà de ~20 matchs). */
+    /** Niveau de départ tiré pour une suite de matchs : la forme du moment ± son incertitude (indispensable au-delà de ~20 matchs). */
     fun drawWinRate(): Double = (h.winRate + rnd.nextGaussian() * sqrt(h.winRate * (1 - h.winRate) / h.effectiveCount)).coerceIn(0.02, 0.98)
 
-    fun step(v: Double, winRate: Double): Double {
-        val win = rnd.nextDouble() < winRate
+    /** [played] : matchs déjà simulés dans cette suite. */
+    fun step(v: Double, winRate: Double, played: Int): Double {
+        val faded = winRate + (h.longWinRate - h.winRate) * (1 - 0.5.pow(played / FORM_HALF_LIFE))
+        val win = rnd.nextDouble() < faded.coerceIn(0.02, 0.98)
         val d = if (win) {
             if (h.wins.isEmpty()) curve.gainAt(v)
             else { val i = pick(h.wins, winCum); h.delta[i] * curve.gainAt(v) / curve.gainAt(h.origin[i]) }
@@ -143,7 +164,7 @@ internal fun forecastRs(h: MatchHistory, start: Int, curve: RsCurve = RsCurve.DE
     for (r in 0 until runs) {
         var v = start.toDouble()
         val wr = sim.drawWinRate()
-        for (k in 0 until horizon) { v = sim.step(v, wr); paths[k][r] = v }
+        for (k in 0 until horizon) { v = sim.step(v, wr, k); paths[k][r] = v }
     }
     val p10 = IntArray(horizon); val med = IntArray(horizon); val p90 = IntArray(horizon)
     for (k in 0 until horizon) {
@@ -170,7 +191,7 @@ internal fun forecastGoal(
     for (r in 0 until runs) {
         val wr = sim.drawWinRate()
         var v = start.toDouble(); var k = 0
-        while (v < goal && k <= cap) { v = sim.step(v, wr); k++ }
+        while (v < goal && k <= cap) { v = sim.step(v, wr, k); k++ }
         needed[r] = if (v >= goal) k else Int.MAX_VALUE
     }
     needed.sort()
