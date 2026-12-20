@@ -1,6 +1,6 @@
 # Prédiction du RS : étude et conception
 
-Mis à jour le 20/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), courbe mesurée sur 56 340 matchs, testé sur téléphone et jusqu'à 100 matchs, non publié.
+Mis à jour le 20/12/2026. Statut : codé (`Prediction.kt`, tests `PredictionTest.kt`), courbe mesurée sur 56 340 matchs, testé sur téléphone et jusqu'à 100 matchs, publié dans la version 2.1.4.
 Scripts d'analyse : `docs/prediction-research/` (les données des joueurs ne sont pas versionnées).
 
 ## 1. Ce que l'on sait du système de RS
@@ -90,7 +90,7 @@ Probabilité d'atteindre un objectif (+2 500, +5 000 ou +10 000 RS en 20, 50 ou 
 
 ## 3 bis. Mesure élargie : 518 joueurs, 56 340 matchs (17/12/2026)
 
-420 joueurs de plus (170 au-dessus de 45k, 170 en dessous, répartis sur le classement), mêmes règles :
+440 joueurs de plus (170 au-dessus de 45k, 170 en dessous, répartis sur le classement), mêmes règles :
 variation ≤ 35 min et ≤ 1 600 RS. Script : `an3.js` (courbe), `backtest_long.js` (tests).
 
 Deux façons de mesurer par tranche de 2 500 RS :
