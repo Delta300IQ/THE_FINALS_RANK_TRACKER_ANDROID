@@ -2,14 +2,12 @@ package com.example.finalsranktracker
 
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import java.io.File
 import kotlin.random.Random
 
@@ -24,28 +22,39 @@ import kotlin.random.Random
  * widthDp / fontScale : simulent un autre écran sans modifier les réglages du téléphone.
  */
 class DemoActivity : ComponentActivity() {
+    /** L'écran simulé passe par la configuration Android : il s'applique aussi aux feuilles et aux dialogues. */
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(
+        if (screen == NONE) base else base.createConfigurationContext(Configuration(base.resources.configuration).apply {
+            val px = base.resources.displayMetrics.widthPixels
+            if (screen.first > 0) { densityDpi = px * 160 / screen.first; screenWidthDp = screen.first; screenHeightDp = screenHeightDp * base.resources.displayMetrics.densityDpi / densityDpi }
+            if (screen.second > 0f) fontScale = screen.second
+        })
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val wanted = intent.getIntExtra("widthDp", 0) to intent.getFloatExtra("fontScale", 0f)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        if (wanted != screen) { screen = wanted; recreate(); return }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         initStrings(this)
-        if (savedInstanceState == null) {
+        if (!seeded) {
+            seeded = true
             seedDemo(this, intent.getStringExtra("scenario") ?: "full")
             saveLanguage(this, intent.getBooleanExtra("en", false))
             saveDisableSplash(this, !intent.getBooleanExtra("splash", false))
             intent.getStringExtra("chart")?.let { saveChartType(this, ChartType.valueOf(it)) }
         }
-        val widthDp = intent.getIntExtra("widthDp", 0)
-        val fontScale = intent.getFloatExtra("fontScale", 0f)
-        val real = resources.displayMetrics
-        val density = Density(
-            if (widthDp > 0) real.widthPixels / widthDp.toFloat() else real.density,
-            if (fontScale > 0f) fontScale else resources.configuration.fontScale
-        )
-        setContent { CompositionLocalProvider(LocalDensity provides density) { RankTrackerApp() } }
+        setContent { RankTrackerApp() }
+    }
+
+    private companion object {
+        val NONE = 0 to 0f
+        var screen = NONE // Écran simulé : largeur en dp, échelle de police (0 = celui du téléphone)
+        var seeded = false
     }
 }
 

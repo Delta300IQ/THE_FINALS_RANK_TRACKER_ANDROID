@@ -45,6 +45,7 @@
     <string name="lastMatch">dernier match</string>
     <string name="winRateLabel">Taux de victoire</string>
     <string name="winStreak">Série en cours</string>
+    <string name="lastStreak">Dernière série</string>
     <string name="winShort">V</string>
     <string name="lossShort">D</string>
     <string name="formTitle">%1$d derniers matchs</string>

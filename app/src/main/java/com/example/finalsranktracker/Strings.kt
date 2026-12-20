@@ -54,6 +54,7 @@ internal class Strings(r: Resources, val isEnglish: Boolean) {
     val lastMatch: String = r.getString(R.string.lastMatch)
     val winRateLabel: String = r.getString(R.string.winRateLabel)
     val winStreak: String = r.getString(R.string.winStreak)
+    val lastStreak: String = r.getString(R.string.lastStreak)
     val winShort: String = r.getString(R.string.winShort)
     val lossShort: String = r.getString(R.string.lossShort)
     val formTitle: String = r.getString(R.string.formTitle)

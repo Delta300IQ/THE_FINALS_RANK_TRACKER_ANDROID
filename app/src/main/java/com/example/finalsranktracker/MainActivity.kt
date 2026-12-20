@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
@@ -141,13 +142,14 @@ fun RankTrackerApp() = FinalsTheme {
             // Chaque onglet garde sa position de défilement et ses filtres
             val kept = rememberSaveableStateHolder()
             AnimatedContent(
-                targetState = tab to season, modifier = Modifier.weight(1f), label = "onglet",
+                targetState = tab to season, modifier = Modifier.weight(1f).fillMaxWidth(), label = "onglet",
+                contentAlignment = Alignment.TopCenter,
                 transitionSpec = { fadeIn(tween(Ui.FAST)) togetherWith fadeOut(tween(Ui.FAST / 2)) }
             ) { (shownTab, shownSeason) ->
                 val shown = allSeasons[shownSeason] ?: emptyList()
                 val goal = goals[shownSeason]
                 kept.SaveableStateProvider("$shownTab$shownSeason") {
-                    when (shownTab) {
+                    Box(Modifier.readable()) { when (shownTab) {
                         AppTab.HOME -> TabHome(
                             shown, allSeasons[shownSeason - 1], shownSeason, goal, profile, news, s,
                             onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onOpenStats = { tab = AppTab.STATS }, onPickGoal = { showGoal = true },
@@ -162,7 +164,7 @@ fun RankTrackerApp() = FinalsTheme {
                             shown, customTags, s, onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onEdit = { sheet = it },
                             onDelete = { i -> saveSeason(shown.filterIndexed { k, _ -> k != i }, s.matchDeleted, undo = true); view.hapticReject() }
                         )
-                    }
+                    } }
                 }
             }
             if (!showSettings) NoticeHost(notice, { notice = null })

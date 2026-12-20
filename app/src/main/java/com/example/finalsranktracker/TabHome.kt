@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -55,7 +54,7 @@ internal fun TabHome(
             val rank = entries.last().rank
             val deltas = remember(entries) { entries.map { it.rank }.zipWithNext { a, b -> b - a } }
             RankHero(rank, deltas.lastOrNull(), season, profile, s)
-            KeyFigures(entries.size, deltas, s)
+            KeyFigures(entries.size, deltas, season == CURRENT_SEASON, s)
             if (deltas.isNotEmpty()) RecentForm(deltas.takeLast(FORM_MATCHES), s, onOpenStats)
 
             val now = System.currentTimeMillis()
@@ -136,7 +135,7 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
                 FitText(formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline())
                 Text(" RS", style = Ui.heading, color = Tone.soft, modifier = Modifier.alignByBaseline())
             }
-            if (lastDelta != null) Delta(lastDelta, Ui.number.copy(fontSize = 20.sp), suffix = s.lastMatch)
+            if (lastDelta != null) Delta(lastDelta, Ui.heading, suffix = s.lastMatch)
         }
         Emblem(rankLogoResFor(rank, globalRank), 128.dp)
     }
@@ -169,7 +168,7 @@ private fun LeagueGauge(rankName: String, pct: Int, caption: String) {
 }
 
 @Composable
-private fun KeyFigures(matchCount: Int, deltas: List<Int>, s: Strings) {
+private fun KeyFigures(matchCount: Int, deltas: List<Int>, ongoing: Boolean, s: Strings) {
     // Part des matchs gagnés (RS en hausse), matchs nuls exclus
     val decided = deltas.filter { it != 0 }
     val winRate = if (decided.isNotEmpty()) (decided.count { it > 0 } * 100f / decided.size).roundToInt() else null
@@ -179,7 +178,7 @@ private fun KeyFigures(matchCount: Int, deltas: List<Int>, s: Strings) {
     Rule()
     Row(Modifier.fillMaxWidth().padding(vertical = Ui.md), horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
         Figure(s.winRateLabel, winRate?.let(::percent) ?: "—", Modifier.weight(1f))
-        Figure(s.winStreak, if (streak > 0) "$streak " + (if (last > 0) s.winShort else s.lossShort) else "—", Modifier.weight(1f), color = if (streak >= 3) Tone.of(last) else Tone.text)
+        Figure(if (ongoing) s.winStreak else s.lastStreak, if (streak > 0) "$streak " + (if (last > 0) s.winShort else s.lossShort) else "—", Modifier.weight(1f), color = if (streak >= 3) Tone.of(last) else Tone.text)
         Figure(s.matches, formatNum(matchCount), Modifier.weight(1f))
     }
     Rule()

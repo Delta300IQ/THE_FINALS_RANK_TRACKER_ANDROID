@@ -46,6 +46,7 @@
     <string name="lastMatch">last match</string>
     <string name="winRateLabel">Win rate</string>
     <string name="winStreak">Current streak</string>
+    <string name="lastStreak">Last streak</string>
     <string name="winShort">W</string>
     <string name="lossShort">L</string>
     <string name="formTitle">Last %1$d matches</string>

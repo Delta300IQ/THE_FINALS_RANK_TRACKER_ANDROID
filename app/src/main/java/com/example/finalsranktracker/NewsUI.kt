@@ -174,7 +174,7 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Tone.base)) {
+    Box(Modifier.screen()) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, onClick = onClose)
@@ -187,7 +187,7 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
                     PullToRefreshDefaults.Indicator(state = pull, isRefreshing = refreshing, containerColor = Tone.raised, color = Tone.gold, modifier = Modifier.align(Alignment.TopCenter))
                 }
             ) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
                     val article = articles.getOrNull(selected)
                     if (article == null) Text(s.newsError, style = Ui.read, color = Tone.text) else Article(article, s)
                     PreviousNews(articles, selected, s) { selected = it }

@@ -29,11 +29,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.finalsranktracker.ui.*
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,7 @@ internal fun SettingsScreen(
     onAutoSyncChange: (Boolean) -> Unit, onChartTypeChange: (ChartType) -> Unit, onUpdateFound: () -> Unit,
     onClearSeason: () -> Unit, onNotice: (Notice) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().background(Tone.base)) {
+    Column(Modifier.screen()) {
         Row(
             Modifier.fillMaxWidth().background(Tone.brand).statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = Ui.xs),
             verticalAlignment = Alignment.CenterVertically
@@ -61,7 +61,7 @@ internal fun SettingsScreen(
             IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, tint = Color.White, onClick = onBack)
             Text(s.settingsTitle.uppercase(), style = Ui.title, color = Color.White, modifier = Modifier.semantics { heading() })
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().readable().padding(horizontal = Ui.screenH).padding(bottom = Ui.section)) {
             Group(s.profile) {
                 LinkSetting(s.playerName, profile?.name?.takeIf { it.isNotBlank() } ?: s.notSet, onClick = onEditName)
                 if (profile != null) {
@@ -159,7 +159,10 @@ private fun ChartStylePicker(selected: ChartType, s: Strings, onSelect: (ChartTy
                     }
                 }
                 Spacer(Modifier.height(Ui.xs))
-                Text(label, style = Ui.label, color = if (on) Tone.ink else Tone.text, textAlign = TextAlign.Center)
+                // Hauteur de ligne fixe : les trois cartes restent égales même si un libellé est réduit
+                Box(Modifier.height(with(LocalDensity.current) { Ui.label.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+                    FitText(label, Ui.label, if (on) Tone.ink else Tone.text)
+                }
             }
         }
     }

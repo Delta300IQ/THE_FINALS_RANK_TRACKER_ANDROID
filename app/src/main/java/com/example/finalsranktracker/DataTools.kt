@@ -53,7 +53,7 @@ internal fun rememberDataTools(
         AppDialog(
             title = if (now > 0) s.importConfirmQuestion else s.importButton, confirm = if (now > 0) s.replaceWord else s.importWord, dismiss = s.cancelWord, danger = now > 0,
             message = s.importSummary.format(data.size, data.values.sumOf { it.size }) + if (now > 0) "\n" + s.importReplaces.format(now) else "",
-            onConfirm = { pending = null; onReplaceAll(data); onNotice(Notice(s.importSuccessMsg, Tone.gain)) }, onDismiss = { pending = null }
+            onConfirm = { pending = null; onReplaceAll(data); onNotice(Notice(s.importSuccessMsg, Tone.gain, s.undoWord) { onReplaceAll(allSeasons) }) }, onDismiss = { pending = null }
         )
     }
     if (showWeb) WebImportDialog(allSeasons, s, onDismiss = { showWeb = false }) { merged, profile ->
@@ -78,8 +78,8 @@ private fun WebImportDialog(allSeasons: Map<Int, List<RankEntry>>, s: Strings, o
     var error by remember { mutableStateOf<String?>(null) }
     fun search() { if (input.isNotBlank()) { error = null; player = playerFromInput(input.trim()) } }
 
-    // Sans réponse au bout de 25 s (page + 2 requêtes) : abandon
-    LaunchedEffect(player) { if (player != null) { delay(25_000); player = null; error = s.importWebNotFound } }
+    // Sans réponse au bout de 25 s (page + 2 requêtes) : c'est la connexion ou le site, pas le pseudo
+    LaunchedEffect(player) { if (player != null) { delay(25_000); player = null; error = s.syncFailed } }
 
     val data = found
     AppDialog(
@@ -106,7 +106,7 @@ private fun WebImportDialog(allSeasons: Map<Int, List<RankEntry>>, s: Strings, o
                 DavG25ImportWebView(player!!) { r ->
                     if (player != null) {
                         player = null
-                        if (r.success) found = r else error = if (r.error == DAVG25_NOT_FOUND) s.importWebNotFound else r.error ?: s.syncFailed
+                        if (r.success) found = r else error = if (r.error == DAVG25_NOT_FOUND) s.importWebNotFound else s.syncFailed
                     }
                 }
             }

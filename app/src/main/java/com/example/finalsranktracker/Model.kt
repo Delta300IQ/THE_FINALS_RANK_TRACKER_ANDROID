@@ -1,6 +1,5 @@
 package com.example.finalsranktracker
 
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -149,16 +148,6 @@ internal fun rankLogoForTier(name: String): Int {
     }
 }
 
-/** Teinte du métal de chaque ligue, mesurée sur les logos puis éclaircie pour rester lisible en texte. */
-internal fun rankTone(rankName: String): Color = when (rankName.substringBefore(" ")) {
-    "Bronze" -> Color(0xFFC99A77)
-    "Silver" -> Color(0xFFC3C8D0)
-    "Gold" -> Color(0xFFDDB866)
-    "Platinum" -> Color(0xFFD5D0C6)
-    "Diamond" -> Color(0xFF8CC0E6)
-    "Ruby" -> Color(0xFFF0687F)
-    else -> Color(0xFFB3BECC)
-}
 
 internal fun getProgressToNextRank(rs: Int, globalRank: Int? = null): Triple<Int, Int, String>? {
     val currentName = rankNameFor(rs, globalRank)

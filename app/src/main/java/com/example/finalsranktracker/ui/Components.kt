@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +48,12 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 // ── Surfaces et titres ──────────────────────────────────────
+
+/** Écran posé par-dessus un autre : fond opaque, et aucun appui ne traverse vers ce qui est dessous. */
+internal fun Modifier.screen(): Modifier = fillMaxSize().background(Tone.base).pointerInput(Unit) {}
+
+/** Colonne centrée de 640 dp au plus : sur grand écran, un libellé reste près de sa valeur. */
+internal fun Modifier.readable(): Modifier = wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth()
 
 /** Groupe de contenu : une nuance plus claire que le fond, sans contour. */
 internal fun Modifier.panel(color: Color = Tone.panel): Modifier = background(color, Ui.radius).clip(Ui.radius)
@@ -292,6 +300,7 @@ internal fun AppDialog(
     title: String, confirm: String, dismiss: String?, onConfirm: () -> Unit, onDismiss: () -> Unit,
     danger: Boolean = false, confirmEnabled: Boolean = true, message: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null
 ) = AlertDialog(
+    modifier = Modifier.widthIn(max = (LocalConfiguration.current.screenWidthDp - 32).dp), // Marge gardée sur petit écran
     onDismissRequest = onDismiss, containerColor = Tone.panel, shape = Ui.radius, tonalElevation = 0.dp,
     title = { Text(title, style = Ui.heading, color = Tone.text) },
     text = {
@@ -308,6 +317,7 @@ internal fun AppDialog(
 @Composable
 internal fun AppSheet(title: String, onDismiss: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
+        modifier = Modifier.statusBarsPadding(), // Pleine hauteur : s'arrête sous la barre d'état
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Tone.panel, shape = Ui.sheet, tonalElevation = 0.dp,
         dragHandle = { Box(Modifier.padding(top = Ui.md, bottom = Ui.xs).size(width = 36.dp, height = 4.dp).background(Tone.control, Ui.radius)) }
