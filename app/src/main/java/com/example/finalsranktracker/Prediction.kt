@@ -179,20 +179,21 @@ internal fun forecastRs(h: MatchHistory, start: Int, curve: RsCurve = RsCurve.DE
 /**
  * Objectif : nombre de matchs pour l'atteindre (10e, 50e, 90e percentiles ; null = au-delà de [cap])
  * et probabilité de l'atteindre en [matchesLeft] matchs (fin de saison au rythme actuel).
+ * [rise] : RS que prend l'objectif à chaque match joué (objectif de place : le classement monte pendant qu'on joue).
  */
 internal class GoalForecast(val low: Int?, val median: Int?, val high: Int?, val chanceBeforeSeasonEnd: Double?)
 
 internal fun forecastGoal(
     h: MatchHistory, start: Int, goal: Int, curve: RsCurve = RsCurve.DEFAULT,
-    matchesLeft: Int? = null, runs: Int = 1000, cap: Int = 1500, seed: Long = 42L
+    matchesLeft: Int? = null, runs: Int = 1000, cap: Int = 1500, seed: Long = 42L, rise: Double = 0.0
 ): GoalForecast {
     val sim = Simulator(h, curve, Random(seed))
     val needed = IntArray(runs)
     for (r in 0 until runs) {
         val wr = sim.drawWinRate()
         var v = start.toDouble(); var k = 0
-        while (v < goal && k <= cap) { v = sim.step(v, wr, k); k++ }
-        needed[r] = if (v >= goal) k else Int.MAX_VALUE
+        while (v < goal + rise * k && k <= cap) { v = sim.step(v, wr, k); k++ }
+        needed[r] = if (v >= goal + rise * k) k else Int.MAX_VALUE
     }
     needed.sort()
     fun pct(q: Double) = needed[(runs * q).toInt().coerceAtMost(runs - 1)].takeIf { it != Int.MAX_VALUE }
@@ -205,4 +206,69 @@ internal fun matchesPerDay(entries: List<RankEntry>, now: Long = System.currentT
     if (entries.size < 2) return null
     val days = max(1.0, (now - entries.minOf { it.timestamp }) / 86_400_000.0)
     return entries.size / days
+}
+
+// ─────────────────────────────────────────────────────────────
+// Montée du classement (objectifs de place des joueurs Ruby)
+// Le score du 100e, du 50e ou du n°1 monte toute la saison : l'objectif s'éloigne pendant qu'on joue.
+// L'app relève ces scores à chaque lecture du classement (celle du seuil Ruby) et en tire la montée par jour.
+// ─────────────────────────────────────────────────────────────
+
+/** Objectifs de place proposés à un joueur Ruby, du plus proche au plus dur ; ce sont aussi les places relevées. */
+internal val GOAL_PLACES = listOf(250, 100, 50, 10, 1)
+
+/**
+ * RS pris par jour à chaque place de [GOAL_PLACES], tant que l'app n'a pas 2 jours de relevés.
+ * Mesure saison 12 du 14 au 21/12/2026 : scores de ces places reconstruits avec les historiques davg25 des 350 premiers,
+ * pente sur 7 jours comme dans l'app (docs/PREDICTION.md, § 7). Celle du 250e est un peu forte : il manque les joueurs
+ * sortis des 350 premiers.
+ */
+private val DEFAULT_RISE = doubleArrayOf(177.0, 76.0, 63.0, 103.0, 91.0)
+
+/** Scores du classement à un moment donné, aux places de [GOAL_PLACES]. */
+internal class BoardSnapshot(val time: Long, val scores: IntArray)
+
+private const val DAY_MS = 86_400_000L
+private const val SNAPSHOT_GAP = 2 * 3_600_000L
+private const val RISE_WINDOW = 7 * DAY_MS
+private const val RISE_MIN_SPAN = 2 * DAY_MS
+
+/** Ajoute un relevé (au plus un toutes les 2 h) et oublie ceux de plus de 7 jours. */
+internal fun addSnapshot(track: List<BoardSnapshot>, board: List<Int>, now: Long): List<BoardSnapshot> {
+    val kept = track.filter { now - it.time in 0..RISE_WINDOW }
+    if (board.size < GOAL_PLACES.first() || (kept.isNotEmpty() && now - kept.last().time < SNAPSHOT_GAP)) return kept
+    return kept + BoardSnapshot(now, IntArray(GOAL_PLACES.size) { board[GOAL_PLACES[it] - 1] })
+}
+
+/** "saison|date:RS du 250e,100e,50e,10e,n°1;…" */
+internal fun formatTrack(season: Int, track: List<BoardSnapshot>) =
+    "$season|" + track.joinToString(";") { it.time.toString() + ":" + it.scores.joinToString(",") }
+
+/** Relevés de la saison [season] ; vide pour une autre saison. Un relevé illisible est ignoré. */
+internal fun parseTrack(saved: String?, season: Int): List<BoardSnapshot> {
+    val parts = saved?.split("|") ?: return emptyList()
+    if (parts.size != 2 || parts[0] != "$season" || parts[1].isEmpty()) return emptyList()
+    return parts[1].split(";").mapNotNull { e ->
+        val f = e.split(":")
+        val time = f.getOrNull(0)?.toLongOrNull()
+        val scores = f.getOrNull(1)?.split(",")?.mapNotNull { it.toIntOrNull() }
+        if (f.size != 2 || time == null || scores?.size != GOAL_PLACES.size) null else BoardSnapshot(time, scores.toIntArray())
+    }.sortedBy { it.time }
+}
+
+/**
+ * RS pris par jour par le joueur classé [place] : pente des relevés des 7 derniers jours s'ils couvrent au moins 2 jours
+ * (moins, l'heure de la journée fausserait la mesure), sinon la valeur type. Jamais négative.
+ */
+internal fun placeRisePerDay(place: Int, track: List<BoardSnapshot>, now: Long = System.currentTimeMillis()): Double {
+    val i = GOAL_PLACES.indexOf(place)
+    if (i < 0) return 0.0
+    val recent = track.filter { now - it.time in 0..RISE_WINDOW }
+    if (recent.size < 2 || recent.last().time - recent.first().time < RISE_MIN_SPAN) return DEFAULT_RISE[i]
+    val mt = recent.sumOf { it.time.toDouble() } / recent.size
+    val ms = recent.sumOf { it.scores[i].toDouble() } / recent.size
+    var num = 0.0
+    var den = 0.0
+    for (p in recent) { val dt = p.time - mt; num += dt * (p.scores[i] - ms); den += dt * dt }
+    return max(0.0, num / den * DAY_MS)
 }

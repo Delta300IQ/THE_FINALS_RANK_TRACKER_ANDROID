@@ -77,6 +77,10 @@
     <string name="rubyToTop">%1$s RS avant le n°1</string>
     <string name="rubyTop">Tu es n°1</string>
     <string name="rubyPlace">#%1$s sur 500</string>
+    <string name="placeTop">Top %1$s</string>
+    <string name="placeFirst">N°1</string>
+    <string name="placeScore">Le #%1$s a %2$s RS, +%3$s par jour</string>
+    <string name="placeRise">Le #%1$s prend ~%2$s RS par jour (compté)</string>
     <string name="rubyEstimate">Top 500 : environ %1$s RS</string>
     <string name="goalUnlikely">Hors de portée avec tes résultats actuels</string>
 

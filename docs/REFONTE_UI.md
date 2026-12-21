@@ -155,6 +155,19 @@ Demande : « une grande barre de progression au lieu de 4 pour le rang Ruby, qui
 - Vérifié sur le téléphone : place estimée (54 500 RS → #455, 16 075 RS avant le n°1 ce jour-là), place du profil (#240), n°1, anglais.
   Tests : 21 sur 21, dont 2 pour la jauge.
 
+## Objectifs de place (21/12/2026)
+
+Demande : « un objectif de rang pour les joueurs Ruby, en mode position dans le classement (top 100, 50, 1),
+avec une estimation qui tient compte de la progression des autres joueurs ».
+
+- Un joueur Ruby choisit Top 250, 100, 50, 10 ou N°1 (seulement les places encore devant lui). Chaque choix montre
+  le score actuel de la place et sa montée par jour.
+- La carte Objectif donne les RS qui manquent aujourd'hui, l'estimation (matchs, chances avant la fin de saison)
+  et la montée de la place, comptée dans l'estimation (docs/PREDICTION.md, § 7). Notification de fin de saison :
+  « Encore X RS avant Top 100 ».
+- Vérifié sur le téléphone (démo 58 000 RS) : liste des 5 places, objectif Top 100 (26 % de chances), N°1 en anglais
+  (hors de portée). Tests : 25 sur 25, dont 4 pour les objectifs de place.
+
 ## Changements de comportement
 
 Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.

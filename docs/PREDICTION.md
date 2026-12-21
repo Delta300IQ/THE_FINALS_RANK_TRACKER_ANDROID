@@ -204,12 +204,57 @@ l'atteindre avant la fin de saison. 40 000 tirages : quelques millisecondes, hor
 ### Carte Objectif (Dashboard)
 - « Atteint en 70 à 130 matchs » et « 35 % de chances avant la fin de saison », avec ton rythme réel
   (matchs par jour) et la date de fin de `season.json`. C'est là que la courbe compte le plus.
+- Objectif de place (joueur Ruby : top 250, 100, 50, 10, n°1) : l'objectif monte pendant qu'on joue (§ 7).
 
 ### Code
 - `Prediction.kt` : courbe, simulation, percentiles, probabilité d'objectif (sans interface, testable).
 - `SharedUI.kt` : dessin dans `InteractiveRankChart` + interrupteur ; `TabHome.kt` : carte Objectif.
 - `Reminders.kt` : lecture de `rsCurve` dans `season.json` ; `season.json` : ajout de la courbe.
 - Tests unitaires : calibration ≈ 80 % sur données simulées ; courbe monotone ; RS ≥ 0.
+
+## 7. Objectifs de place : le classement monte pendant qu'on joue (21/12/2026)
+
+Un joueur Ruby n'a plus de rang au-dessus : ses objectifs sont des places (top 250, 100, 50, 10, n°1).
+Le score à atteindre est celui de cette place, qui **monte tous les jours** : viser le score d'aujourd'hui
+sous-estime l'effort.
+
+### Mesure (`fetch_top.js`, `place_backtest.py`)
+Historiques davg25 des 350 premiers du classement (relevés toutes les ~30 min) ; à chaque instant, le score
+de la place P est le P-ième score de ces joueurs. Contrôle : on retombe exactement sur le classement actuel
+aux 5 places. Il manque les joueurs sortis des 350 premiers : le passé du 250e est un peu sous-estimé
+(pente 177 RS/j avec 350 joueurs, 209 avec 300) ; places 1 à 100 identiques avec 300 ou 350 joueurs.
+
+| Place | 250 | 100 | 50 | 10 | 1 |
+|---|---|---|---|---|---|
+| Score le 21/12 | 58 495 | 62 209 | 63 390 | 67 227 | 70 584 |
+| Il y a 28 jours | 52 646 | 57 972 | 60 339 | 64 468 | 68 337 |
+| Montée sur les 7 derniers jours (RS/jour) | 177 | 76 | 63 | 103 | 91 |
+| Moyenne entre il y a 8 et 6 semaines (RS/jour) | 453 | 494 | 528 | 642 | 469 |
+
+La montée ralentit au fil de la saison : une valeur fixe vieillit vite, d'où la mesure faite par l'app.
+
+### Backtest : prévoir le score d'une place 7 ou 14 jours plus tard
+Erreur moyenne en RS (36 et 29 points de départ sur 8 semaines), places 250 / 100 / 50 / 10 / 1 :
+
+| Méthode | à 7 jours | à 14 jours |
+|---|---|---|
+| Montée ignorée (score d'aujourd'hui) | 1 723 / 1 346 / 1 082 / 828 / 877 | 3 351 / 2 640 / 2 077 / 1 577 / 1 617 |
+| Pente sur 3 jours | 489 / 428 / 418 / 548 / 470 | 1 073 / 974 / 1 037 / 1 210 / 1 230 |
+| **Pente sur 7 jours (retenue)** | 500 / 403 / 442 / 522 / 519 | 1 244 / 1 074 / 1 312 / 1 238 / 1 485 |
+| Pente sur 14 jours | 533 / 564 / 677 / 800 / 675 | 1 533 / 1 508 / 1 937 / 1 882 / 1 804 |
+
+Tenir compte de la montée divise l'erreur par 2 à 3. 3 et 7 jours se valent ; 7 jours lisse mieux les
+creux de la semaine.
+
+### Dans l'app
+- À chaque lecture du classement (celle du seuil Ruby, au plus une par heure ; une par jour en arrière-plan
+  si l'objectif est une place), l'app garde les scores des 5 places : un relevé toutes les 2 h au plus,
+  7 jours (`ruby_track`). Montée = pente des relevés des 7 derniers jours, s'ils couvrent au moins 2 jours ;
+  sinon la valeur type mesurée ci-dessus. Jamais négative.
+- Simulation : la montée par jour est ramenée à un match avec le rythme du joueur (matchs par jour) ;
+  le match k doit dépasser « score de la place aujourd'hui + montée × k ». Montée nulle = calcul d'avant.
+- Objectif enregistré en négatif avec les objectifs de rang (`rank_goals_v1`, -100 = top 100) :
+  les anciennes sauvegardes se lisent sans changement.
 
 ## 6. Pistes
 

@@ -148,11 +148,12 @@ private fun checkSeasonEnd(c: Context, s: Strings, isEnglish: Boolean) {
     if (sent.size == 2 && sent[0].toIntOrNull() == CURRENT_SEASON && (sent[1].toIntOrNull() ?: 99) <= threshold) return
 
     val rank = loadAllSeasons(c)[CURRENT_SEASON]?.maxByOrNull { it.timestamp }?.rank ?: return
-    val goal = loadRankGoals(c)[CURRENT_SEASON]?.let { goalRs(it, CURRENT_SEASON) }?.takeIf { it > rank }
-    val target = if (goal != null) goal to goalTier(goal)
-                 else RANK_TIERS.firstOrNull { it.first > rank && it.second != "Ruby" }?.let { it.first to it.second }
+    val saved = loadRankGoals(c)[CURRENT_SEASON]
+    val goal = saved?.let { goalRs(it, CURRENT_SEASON) }?.takeIf { it > rank }
+    val target = if (goal != null) goal to (goalPlaceOf(saved)?.let(s::placeGoalName) ?: getLocalizedRankName(goalTier(goal), isEnglish))
+                 else RANK_TIERS.firstOrNull { it.first > rank && it.second != "Ruby" }?.let { it.first to getLocalizedRankName(it.second, isEnglish) }
     val text = if (target != null)
-        s.seasonEndNotifText.format(formatNum(target.first - rank), getLocalizedRankName(target.second, isEnglish), days)
+        s.seasonEndNotifText.format(formatNum(target.first - rank), target.second, days)
     else
         s.seasonEndNotifTextDone.format(days, getLocalizedRankName(rankNameFor(rank), isEnglish))
     if (postNotification(c, 2001, CH_REMINDERS, s.seasonEndNotifTitle.format(CURRENT_SEASON, days), text)) {
@@ -290,7 +291,7 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         setNumberLocale(isEnglish)
         if (loadNotifSeason(c)) {
             refreshSeasonEnd(c)
-            if (loadRankGoals(c)[CURRENT_SEASON] == RUBY_FALLBACK) refreshRubyRs(c)
+            if (loadRankGoals(c)[CURRENT_SEASON].let { it == RUBY_FALLBACK || goalPlaceOf(it) != null }) refreshRubyRs(c)
             checkSeasonEnd(c, stringsFor(isEnglish), isEnglish)
         }
         if (loadBackupTree(c) != null && System.currentTimeMillis() - loadLastAutoBackup(c) >= TimeUnit.DAYS.toMillis(7) - TimeUnit.HOURS.toMillis(2)) {

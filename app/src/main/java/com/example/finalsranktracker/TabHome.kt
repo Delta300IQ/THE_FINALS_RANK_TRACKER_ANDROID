@@ -56,7 +56,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun TabHome(
-    entries: List<RankEntry>, previousSeasonEntries: List<RankEntry>?, season: Int, goal: Int?, profile: PlayerProfile?, news: NewsPage?, s: Strings,
+    entries: List<RankEntry>, previousSeasonEntries: List<RankEntry>?, season: Int, goal: Int?, goalPlace: Int?, profile: PlayerProfile?, news: NewsPage?, s: Strings,
     onAddMatch: () -> Unit, onImport: () -> Unit, onPickGoal: () -> Unit, onNews: (NewsPage) -> Unit, onOpenNews: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -84,7 +84,7 @@ internal fun TabHome(
             }
             if (isOngoing(season) || goal != null) {
                 Spacer(Modifier.height(Ui.gap))
-                GoalPanel(entries, previousSeasonEntries, season, rank, goal, s, onPickGoal)
+                GoalPanel(entries, previousSeasonEntries, season, rank, goal, goalPlace, profile?.globalRank?.takeIf { it > 0 && season == CURRENT_SEASON }, s, onPickGoal)
             }
         }
 
@@ -274,33 +274,43 @@ private fun TiltPanel(losses: Int, s: Strings) {
 }
 
 @Composable
-private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, season: Int, rank: Int, goal: Int?, s: Strings, onPick: () -> Unit) {
+private fun GoalPanel(
+    entries: List<RankEntry>, previous: List<RankEntry>?, season: Int, rank: Int, goal: Int?, goalPlace: Int?, globalRank: Int?,
+    s: Strings, onPick: () -> Unit
+) {
     val ctx = LocalContext.current
     // Simulation Monte-Carlo (docs/PREDICTION.md), hors du thread principal
     val history = remember(entries, previous, season) { if (isOngoing(season)) buildMatchHistory(entries, previous) else null }
-    val forecast by produceState<GoalForecast?>(null, history, goal, rank) {
+    // Objectif de place : le score visé monte chaque jour avec le classement
+    val track = rubyTrack
+    val risePerDay = remember(goalPlace, track) { goalPlace?.let { placeRisePerDay(it, track) } }
+    val forecast by produceState<GoalForecast?>(null, history, goal, rank, risePerDay) {
         value = null
         if (history != null && goal != null && goal > rank) value = withContext(Dispatchers.Default) {
             val pace = matchesPerDay(entries)
             val left = daysUntilSeasonEnd(ctx, season)?.let { d -> pace?.let { (it * d).toInt() } }
-            forecastGoal(history, rank, goal, loadRsCurve(ctx), matchesLeft = left)
+            // Montée du classement ramenée à un match, au rythme de jeu du joueur
+            val rise = if (risePerDay != null && pace != null) risePerDay / pace else 0.0
+            forecastGoal(history, rank, goal, loadRsCurve(ctx), matchesLeft = left, rise = rise)
         }
     }
     Row(
-        Modifier.fillMaxWidth().panel().clickable(onClickLabel = if (goal == null) s.rankGoalPlaceholder else s.changeGoal, role = Role.Button, onClick = onPick)
+        Modifier.fillMaxWidth().panel().clickable(onClickLabel = if (goal == null && goalPlace == null) s.rankGoalPlaceholder else s.changeGoal, role = Role.Button, onClick = onPick)
             .padding(horizontal = Ui.lg, vertical = Ui.md).heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (goal == null) {
+        if (goal == null && goalPlace == null) {
             Text(s.rankGoalPlaceholder, style = Ui.heading, color = Tone.gold, modifier = Modifier.weight(1f))
         } else {
-            val tier = goalTier(goal)
-            val reached = rank >= goal
+            val tier = goal?.takeIf { goalPlace == null }?.let(::goalTier) ?: "Ruby"
+            // Une place est atteinte au score, ou à la place du profil importé si le joueur est Ruby
+            val reached = goal != null && (rank >= goal || (goalPlace != null && globalRank != null && rank >= rubyRs && globalRank <= goalPlace))
             if (reached) Image(painterResource(R.drawable.namatama_objectif), null, Modifier.size(56.dp)) else Emblem(rankLogoForTier(tier), 56.dp)
             Spacer(Modifier.width(Ui.md))
             Column(Modifier.weight(1f)) {
-                Text(s.goalTitle + " · " + getLocalizedRankName(tier, s.isEnglish), style = Ui.heading, color = Tone.text)
-                if (reached) Text(s.rankGoalReached, style = Ui.body, color = Tone.gain)
+                Text(s.goalTitle + " · " + (goalPlace?.let(s::placeGoalName) ?: getLocalizedRankName(tier, s.isEnglish)), style = Ui.heading, color = Tone.text)
+                if (goal == null) Text("…", style = Ui.label, color = Tone.soft) // classement pas encore lu
+                else if (reached) Text(s.rankGoalReached, style = Ui.body, color = Tone.gain)
                 else {
                     Text(s.goalRemaining.format(formatNum(goal - rank)), style = Ui.body, color = Tone.text)
                     val f = forecast
@@ -317,6 +327,8 @@ private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, seas
                         style = Ui.label, color = Tone.soft
                     )
                     chance?.let { Text(s.goalChance.format((it * 100).roundToInt()), style = Ui.label, color = Tone.soft) }
+                    if (goalPlace != null && risePerDay != null)
+                        Text(s.placeRise.format(formatNum(goalPlace), formatNum(risePerDay.roundToInt())), style = Ui.label, color = Tone.soft)
                 }
             }
         }
@@ -325,28 +337,58 @@ private fun GoalPanel(entries: List<RankEntry>, previous: List<RankEntry>?, seas
 }
 
 @Composable
-internal fun GoalSheet(rank: Int?, goal: Int?, s: Strings, onSave: (Int) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
+internal fun GoalSheet(
+    rank: Int?, goal: Int?, goalPlace: Int?, globalRank: Int?, board: List<Int>?, s: Strings,
+    onSave: (Int) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit
+) {
     val tiers = RANK_TIERS.filter { rank == null || it.first > rank }
-    AppSheet(s.pickATargetRank, onDismiss, action = { if (goal != null) TextAction(s.removeGoal, color = Tone.loss, onClick = onClear) }) {
-        if (tiers.isEmpty()) Text(s.rankGoalAlreadyMax, style = Ui.body, color = Tone.soft, modifier = Modifier.padding(vertical = Ui.lg))
-        else LazyColumn {
-            items(tiers) { (threshold, name) ->
-                val on = threshold == goal
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).background(if (on) Tone.active else androidx.compose.ui.graphics.Color.Transparent, Ui.radius)
-                        .clickable(role = Role.Button) { onSave(threshold) }.padding(horizontal = Ui.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Emblem(rankLogoForTier(name), 40.dp)
-                    Spacer(Modifier.width(Ui.md))
-                    Column(Modifier.weight(1f)) {
-                        Text(getLocalizedRankName(name, s.isEnglish), style = Ui.body, color = if (on) Tone.ink else Tone.text)
-                        if (name == "Ruby") Text((if (rubyKnown) s.rubyCutoff else s.rubyEstimate).format(formatNum(threshold)), style = Ui.caption, color = if (on) Tone.ink else Tone.soft)
-                    }
-                    Text(if (rank != null) "+" + formatNum(threshold - rank) + " RS" else formatNum(threshold) + " RS", style = Ui.number, color = if (on) Tone.ink else Tone.soft)
+    // Joueur Ruby : plus de rang au-dessus, les objectifs deviennent des places du classement
+    val b = board.orEmpty()
+    val r = rank ?: 0
+    val places = if (rank == null || tiers.isNotEmpty() || b.isEmpty()) emptyList() else {
+        val place = rubyStanding(r, globalRank, b)?.place ?: RUBY_PLACES
+        GOAL_PLACES.filter { it < place && it <= b.size && b[it - 1] > r }
+    }
+    val track = rubyTrack
+    AppSheet(s.pickATargetRank, onDismiss, action = { if (goal != null || goalPlace != null) TextAction(s.removeGoal, color = Tone.loss, onClick = onClear) }) {
+        when {
+            tiers.isNotEmpty() -> LazyColumn {
+                items(tiers) { (threshold, name) ->
+                    GoalChoice(
+                        goalPlace == null && threshold == goal, rankLogoForTier(name), getLocalizedRankName(name, s.isEnglish),
+                        if (name == "Ruby") (if (rubyKnown) s.rubyCutoff else s.rubyEstimate).format(formatNum(threshold)) else null,
+                        if (rank != null) "+" + formatNum(threshold - rank) + " RS" else formatNum(threshold) + " RS"
+                    ) { onSave(threshold) }
                 }
             }
+            places.isNotEmpty() -> LazyColumn {
+                items(places) { p ->
+                    GoalChoice(
+                        goalPlace == p, rankLogoForTier("Ruby"), s.placeGoalName(p),
+                        s.placeScore.format(formatNum(p), formatNum(b[p - 1]), formatNum(placeRisePerDay(p, track).roundToInt())),
+                        "+" + formatNum(b[p - 1] - r) + " RS"
+                    ) { onSave(placeGoalValue(p)) }
+                }
+            }
+            else -> Text(s.rankGoalAlreadyMax, style = Ui.body, color = Tone.soft, modifier = Modifier.padding(vertical = Ui.lg))
         }
+    }
+}
+
+@Composable
+private fun GoalChoice(on: Boolean, logo: Int, title: String, caption: String?, right: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).background(if (on) Tone.active else androidx.compose.ui.graphics.Color.Transparent, Ui.radius)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = Ui.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Emblem(logo, 40.dp)
+        Spacer(Modifier.width(Ui.md))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Ui.body, color = if (on) Tone.ink else Tone.text)
+            if (caption != null) Text(caption, style = Ui.caption, color = if (on) Tone.ink else Tone.soft)
+        }
+        Text(right, style = Ui.number, color = if (on) Tone.ink else Tone.soft)
     }
 }
 

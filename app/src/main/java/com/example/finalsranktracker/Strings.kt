@@ -86,6 +86,12 @@ internal class Strings(r: Resources, val isEnglish: Boolean) {
     val rubyToTop: String = r.getString(R.string.rubyToTop)
     val rubyTop: String = r.getString(R.string.rubyTop)
     val rubyPlace: String = r.getString(R.string.rubyPlace)
+    val placeTop: String = r.getString(R.string.placeTop)
+    val placeFirst: String = r.getString(R.string.placeFirst)
+    val placeScore: String = r.getString(R.string.placeScore)
+    val placeRise: String = r.getString(R.string.placeRise)
+    /** Objectif de place : « Top 100 », « N°1 ». */
+    fun placeGoalName(place: Int) = if (place == 1) placeFirst else placeTop.format(place)
     val rubyEstimate: String = r.getString(R.string.rubyEstimate)
     val goalUnlikely: String = r.getString(R.string.goalUnlikely)
 

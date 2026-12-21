@@ -134,6 +134,7 @@ Le nom du rang, le score et la jauge sont taillés dans la matière du logo de l
 - L'axe Y se cale toujours sur les matchs visibles et reste fixe pendant le défilement horizontal.
 - Graduations : seuils de rang dès que deux sont visibles, sinon valeurs rondes de RS.
 - Historique : trait ou bougie, toujours pleine. Prédiction : or, pointillés, zone claire, après une ligne « estimation » ; l'axe x compte les matchs restants (+5, +10…). Pas de ligne d'objectif : l'objectif se lit sur l'accueil.
+- Objectif d'un joueur Ruby : des places (Top 250, 100, 50, 10, N°1) avec le score de la place et sa montée par jour ; la carte Objectif ajoute « Le #100 prend ~76 RS par jour (compté) ».
 - Lire `scroll.value` et les valeurs animées **dans le dessin**, jamais en composition : c'est ce qui garde le défilement fluide.
 
 ## Vérifier une modification

@@ -71,9 +71,28 @@ internal fun rubyStanding(rs: Int, knownPlace: Int?, board: List<Int>? = rubyBoa
     return RubyStanding(place, (board.first() - rs).coerceAtLeast(0), (RUBY_PLACES - place) / (RUBY_PLACES - 1f))
 }
 
+/** Relevés du classement des 7 derniers jours : montée des places, pour les objectifs de place. */
+internal var rubyTrack by mutableStateOf<List<BoardSnapshot>>(emptyList())
+    private set
+
+internal fun useRubyTrack(track: List<BoardSnapshot>) { rubyTrack = track }
+
 /** Un objectif Ruby est enregistré avec la valeur de repli, comme dans les versions précédentes, puis suit le classement. */
 internal fun goalToSave(threshold: Int) = if (threshold == rubyRs) RUBY_FALLBACK else threshold
-internal fun goalRs(saved: Int, season: Int) = if (saved == RUBY_FALLBACK && isOngoing(season)) rubyRs else saved
+
+/** Objectif de place (joueur Ruby) : enregistré en négatif parmi les objectifs de rang, -100 pour le top 100. */
+internal fun placeGoalValue(place: Int) = -place
+internal fun goalPlaceOf(saved: Int?) = saved?.takeIf { it < 0 }?.let { -it }
+
+/**
+ * RS visé aujourd'hui. Un objectif de place suit le score de cette place : null tant que le classement n'a pas été lu,
+ * et pour une saison passée (le classement lu est celui de la saison en cours).
+ */
+internal fun goalRs(saved: Int, season: Int, board: List<Int>? = rubyBoard): Int? = when {
+    saved < 0 -> if (isOngoing(season)) board?.getOrNull(-saved - 1) else null
+    saved == RUBY_FALLBACK && isOngoing(season) -> rubyRs
+    else -> saved
+}
 /** Rang visé. La valeur de repli reste « Ruby » même si le seuil actuel est plus haut (objectif d'une saison passée). */
 internal fun goalTier(rs: Int) = if (rs == RUBY_FALLBACK) "Ruby" else RANK_TIERS.lastOrNull { rs >= it.first }?.second ?: rankNameFor(rs)
 

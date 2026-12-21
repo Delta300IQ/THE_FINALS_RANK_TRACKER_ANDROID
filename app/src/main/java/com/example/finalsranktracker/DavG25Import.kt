@@ -244,6 +244,9 @@ internal suspend fun refreshRubyRs(c: Context) = withContext(Dispatchers.IO) {
     // Scores du top 500 (jauge Ruby) : relus aussi si l'app vient d'une version qui ne les gardait pas
     val board = prefs.getString(KEY_RUBY_BOARD, null)?.split(":")?.takeIf { it.size == 2 && it[0] == "$CURRENT_SEASON" }
         ?.get(1)?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() }
+    // Relevés des jours passés : montée des places (objectifs de place)
+    val track = parseTrack(prefs.getString(KEY_RUBY_TRACK, null), CURRENT_SEASON)
+    useRubyTrack(track)
     if (known != null) {
         setRubyRs(known[1].toInt())
         if (board != null) useRubyBoard(board)
@@ -259,11 +262,15 @@ internal suspend fun refreshRubyRs(c: Context) = withContext(Dispatchers.IO) {
         if (conn.responseCode != 200 || conn.getHeaderField("X-SeasonId") != "s$CURRENT_SEASON") return@withContext
         val read = readRubyBoard(conn.inputStream.bufferedReader()) ?: return@withContext
         val rs = read.last()
+        val now = System.currentTimeMillis()
+        val next = addSnapshot(track, read, now)
         setRubyRs(rs)
         useRubyBoard(read)
+        useRubyTrack(next)
         prefs.edit()
-            .putString(KEY_RUBY_RS, "$CURRENT_SEASON:$rs:${System.currentTimeMillis()}")
+            .putString(KEY_RUBY_RS, "$CURRENT_SEASON:$rs:$now")
             .putString(KEY_RUBY_BOARD, "$CURRENT_SEASON:" + read.joinToString(","))
+            .putString(KEY_RUBY_TRACK, formatTrack(CURRENT_SEASON, next))
             .apply()
     } catch (e: Exception) {
         // Pas de réseau ou format changé : le dernier seuil connu reste affiché

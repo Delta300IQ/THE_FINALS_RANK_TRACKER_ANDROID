@@ -31,6 +31,7 @@ internal const val KEY_LAST_GITHUB_CHECK = "last_github_check"
 internal const val KEY_SNOOZE_GITHUB = "snooze_github"
 internal const val KEY_RUBY_RS = "ruby_rs" // "saison:RS du 500e:date de lecture"
 internal const val KEY_RUBY_BOARD = "ruby_board" // "saison:RS du n°1,…,RS du 500e", lu en même temps
+internal const val KEY_RUBY_TRACK = "ruby_track" // "saison|date:RS du 250e,100e,50e,10e,n°1;…" : 7 jours, un relevé / 2 h au plus
 
 private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

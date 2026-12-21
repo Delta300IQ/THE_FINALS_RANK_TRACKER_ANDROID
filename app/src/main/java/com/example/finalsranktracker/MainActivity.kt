@@ -130,7 +130,7 @@ fun RankTrackerApp() = FinalsTheme {
     }
     LaunchedEffect(Unit) { if (autoSync && player != null) sync = Sync.SILENT }
     // Seuil Ruby : lu seulement quand il sert (choix d'un objectif, objectif Ruby, ou joueur au sommet)
-    val needsRuby = showGoal || goals[season] == RUBY_FALLBACK || (entries.lastOrNull()?.rank ?: 0) >= 45_000
+    val needsRuby = showGoal || goals[season] == RUBY_FALLBACK || goalPlaceOf(goals[season]) != null || (entries.lastOrNull()?.rank ?: 0) >= 45_000
     LaunchedEffect(needsRuby, showGoal) { if (needsRuby) refreshRubyRs(context) }
 
     // Retour système : ferme ce qui est ouvert, puis revient à l'accueil, puis quitte
@@ -158,7 +158,7 @@ fun RankTrackerApp() = FinalsTheme {
                 kept.SaveableStateProvider("$shownTab$shownSeason") {
                     Box(Modifier.readable()) { when (shownTab) {
                         AppTab.HOME -> TabHome(
-                            shown, allSeasons[shownSeason - 1], shownSeason, goal, profile, news, s,
+                            shown, allSeasons[shownSeason - 1], shownSeason, goal, goalPlaceOf(goals[shownSeason]), profile, news, s,
                             onAddMatch = { sheet = ADD }, onImport = tools.importWeb, onPickGoal = { showGoal = true },
                             onNews = { news = it }, onOpenNews = { showNews = true }
                         )
@@ -216,7 +216,10 @@ fun RankTrackerApp() = FinalsTheme {
                 onAddCustomTag = { if (it !in customTags) saveTags(customTags + it) }, onDeleteCustomTag = { saveTags(customTags - it) }
             )
         }
-        if (showGoal) GoalSheet(entries.lastOrNull()?.rank, goal, s, onSave = ::saveGoal, onClear = { saveGoal(null) }) { showGoal = false }
+        if (showGoal) GoalSheet(
+            entries.lastOrNull()?.rank, goal, goalPlaceOf(goals[season]), profile?.globalRank?.takeIf { it > 0 && season == CURRENT_SEASON },
+            rubyBoard?.takeIf { isOngoing(season) }, s, onSave = ::saveGoal, onClear = { saveGoal(null) }
+        ) { showGoal = false }
         if (showName) NameDialog(profile?.name ?: "", s, onDismiss = { showName = false }) {
             saveProfile((profile ?: PlayerProfile("", null, null)).copy(name = it))
             showName = false

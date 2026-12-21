@@ -15,7 +15,7 @@ class RubyTest {
         assertEquals(53_709, goalRs(RUBY_FALLBACK, CURRENT_SEASON))
         setRubyRs(61_200)
         assertEquals(61_200, goalRs(RUBY_FALLBACK, CURRENT_SEASON))
-        assertEquals("Ruby", goalTier(goalRs(RUBY_FALLBACK, CURRENT_SEASON)))
+        assertEquals("Ruby", goalTier(goalRs(RUBY_FALLBACK, CURRENT_SEASON)!!))
     }
 
     @Test fun `une saison terminee et les autres rangs ne bougent pas`() {
