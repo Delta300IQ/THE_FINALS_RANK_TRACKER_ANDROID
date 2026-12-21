@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.finalsranktracker"
         minSdk = 24
         targetSdk = 35
-        versionCode = 65
-        versionName = "2.1.4"
+        versionCode = 66
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
