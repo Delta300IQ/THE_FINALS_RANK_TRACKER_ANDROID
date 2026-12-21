@@ -1,0 +1,6 @@
+# Taille du rang (ui/Carve.kt) : compilée dès l'installation, sinon le premier calcul passe de 30 à 200 ms
+Lcom/example/finalsranktracker/ui/Carver;
+HSPLcom/example/finalsranktracker/ui/Carver;->**(**)**
+HSPLcom/example/finalsranktracker/ui/Carver$Companion;->**(**)**
+HSPLcom/example/finalsranktracker/ui/CarveKt;->**(**)**
+HSPLcom/example/finalsranktracker/ui/MetalLook;->**(**)**

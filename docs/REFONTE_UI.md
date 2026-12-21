@@ -132,6 +132,17 @@ Règle de rang modifiée à la demande de Victor : `rankNameFor` ne regarde plus
 (53 846 RS le 21/12/2026), ou 55 000 tant que le classement n'a jamais été lu. Le grand chiffre d'un joueur Ruby reste sa place mondiale
 si le profil importé la donne dans les 500, sinon son RS. Pour une saison passée, c'est le seuil du moment qui sert, faute de mieux.
 
+## Troisièmes avis de Victor (21/12/2026)
+
+« Pas assez réaliste, surtout pour le ruby et le diamant. » Le dégradé posé sur un texte plat ne pouvait pas faire mieux : les lettres sont
+maintenant **taillées** (`ui/Carve.kt`). Biseau calculé à partir de la distance au bord de chaque lettre, éclairage, et pour les pierres une face
+prise dans le logo du jeu. Même traitement pour les métaux et pour la jauge. Quatre pistes ont été comparées sur PC avant le portage (rayures, facettes
+procédurales, texture du logo, taille éclairée) ; la taille avec la face du logo a été retenue.
+
+- Vérifié sur le téléphone : les six ligues, le reflet qui passe toujours, l'ajout d'un match (texte simple pendant le défilement, taille 0,1 s après),
+  l'image relue du cache identique au calcul (écart 0 sur le rubis, 3 niveaux sur 255 sur l'or).
+- Fluidité des glissements d'onglet, version minifiée : médiane 14,5 et 14,6 ms contre 14,1 ms juste avant (même séance).
+
 ## Changements de comportement
 
 Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.
@@ -266,4 +277,5 @@ Non regardé après la dernière retouche (téléphone verrouillé) : Paramètre
 - [x] Vérification visuelle et audit final
 - [x] Avis de Victor appliqués
 - [x] Seconds avis de Victor appliqués (21/12/2026)
+- [x] Taille des rangs (troisièmes avis, 21/12/2026)
 - [ ] Numéro de version, notes de version, captures du README, publication : **attendre l'accord de Victor**

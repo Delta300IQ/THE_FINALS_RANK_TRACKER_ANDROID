@@ -38,6 +38,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -139,14 +142,14 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(if (isOngoing(season)) s.currentRankLabel else s.finalRank, style = Ui.label, color = Tone.soft)
-            Text(localName.uppercase(), style = Ui.title.copy(brush = material.face), modifier = Modifier.rankSheen(material) { glintAt(glint.value, 0f) }.padding(end = Ui.sm)) // Marge : l'italique déborde
+            Text(localName.uppercase(), style = Ui.title.copy(brush = material.face), modifier = Modifier.rankSheen(material, localName) { glintAt(glint.value, 0f) }.padding(end = Ui.sm)) // Marge : l'italique déborde
             if (rankName == "Ruby" && globalRank != null && globalRank <= RUBY_PLACES) {
                 // Ruby : la place au classement mondial passe devant le RS (si le profil importé la donne dans les 500)
-                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, Modifier.rankSheen(material) { glintAt(glint.value, 0.15f) }, brush = material.face)
+                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, Modifier.rankSheen(material, "#$globalRank") { glintAt(glint.value, 0.15f) }, brush = material.face)
                 Text(formatNum(shownRank) + " RS", style = Ui.number, color = Tone.soft)
             } else Row {
                 FitText(
-                    formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline().rankSheen(material) { glintAt(glint.value, 0.15f) },
+                    formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline().rankSheen(material, formatNum(shownRank)) { glintAt(glint.value, 0.15f) },
                     brush = material.face
                 )
                 Text(" RS", style = Ui.heading, color = Tone.soft, modifier = Modifier.alignByBaseline())
@@ -166,24 +169,35 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
 private fun LeagueGauge(rankName: String, pct: Int, caption: String, material: RankMaterial, glint: () -> Float) {
     val done = 4 - (rankName.substringAfter(" ").toIntOrNull() ?: 4)
     val fill by animateFloatAsState(pct / 100f, tween(500), label = "palier")
+    var px by remember { mutableStateOf(IntSize.Zero) }
+    val gap = with(LocalDensity.current) { 3.dp.toPx() }
+    val corner = with(LocalDensity.current) { 4.dp.toPx() }
+    val carved = rememberCarvedBar(material, px, gap, corner)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-            val gap = 3.dp.toPx()
+        Canvas(Modifier.fillMaxWidth().height(12.dp).onSizeChanged { px = it }) {
             val w = (size.width - 3 * gap) / 4
-            val corner = CornerRadius(4.dp.toPx())
             val groove = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.06f))
             val t = glint()
             repeat(4) { i ->
                 val left = i * (w + gap)
                 val part = if (i < done) 1f else if (i == done) fill else 0f
-                clipPath(Path().apply { addRoundRect(RoundRect(left, 0f, left + w, size.height, corner)) }) {
-                    // Rainure creusée dans la carte, puis la matière du rang ; les paliers passés restent plus discrets
+                clipPath(Path().apply { addRoundRect(RoundRect(left, 0f, left + w, size.height, CornerRadius(corner))) }) {
+                    // Rainure creusée dans la carte, puis le palier taillé dans la matière du rang ; les paliers passés restent plus discrets
                     drawRect(Tone.bar, Offset(left, 0f), Size(w, size.height))
                     drawRect(groove, Offset(left, 0f), Size(w, size.height))
                     if (part > 0f) clipRect(left, 0f, left + w * part, size.height) {
                         val a = if (i < done) 0.6f else 1f
-                        drawRect(material.bar, Offset(left, 0f), Size(w * part, size.height), alpha = a)
-                        drawGrain(material, Offset(left, 0f), Size(w * part, size.height), alpha = 0.45f * a)
+                        if (carved != null) drawImage(carved, alpha = a)
+                        else {
+                            drawRect(material.bar, Offset(left, 0f), Size(w * part, size.height), alpha = a)
+                            drawGrain(material, Offset(left, 0f), Size(w * part, size.height), alpha = 0.45f * a)
+                        }
+                        // Bout du remplissage : l'arête qui tombe dans la rainure
+                        if (part < 1f) {
+                            val end = left + w * part
+                            val edge = 3.dp.toPx()
+                            drawRect(Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f), startX = end - edge, endX = end), Offset(end - edge, 0f), Size(edge, size.height))
+                        }
                         drawGlint(t, material.shine * a, band = 48.dp.toPx(), width = size.width)
                     }
                 }

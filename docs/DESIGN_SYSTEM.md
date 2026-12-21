@@ -107,10 +107,13 @@ et une flèche, une barre est au-dessus ou au-dessous de zéro. Les bougies et l
 
 ## Matière
 
-Le nom du rang, le score et la jauge sont faits de la matière du logo de la ligue (`ui/Material.kt`), couleurs relevées sur les logos.
+Le nom du rang, le score et la jauge sont taillés dans la matière du logo de la ligue (`ui/Material.kt` pour les couleurs, `ui/Carve.kt` pour la taille).
 
-- Métal (Bronze, Argent, Or, Platine) : face éclairée en haut, ligne d'horizon sombre au milieu de la lettre, reflet du sol en bas, brossage horizontal. Le Platine est un chrome poli, à l'horizon plus franc.
-- Pierre (Diamant, Ruby) : facettes en biais aux arêtes nettes, feux de couleur (bleu, violet, cyan pour le Diamant), lumière par le haut.
+- Taille : chaque lettre a un biseau plat jusqu'à une fraction de l'épaisseur de ses traits (42 % pour le métal, 60 % pour la pierre), éclairé d'en haut à gauche, et une ombre de 1 dp dessous.
+- Métal (Bronze, Argent, Or, Platine) : face éclairée en haut, ligne d'horizon sombre au milieu de la lettre, reflet du sol en bas, brossage horizontal ; biseaux clairs en haut et à gauche, sombres en bas et à droite. Le Platine est un chrome poli, à l'horizon plus franc.
+- Pierre (Diamant, Ruby) : la face est un morceau du logo de la ligue (là où il ne montre que la pierre), avivé ; facettes du plus sombre au plus clair selon la lumière, lueur colorée là où la lumière ressort (en bas à droite), éclat blanc sur les arêtes.
+- La taille est calculée une fois hors du fil principal (30 à 50 ms, jusqu'à 250 ms sans profil de compilation), gardée en mémoire et dans le cache de l'app (24 images au plus) : à l'ouverture, elle est là dès la première image. Changer `CARVE_VERSION` quand son aspect change.
+- Pendant qu'un score défile, le texte reste peint d'un simple dégradé ; la taille revient en fondu une fois le chiffre arrêté.
 - La teinte la plus sombre garde 2,5:1 au moins sur `panel` ; ces textes font 28 sp et plus.
 - Un reflet traverse le nom, le score puis la jauge 0,6 s après l'ouverture ou un changement de rang, puis toutes les 8 s.
 - Jauge : rainure `bar` creusée dans la carte, paliers passés à 60 % d'opacité.

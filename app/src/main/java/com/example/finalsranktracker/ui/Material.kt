@@ -1,9 +1,11 @@
 package com.example.finalsranktracker.ui
 
+import com.example.finalsranktracker.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.graphics.RadialGradient
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
@@ -32,8 +34,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.LinearGradientShader
-import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
@@ -60,79 +60,76 @@ internal fun animationsOff(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**
- * Matière d'une ligue, relevée sur ses logos.
- * Métal (Bronze → Platine) : face éclairée en haut, ligne d'horizon sombre au milieu de la lettre, reflet du sol en bas, brossage.
- * Pierre (Diamant, Ruby) : facettes en biais et feux de couleur.
+ * Matière d'une ligue, relevée sur ses logos : [look] dit comment le nom, le score et la jauge sont taillés (voir Carve.kt).
+ * [face] et [bar] ne servent qu'avant la taille, le temps d'une image ou deux, et pendant qu'un score défile.
  * La teinte la plus sombre reste à 2,5:1 au moins sur [Tone.panel] : le chiffre se lit d'un coup d'œil.
  */
-internal class RankMaterial(stops: List<Pair<Float, Color>>, facets: List<Color>?, val shine: Float) {
-    val gem = facets != null
-    /** Nom et score. */
-    val face: Brush = if (facets == null) Brush.verticalGradient(*stops.toTypedArray()) else FacetBrush(facets)
-    /** Jauge : la même matière vue comme une barre ronde, éclairée par le haut. */
-    val bar: Brush = Brush.verticalGradient(*stops.toTypedArray())
+internal class RankMaterial(val id: String, stops: List<Pair<Float, Color>>, val look: CarveLook, val shine: Float) {
+    val gem = look is GemLook
+    val face: Brush = Brush.verticalGradient(*stops.toTypedArray())
+    val bar: Brush = face
 }
 
 private fun c(argb: Long) = Color(argb)
 
-private fun metal(hi: Long, light: Long, mid: Long, dark: Long, reflect: Long, rim: Long, shine: Float = 0.6f) = RankMaterial(
-    listOf(0f to c(hi), 0.36f to c(light), 0.5f to c(mid), 0.54f to c(dark), 0.8f to c(reflect), 1f to c(rim)), null, shine
-)
+/** Métal : face éclairée en haut, ligne d'horizon sombre au milieu de la lettre, reflet du sol en bas, brossage. */
+private fun metal(id: String, stops: List<Pair<Float, Color>>, shine: Float = 0.6f) =
+    RankMaterial(id, stops, MetalLook(stops.map { (p, col) -> p to col.toArgb() }), shine)
+
+private fun metal(id: String, hi: Long, light: Long, mid: Long, dark: Long, reflect: Long, rim: Long) =
+    metal(id, listOf(0f to c(hi), 0.36f to c(light), 0.5f to c(mid), 0.54f to c(dark), 0.8f to c(reflect), 1f to c(rim)))
 
 internal fun rankMaterial(rankName: String): RankMaterial = when (rankName.substringBefore(" ")) {
-    "Bronze" -> metal(0xFFF8E1CD, 0xFFE0B18D, 0xFFBC805C, 0xFFAA6D4C, 0xFFD09C7A, 0xFFEFCAAB)
-    "Silver" -> metal(0xFFFFFFFF, 0xFFDDE0E4, 0xFFACAFB5, 0xFF96999F, 0xFFC6C9CE, 0xFFF0F2F4)
-    "Gold" -> metal(0xFFFFF6D0, 0xFFEFCF76, 0xFFC69938, 0xFFAE832C, 0xFFDAB259, 0xFFF8E29E)
+    "Bronze" -> metal("bronze", 0xFFF8E1CD, 0xFFE0B18D, 0xFFBC805C, 0xFFAA6D4C, 0xFFD09C7A, 0xFFEFCAAB)
+    "Silver" -> metal("silver", 0xFFFFFFFF, 0xFFDDE0E4, 0xFFACAFB5, 0xFF96999F, 0xFFC6C9CE, 0xFFF0F2F4)
+    "Gold" -> metal("gold", 0xFFFFF6D0, 0xFFEFCF76, 0xFFC69938, 0xFFAE832C, 0xFFDAB259, 0xFFF8E29E)
     // Platine : chrome poli, horizon plus franc que l'argent brossé
-    "Platinum" -> RankMaterial(
+    "Platinum" -> metal(
+        "platinum",
         listOf(0f to c(0xFFFFFFFF), 0.42f to c(0xFFEEEEF0), 0.49f to c(0xFFC6C6C9), 0.5f to c(0xFF858488), 0.58f to c(0xFF929195), 0.82f to c(0xFFDCDCDF), 1f to c(0xFFFFFFFF)),
-        null, 0.7f
+        shine = 0.7f
     )
+    // Pierres : la face est un morceau du logo, là où il ne montre que la pierre (ni le « A », ni le chiffre)
     "Diamond" -> RankMaterial(
+        "diamond",
         listOf(0f to c(0xFFFFFFFF), 0.35f to c(0xFFD8EDFB), 0.5f to c(0xFFA3CAEC), 0.56f to c(0xFF8DB7E2), 0.8f to c(0xFFC4DDF5), 1f to c(0xFFEDF7FF)),
-        listOf(c(0xFFFFFFFF), c(0xFFCFE8F8), c(0xFFA6CBEE), c(0xFFEAF7FF), c(0xFFBDB8F4), c(0xFF9FD9F0), c(0xFFDDEFFC), c(0xFF8FB9E6)), 0.9f
+        GemLook(0xFF26378C.toInt(), 0xFF8CAAF0.toInt(), 0xFFFAFCFF.toInt(), 0xFF8FE0FF.toInt(), R.drawable.ic_diamond_1, Rect(280, 200, 620, 300)), 0.9f
     )
     "Ruby" -> RankMaterial(
+        "ruby",
         listOf(0f to c(0xFFFFC2CC), 0.35f to c(0xFFFF7088), 0.5f to c(0xFFE53A56), 0.56f to c(0xFFD22B47), 0.8f to c(0xFFEE5069), 1f to c(0xFFFF9AAC)),
-        listOf(c(0xFFFF7A90), c(0xFFE0304D), c(0xFFFF5873), c(0xFFD2283F), c(0xFFFF9AAB), c(0xFFE63B57), c(0xFFFF6B84), c(0xFFD02643)), 0.8f
+        GemLook(0xFF2D000A.toInt(), 0xFFC80C28.toInt(), 0xFFFF8098.toInt(), 0xFFFF2A40.toInt(), R.drawable.ic_ruby, Rect(260, 620, 760, 760)), 0.8f
     )
-    else -> metal(0xFFFFFFFF, 0xFFE6E8EB, 0xFFBFC3CB, 0xFFAEB2BA, 0xFFD4D7DC, 0xFFF4F5F7)
-}
-
-/** Facettes d'une pierre taillée : bandes en biais, arêtes nettes, largeurs inégales, à l'échelle de la hauteur du texte. */
-private class FacetBrush(private val facets: List<Color>) : ShaderBrush() {
-    override fun createShader(size: Size): Shader {
-        val h = size.height.coerceAtLeast(1f)
-        val edges = listOf(0f, 0.11f, 0.27f, 0.36f, 0.52f, 0.63f, 0.78f, 0.88f, 1f)
-        val colors = ArrayList<Color>(); val stops = ArrayList<Float>()
-        for (i in facets.indices) {
-            val a = edges[i * (edges.size - 1) / facets.size]; val b = edges[(i + 1) * (edges.size - 1) / facets.size]
-            colors += facets[i]; stops += a
-            colors += facets[i]; stops += b
-        }
-        return LinearGradientShader(Offset.Zero, Offset(h * 1.5f, h * 0.9f), colors, stops, TileMode.Mirror)
-    }
-    override fun equals(other: Any?) = other is FacetBrush && other.facets == facets
-    override fun hashCode() = facets.hashCode()
+    else -> metal("neutral", 0xFFFFFFFF, 0xFFE6E8EB, 0xFFBFC3CB, 0xFFAEB2BA, 0xFFD4D7DC, 0xFFF4F5F7)
 }
 
 // ── Brossage ────────────────────────────────────────────────
 
-/** Rayures fines et horizontales du métal brossé, claires ou sombres, qui se répètent sans couture. */
-private val brushedTexture: ImageBitmap by lazy {
-    val w = 256; val h = 48; val r = Random(11)
-    val px = IntArray(w * h)
-    for (y in 0 until h) {
+internal const val BRUSH_W = 256
+internal const val BRUSH_H = 48
+
+/** Rayures fines et horizontales du métal brossé, de -1 (sombre) à 1 (claire), qui se répètent sans couture. */
+internal val brushedValues: FloatArray by lazy {
+    val r = Random(11)
+    val v = FloatArray(BRUSH_W * BRUSH_H)
+    for (y in 0 until BRUSH_H) {
         val tone = r.nextFloat() * 2f - 1f
         val waves = List(3) { Triple(1 + r.nextInt(6), r.nextFloat() * 6.283f, 0.3f + r.nextFloat() * 0.4f) }
-        for (x in 0 until w) {
-            var v = tone * 0.55f
-            for ((k, phase, amp) in waves) v += amp * 0.45f * sin(6.283f * k * x / w + phase)
-            val a = (kotlin.math.abs(v).coerceAtMost(1f) * 70).toInt()
-            px[y * w + x] = (a shl 24) or (if (v > 0) 0xFFFFFF else 0x000000)
+        for (x in 0 until BRUSH_W) {
+            var s = tone * 0.55f
+            for ((k, phase, amp) in waves) s += amp * 0.45f * sin(6.283f * k * x / BRUSH_W + phase)
+            v[y * BRUSH_W + x] = s.coerceIn(-1f, 1f)
         }
     }
-    Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    v
+}
+
+private val brushedTexture: ImageBitmap by lazy {
+    val px = IntArray(BRUSH_W * BRUSH_H) { i ->
+        val s = brushedValues[i]
+        ((kotlin.math.abs(s) * 70).toInt() shl 24) or (if (s > 0) 0xFFFFFF else 0x000000)
+    }
+    Bitmap.createBitmap(px, BRUSH_W, BRUSH_H, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 private fun brushedBrush(stretch: Float): Brush = ShaderBrush(
@@ -180,23 +177,7 @@ internal fun DrawScope.drawGlint(t: Float, strength: Float, band: Float, left: F
     )
 }
 
-/**
- * Matière posée sur un texte déjà peint avec [RankMaterial.face] : brossage du métal ou lumière de la pierre, puis reflet.
- * Le calque à part limite tout aux lettres (SrcAtop) ; seul le dessin est refait quand le reflet bouge.
- */
-internal fun Modifier.rankSheen(m: RankMaterial, glint: () -> Float): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-        val grain = if (m.gem) null else brushedBrush(2f)
-        val light = if (m.gem) Brush.verticalGradient(0f to Color.White.copy(alpha = 0.32f), 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.2f)) else null
-        onDrawWithContent {
-            drawContent()
-            if (grain != null) drawRect(grain, alpha = 0.5f, blendMode = BlendMode.SrcAtop)
-            if (light != null) drawRect(light, blendMode = BlendMode.SrcAtop)
-            drawGlint(glint(), m.shine, band = size.height * 0.8f, blend = BlendMode.SrcAtop)
-        }
-    }
-
-/** Brossage d'une barre de métal (rien sur une pierre). */
+/** Brossage d'une barre de métal (rien sur une pierre), avant la taille. */
 internal fun DrawScope.drawGrain(m: RankMaterial, topLeft: Offset, size: Size, alpha: Float) {
     if (!m.gem) drawRect(brushedBrush(3f), topLeft, size, alpha = alpha)
 }
