@@ -50,7 +50,7 @@ private val PRIORITY_TAGS = setOf("SoloQ", "DuoQ", "Trio", "Seed 1/2", "Seed 3/5
 
 @Composable
 internal fun TabStats(
-    entries: List<RankEntry>, allSeasons: Map<Int, List<RankEntry>>, season: Int, goal: Int?, hiddenTags: Set<String>, profile: PlayerProfile?,
+    entries: List<RankEntry>, allSeasons: Map<Int, List<RankEntry>>, season: Int, hiddenTags: Set<String>, profile: PlayerProfile?,
     chartType: ChartType, s: Strings, onHiddenTagsChange: (Set<String>) -> Unit, onEditMatch: (Int) -> Unit, onAddMatch: () -> Unit, onImport: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Ui.screenH).padding(top = Ui.sm, bottom = Ui.xl)) {
@@ -58,10 +58,10 @@ internal fun TabStats(
             EmptyState(R.drawable.namatama_analytics, s.emptyStats, null, s, onAddMatch, onImport)
         } else {
             val deltas = remember(entries) { entries.map { it.rank }.zipWithNext { a, b -> b - a } }
-            Panel(padding = Ui.md) { ChartSection(entries, allSeasons[season - 1], season, goal, profile, chartType, s, onEditMatch) }
+            Panel(padding = Ui.md) { ChartSection(entries, allSeasons[season - 1], season, profile, chartType, s, onEditMatch) }
+            if (entries.size >= 2) ProgressSection(entries, s)
             if (deltas.any { it != 0 }) ResultsSection(deltas, s)
             if (entries.size >= 2) {
-                ProgressSection(entries, s)
                 TagSection(entries, hiddenTags, s, onHiddenTagsChange)
                 TimeSection(entries, s)
                 Section(s.activity) { CalendarHeatmap(entries, s) }
@@ -84,7 +84,7 @@ private fun Section(title: String, trailing: @Composable RowScope.() -> Unit = {
 // ── Graphique ───────────────────────────────────────────────
 @Composable
 private fun ChartSection(
-    entries: List<RankEntry>, previous: List<RankEntry>?, season: Int, goal: Int?, profile: PlayerProfile?,
+    entries: List<RankEntry>, previous: List<RankEntry>?, season: Int, profile: PlayerProfile?,
     chartType: ChartType, s: Strings, onEditMatch: (Int) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -123,7 +123,7 @@ private fun ChartSection(
     } else {
         PerformanceChart(
             points, chartType, selected, zoom, s, onSelect = { selected = if (selected == it) null else it },
-            onPinch = zoomBy, forecast = forecast, goal = goal.takeIf { isOngoing(season) }
+            onPinch = zoomBy, forecast = forecast
         )
     }
     Spacer(Modifier.height(Ui.sm))
@@ -209,7 +209,7 @@ private fun ChartReadout(
             IconTile(Icons.Filled.Edit, s.editMatch) { onEdit(p.absoluteIndex) }
             IconTile(Icons.Filled.Close, s.close, tint = Tone.soft, onClick = onClose)
         } else Row(horizontalArrangement = Arrangement.spacedBy(Ui.sm)) {
-            val rankOf = { v: Int -> getLocalizedRankName(rankNameFor(v, profile?.globalRank), s.isEnglish) }
+            val rankOf = { v: Int -> getLocalizedRankName(rankNameFor(v), s.isEnglish) }
             Figure(s.best, formatNum(peak), Modifier.weight(1f), note = rankOf(peak))
             Figure(s.worst, formatNum(low), Modifier.weight(1f), note = rankOf(low))
             Figure(s.matches, formatNum(entries.size), Modifier.weight(1f))

@@ -32,6 +32,7 @@ internal fun isOngoing(season: Int) = season >= CURRENT_SEASON
 
 // Ruby n'a pas de score fixe : ce sont les 500 premiers du classement. [RANK_TIERS] suit donc le RS du 500e joueur
 // (refreshRubyRs), et l'ancienne valeur fixe ne sert plus que de repli tant que le classement n'a jamais été lu.
+// Un score au moins égal à celui du 500e place forcément dans les 500 premiers : il suffit pour être Ruby.
 internal const val RUBY_PLACES = 500
 internal const val RUBY_FALLBACK = 55_000
 internal var RANK_TIERS by mutableStateOf(LEAGUE_TIERS + (RUBY_FALLBACK to "Ruby"))
@@ -115,13 +116,7 @@ internal fun translateTag(tag: String, toEnglish: Boolean): String {
     return tag
 }
 
-internal fun rankNameFor(rs: Int, globalRank: Int? = null): String {
-    val base = RANK_TIERS.lastOrNull { rs >= it.first }?.second ?: "Bronze 4"
-    if (base == "Ruby") {
-        return if (globalRank != null && globalRank <= RUBY_PLACES) "Ruby" else "Diamond 1"
-    }
-    return base
-}
+internal fun rankNameFor(rs: Int): String = RANK_TIERS.lastOrNull { rs >= it.first }?.second ?: "Bronze 4"
 
 internal fun getLocalizedRankName(rawName: String, isEnglish: Boolean): String {
     if (rawName == "Ruby") return "Ruby"
@@ -149,7 +144,7 @@ internal fun getLocalizedRankName(rawName: String, isEnglish: Boolean): String {
     return "$base $roman"
 }
 
-internal fun rankLogoResFor(rs: Int, globalRank: Int? = null): Int = rankLogoForTier(rankNameFor(rs, globalRank))
+internal fun rankLogoResFor(rs: Int): Int = rankLogoForTier(rankNameFor(rs))
 
 // Logo d'un palier par son nom ("Gold 2", "Ruby"…), sans condition de classement (utile pour les objectifs)
 internal fun rankLogoForTier(name: String): Int {
@@ -180,15 +175,12 @@ internal fun rankLogoForTier(name: String): Int {
 }
 
 
-internal fun getProgressToNextRank(rs: Int, globalRank: Int? = null): Triple<Int, Int, String>? {
-    val currentName = rankNameFor(rs, globalRank)
-    if (currentName == "Ruby") return null
+/** Diamant I compris : la dernière marche mène au score du 500e joueur. */
+internal fun getProgressToNextRank(rs: Int): Triple<Int, Int, String>? {
     val idx = RANK_TIERS.indexOfLast { rs >= it.first }
     if (idx == -1 || idx + 1 >= RANK_TIERS.size) return null
     val current = RANK_TIERS[idx]
     val next = RANK_TIERS[idx + 1]
-
-    if (next.second == "Ruby" && (globalRank == null || globalRank > RUBY_PLACES)) return null
 
     val pct = (((rs - current.first).toFloat() / (next.first - current.first)) * 100).roundToInt().coerceIn(0, 100)
     return Triple(pct, next.first - rs, next.second)

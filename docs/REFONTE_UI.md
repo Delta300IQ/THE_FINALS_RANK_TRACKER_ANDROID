@@ -115,7 +115,22 @@ Planches avant / après (données de démonstration) : `docs/refonte/`.
 - Lecture arrêtée au 500e, au plus une fois par heure, et seulement si elle sert : choix d'un objectif, objectif Ruby, ou joueur à 45 000 RS et plus.
 - Hors ligne ou si le format change : dernier seuil connu, sinon « environ 55 000 RS ».
 - Un objectif Ruby reste enregistré avec 55 000 : les sauvegardes restent lisibles par les anciennes versions, et inversement.
-- Être Ruby demande toujours une place dans les 500 premiers : la règle de rang n'a pas changé.
+- ~~Être Ruby demande toujours une place dans les 500 premiers~~ : remplacé le 21/12/2026, voir « Seconds avis ».
+
+## Seconds avis de Victor (21/12/2026)
+
+| Demande | Appliqué |
+|---|---|
+| Retirer l'objectif du graphique des statistiques | ligne et étiquette retirées ; l'objectif reste sur l'accueil |
+| Progression juste avant Bilan | ordre : graphique, Progression, Bilan, tags, moments, activité, comparaison |
+| Un score de Ruby au-dessus du top 500 restait Diamant I | un score au moins égal à celui du 500e donne Ruby (la place n'est plus exigée) ; Diamant I montre ce qui manque avant Ruby |
+| Petite fumée blanche dans le fond gris | deux nappes très légères qui dérivent lentement |
+| Nom du rang, score et jauge « en vraie matière » | métal brossé (Bronze, Argent, Or), chrome (Platine), cristal à facettes (Diamant), rubis taillé ; reflet qui passe toutes les 8 s ; jauge creusée dans la carte |
+| Le carré blanc glisse entre Accueil, Statistiques et Historique | il suit la page en 300 ms, icône et libellé foncent quand il passe dessous |
+
+Règle de rang modifiée à la demande de Victor : `rankNameFor` ne regarde plus que le RS, comparé au score du 500e lu sur le classement
+(53 846 RS le 21/12/2026), ou 55 000 tant que le classement n'a jamais été lu. Le grand chiffre d'un joueur Ruby reste sa place mondiale
+si le profil importé la donne dans les 500, sinon son RS. Pour une saison passée, c'est le seuil du moment qui sert, faute de mieux.
 
 ## Changements de comportement
 
@@ -206,6 +221,26 @@ Pourquoi pas plus :
 - Historique et Actus, identité à 7 : choix assumé, la lecture passe avant le décor.
 - Actus : les textes du jeu n'existent qu'en anglais, et leurs images arrivent sans description : TalkBack les ignore.
 
+### Après les seconds avis (21/12/2026)
+
+- Tests unitaires : 19 réussis sur 19, dont 2 nouveaux sur Ruby (score au seuil, progression de Diamant I). `assembleRelease` réussi, signature, identifiant et version inchangés, banc d'essai absent.
+- Regardé sur le téléphone : les six ligues (`--es scenario rs:<score>`, nouveau dans le banc d'essai), Ruby par le score et par la place, reflet sur l'or et le platine, carré blanc en plein glissement, statistiques sans objectif, fumée et sa dérive, 320 dp avec police × 1,3, anglais.
+- Données importées dans l'app de test : sauvegardées avant les essais, remises après, fichier identique (93 + 40 matchs).
+
+Fluidité, version minifiée, même séance, avec et sans fumée en alternance (images des glissements seules) :
+
+| Geste | Avec fumée | Sans fumée |
+|---|---|---|
+| Glissement d'onglet, médiane | 13,9 et 14,3 ms | 14,4 et 14,6 ms |
+| Images au-delà de 16,7 ms | 6 et 18 sur environ 180 | 23 et 31 sur environ 230 |
+| Aller-retour Paramètres, médiane / 95e centile | 15 / 24 à 25 ms | 15 / 21 à 22 ms |
+
+Historique (1 200 matchs) : 0 image en retard sur 925, médiane 5 ms. Statistiques : 3 sur 366, médiane 6 ms.
+Au repos sur l'accueil, la fumée et le reflet font environ 19 images par seconde (contre 0 avant) : c'est le prix de l'animation.
+Premières versions écartées après mesure : fumée en pleine résolution, 16 à 21 ms par image de glissement.
+
+Non regardé après la dernière retouche (téléphone verrouillé) : Paramètres et Actus avec le fond `screen()` simplifié. Les planches de `docs/refonte/` datent d'avant ces changements.
+
 ## Non vérifié
 
 - TalkBack et navigation à 3 boutons sur le téléphone après la refonte (il faudrait changer ses réglages). Les marges système sont gérées dans le code.
@@ -230,4 +265,5 @@ Pourquoi pas plus :
 - [x] Paramètres, données, actus, démarrage
 - [x] Vérification visuelle et audit final
 - [x] Avis de Victor appliqués
+- [x] Seconds avis de Victor appliqués (21/12/2026)
 - [ ] Numéro de version, notes de version, captures du README, publication : **attendre l'accord de Victor**

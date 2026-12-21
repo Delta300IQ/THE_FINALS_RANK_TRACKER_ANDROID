@@ -4,7 +4,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Le seuil Ruby suit le 500e joueur, sans changer les objectifs déjà enregistrés ni les règles de rang. */
+/** Le seuil Ruby suit le 500e joueur, sans changer les objectifs déjà enregistrés ni les autres rangs. */
 class RubyTest {
     @After fun reset() = setRubyRs(RUBY_FALLBACK)
 
@@ -32,10 +32,21 @@ class RubyTest {
         assertEquals(53_709, rubyRs)
     }
 
-    @Test fun `le rang Ruby demande toujours une place dans les 500 premiers`() {
+    @Test fun `un score au moins egal a celui du 500e donne Ruby`() {
         setRubyRs(53_709)
+        assertEquals("Diamond 1", rankNameFor(53_708))
+        assertEquals("Ruby", rankNameFor(53_709))
+        assertEquals("Ruby", rankNameFor(54_000))
+        setRubyRs(55_500)
         assertEquals("Diamond 1", rankNameFor(54_000))
-        assertEquals("Diamond 1", rankNameFor(54_000, 501))
-        assertEquals("Ruby", rankNameFor(54_000, 500))
+    }
+
+    @Test fun `Diamant I progresse vers le score du 500e`() {
+        setRubyRs(53_709)
+        val (pct, remaining, next) = getProgressToNextRank(50_604)!!
+        assertEquals("Ruby", next)
+        assertEquals(3_105, remaining)
+        assertEquals(50, pct)
+        assertEquals(null, getProgressToNextRank(53_709))
     }
 }

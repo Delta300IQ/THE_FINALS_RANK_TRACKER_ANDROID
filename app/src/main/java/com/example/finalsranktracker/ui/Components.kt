@@ -57,8 +57,8 @@ import kotlin.math.abs
 
 // ── Surfaces et titres ──────────────────────────────────────
 
-/** Écran posé par-dessus un autre : fond du jeu, opaque, et aucun appui ne traverse vers ce qui est dessous. */
-internal fun Modifier.screen(): Modifier = fillMaxSize().gameBackground().pointerInput(Unit) {}
+/** Écran posé par-dessus un autre : il peint son propre fond (GameBackdrop, ou le rouge des Paramètres) et aucun appui ne traverse. */
+internal fun Modifier.screen(): Modifier = fillMaxSize().pointerInput(Unit) {}
 
 /** Colonne centrée de 640 dp au plus : sur grand écran, un libellé reste près de sa valeur. */
 internal fun Modifier.readable(): Modifier = wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth()

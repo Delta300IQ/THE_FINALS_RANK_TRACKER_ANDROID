@@ -138,7 +138,8 @@ fun RankTrackerApp() = FinalsTheme {
         if (showSettings) showSettings = false else if (showNews) showNews = false else tab = AppTab.HOME
     }
 
-    Box(Modifier.fillMaxSize().gameBackground()) {
+    Box(Modifier.fillMaxSize()) {
+        GameBackdrop()
         Column(Modifier.fillMaxSize()) {
             TopBar(season, allSeasons, syncing = sync != Sync.IDLE, s = s, onSeason = { season = it; saveSelectedSeason(context, it) }) { showSettings = true }
             // Chaque onglet garde sa position de défilement et ses filtres
@@ -162,7 +163,7 @@ fun RankTrackerApp() = FinalsTheme {
                             onNews = { news = it }, onOpenNews = { showNews = true }
                         )
                         AppTab.STATS -> TabStats(
-                            shown, allSeasons, shownSeason, goal, hiddenTags, profile, chartType, s,
+                            shown, allSeasons, shownSeason, hiddenTags, profile, chartType, s,
                             onHiddenTagsChange = { hiddenTags = it; saveHiddenStatsTags(context, it) }, onEditMatch = { sheet = it },
                             onAddMatch = { sheet = ADD }, onImport = tools.importWeb
                         )

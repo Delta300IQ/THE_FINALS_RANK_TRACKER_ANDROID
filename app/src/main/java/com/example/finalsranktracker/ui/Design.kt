@@ -7,9 +7,6 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -84,22 +81,6 @@ internal object Tone {
     fun fill(delta: Int): Color = if (delta == 0) soft else if (delta > 0) gain else lossFill
 }
 
-/** Reflet métallique de chaque ligue, mesuré sur les logos : nom du rang, score et jauge. */
-internal class RankColors(private val light: Color, private val base: Color) {
-    val text get() = Brush.verticalGradient(listOf(light, base))
-    val bar get() = Brush.horizontalGradient(listOf(base, light))
-}
-
-internal fun rankColors(rankName: String): RankColors = when (rankName.substringBefore(" ")) {
-    "Bronze" -> RankColors(Color(0xFFE3CEB7), Color(0xFFB98A68))
-    "Silver" -> RankColors(Color(0xFFEEF1F3), Color(0xFFB4B7BD))
-    "Gold" -> RankColors(Color(0xFFF0E3B4), Color(0xFFC9A455))
-    "Platinum" -> RankColors(Color(0xFFF2F0EC), Color(0xFFB3AEA6))
-    "Diamond" -> RankColors(Color(0xFFDDEFFA), Color(0xFF7FB3DA))
-    "Ruby" -> RankColors(Color(0xFFF08B9C), Color(0xFFE0405A))
-    else -> RankColors(Color.White, Color(0xFFBFC3CB))
-}
-
 /** Espacements, formes et textes. */
 internal object Ui {
     // Grille de 4 dp
@@ -136,12 +117,6 @@ internal object Ui {
     val label = barlow(15, 20, FontWeight.SemiBold, 0.2f)
     val caption = barlow(14, 18, FontWeight.Normal, 0.2f)
     val read = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp)
-}
-
-/** Fond des menus du jeu. Le halo suit la taille de l'écran : il s'arrête toujours au bord du haut et du bas. */
-internal fun Modifier.gameBackground(): Modifier = drawWithCache {
-    val halo = Brush.radialGradient(listOf(Tone.glow, Tone.slate), radius = size.maxDimension / 2)
-    onDrawBehind { drawRect(halo) }
 }
 
 /** Thème Material aux couleurs de l'app : dialogues, calendrier, menus et champs suivent la même police. */

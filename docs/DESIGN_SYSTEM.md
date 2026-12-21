@@ -20,7 +20,7 @@ Contraste mesuré (WCAG 2.2) sur `bar` / `panel` / `raised`. Minimum : 4,5:1 pou
 
 | Jeton | Valeur | Rôle | Contraste |
 |---|---|---|---|
-| `glow` → `slate` | #8A9FB5 → #525B6A | fond (`gameBackground()`) ; **jamais de texte fin dessus** | – |
+| `glow` → `slate` | #8A9FB5 → #525B6A | fond (`GameBackdrop()`, avec la fumée) ; **jamais de texte fin dessus** | – |
 | `bar` | #14181E | barre du bas, saison, cadre intérieur | – |
 | `panel` | #303039 | carte, feuille, dialogue | – |
 | `raised` | #484D58 | contrôle posé sur une carte | – |
@@ -37,7 +37,7 @@ Contraste mesuré (WCAG 2.2) sur `bar` / `panel` / `raised`. Minimum : 4,5:1 pou
 
 - `loss` et `lossFill` ne se posent pas sur `raised`.
 - Paramètres : `red` → `redEnd` en fond, `redPanel` pour les groupes, `redDeep` pour les contrôles et les filets, `redSoft` pour le texte secondaire (7,3:1 sur `redPanel`).
-- `rankColors()` : reflet métallique de la ligue. `.text` pour le nom du rang et le score, `.bar` pour la jauge. Grands textes seulement (Ruby descend à 3,1:1).
+- `rankMaterial()` : matière de la ligue, voir « Matière ». Grands textes seulement.
 - `series` : jusqu'à six saisons comparées, toujours doublées d'un trait plein, tireté ou pointillé.
 
 **La couleur n'est jamais la seule information.** Vert et rouge sont presque confondus en deutéranopie. Un chiffre de gain ou de perte porte un signe
@@ -105,18 +105,31 @@ et une flèche, une barre est au-dessus ou au-dessous de zéro. Les bougies et l
 | Chargement | `CircularProgressIndicator` or, avec une phrase |
 | Vide | mascotte, ce qui manque, l'action pour y remédier |
 
+## Matière
+
+Le nom du rang, le score et la jauge sont faits de la matière du logo de la ligue (`ui/Material.kt`), couleurs relevées sur les logos.
+
+- Métal (Bronze, Argent, Or, Platine) : face éclairée en haut, ligne d'horizon sombre au milieu de la lettre, reflet du sol en bas, brossage horizontal. Le Platine est un chrome poli, à l'horizon plus franc.
+- Pierre (Diamant, Ruby) : facettes en biais aux arêtes nettes, feux de couleur (bleu, violet, cyan pour le Diamant), lumière par le haut.
+- La teinte la plus sombre garde 2,5:1 au moins sur `panel` ; ces textes font 28 sp et plus.
+- Un reflet traverse le nom, le score puis la jauge 0,6 s après l'ouverture ou un changement de rang, puis toutes les 8 s.
+- Jauge : rainure `bar` creusée dans la carte, paliers passés à 60 % d'opacité.
+- Fond : halo ardoise et deux nappes de fumée blanche (11 % et 7 % au plus) qui dérivent à 3 et 5 dp par seconde, en sens inverse. Le tout est peint au quart de la résolution dans un calque gardé en mémoire puis agrandi, un pas toutes les 100 ms ; la dérive s'arrête quand l'app n'est plus à l'écran. **Ne pas peindre la fumée en pleine résolution par-dessus le halo** : mesuré, les glissements passaient de 14 à 18 ms par image.
+- Un écran posé par-dessus (`screen()`) peint son propre fond : `GameBackdrop()` pour les Actus, le rouge pour les Paramètres, sans halo caché dessous.
+
 ## Mouvement
 
 - Les pages glissent côte à côte en 300 ms (`slidePages`) : onglets dans l'ordre de la barre, saisons et articles dans l'ordre du temps.
+- Le carré blanc de la barre du bas glisse vers l'onglet choisi au même rythme ; icône et libellé foncent à mesure qu'il passe dessous.
 - Paramètres et Actus arrivent par la droite et repartent par la droite. 220 ms pour l'axe du graphique. Aucun rebond.
 - Le compteur de RS ne défile qu'après un match ajouté, jamais à l'ouverture.
-- Le réglage Android « supprimer les animations » est respecté par Compose.
+- Le réglage Android « supprimer les animations » est respecté par Compose ; le reflet et la fumée restent alors immobiles (`animationsOff`).
 
 ## Graphiques
 
 - L'axe Y se cale toujours sur les matchs visibles et reste fixe pendant le défilement horizontal.
 - Graduations : seuils de rang dès que deux sont visibles, sinon valeurs rondes de RS.
-- Historique : trait ou bougie, toujours pleine. Prédiction : or, pointillés, zone claire, après une ligne « estimation » ; l'axe y compte les matchs restants (+5, +10…). Objectif : ligne blanche tiretée et étiquetée.
+- Historique : trait ou bougie, toujours pleine. Prédiction : or, pointillés, zone claire, après une ligne « estimation » ; l'axe x compte les matchs restants (+5, +10…). Pas de ligne d'objectif : l'objectif se lit sur l'accueil.
 - Lire `scroll.value` et les valeurs animées **dans le dessin**, jamais en composition : c'est ce qui garde le défilement fluide.
 
 ## Vérifier une modification

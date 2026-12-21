@@ -3,6 +3,7 @@ package com.example.finalsranktracker
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +21,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -108,9 +118,11 @@ internal fun EmptyState(image: Int, title: String, text: String?, s: Strings, on
 @Composable
 private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerProfile?, s: Strings) {
     val globalRank = profile?.globalRank?.takeIf { it > 0 && season == CURRENT_SEASON }
-    val rankName = rankNameFor(rank, globalRank)
+    val rankName = rankNameFor(rank)
     val localName = getLocalizedRankName(rankName, s.isEnglish)
-    val metal = rankColors(rankName).text // Nom et score portent la couleur du rang
+    // Nom, score et jauge sont faits de la matière du rang ; un reflet les traverse de temps en temps
+    val material = rankMaterial(rankName)
+    val glint = rememberGlint(rankName)
     // Le compteur ne défile que si le score change sous les yeux (match ajouté), jamais à l'ouverture
     val shownRank by animateIntAsState(rank, tween(500), label = "rs")
 
@@ -127,37 +139,53 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(if (isOngoing(season)) s.currentRankLabel else s.finalRank, style = Ui.label, color = Tone.soft)
-            Text(localName.uppercase(), style = Ui.title.copy(brush = metal))
-            if (rankName == "Ruby" && globalRank != null) {
-                // Ruby : le classement mondial fait le rang, pas le RS
-                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, brush = metal)
+            Text(localName.uppercase(), style = Ui.title.copy(brush = material.face), modifier = Modifier.rankSheen(material) { glintAt(glint.value, 0f) }.padding(end = Ui.sm)) // Marge : l'italique déborde
+            if (rankName == "Ruby" && globalRank != null && globalRank <= RUBY_PLACES) {
+                // Ruby : la place au classement mondial passe devant le RS (si le profil importé la donne dans les 500)
+                FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, Modifier.rankSheen(material) { glintAt(glint.value, 0.15f) }, brush = material.face)
                 Text(formatNum(shownRank) + " RS", style = Ui.number, color = Tone.soft)
             } else Row {
-                FitText(formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline(), brush = metal)
+                FitText(
+                    formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline().rankSheen(material) { glintAt(glint.value, 0.15f) },
+                    brush = material.face
+                )
                 Text(" RS", style = Ui.heading, color = Tone.soft, modifier = Modifier.alignByBaseline())
             }
             if (lastDelta != null) Delta(lastDelta, Ui.heading, suffix = s.lastMatch)
         }
-        Emblem(rankLogoResFor(rank, globalRank), 128.dp)
+        Emblem(rankLogoResFor(rank), 128.dp)
     }
-    getProgressToNextRank(rank, globalRank)?.let { (pct, remaining, next) ->
+    getProgressToNextRank(rank)?.let { (pct, remaining, next) ->
         Spacer(Modifier.height(Ui.lg))
-        LeagueGauge(rankName, pct, s.rsToRank.format(formatNum(remaining), getLocalizedRankName(next, s.isEnglish)))
+        LeagueGauge(rankName, pct, s.rsToRank.format(formatNum(remaining), getLocalizedRankName(next, s.isEnglish)), material) { glintAt(glint.value, 0.45f) }
     }
 }
 
 /** Les quatre paliers de la ligue (IV → I) : on voit le palier en cours et ce qui reste avant la ligue suivante. */
 @Composable
-private fun LeagueGauge(rankName: String, pct: Int, caption: String) {
+private fun LeagueGauge(rankName: String, pct: Int, caption: String, material: RankMaterial, glint: () -> Float) {
     val done = 4 - (rankName.substringAfter(" ").toIntOrNull() ?: 4)
     val fill by animateFloatAsState(pct / 100f, tween(500), label = "palier")
-    val metal = rankColors(rankName).bar
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val gap = 3.dp.toPx()
+            val w = (size.width - 3 * gap) / 4
+            val corner = CornerRadius(4.dp.toPx())
+            val groove = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.06f))
+            val t = glint()
             repeat(4) { i ->
-                Box(Modifier.weight(1f).height(10.dp).clip(Ui.radius).background(Tone.raised)) {
-                    val part = if (i < done) 1f else if (i == done) fill else 0f
-                    if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(metal, alpha = if (i < done) 0.6f else 1f))
+                val left = i * (w + gap)
+                val part = if (i < done) 1f else if (i == done) fill else 0f
+                clipPath(Path().apply { addRoundRect(RoundRect(left, 0f, left + w, size.height, corner)) }) {
+                    // Rainure creusée dans la carte, puis la matière du rang ; les paliers passés restent plus discrets
+                    drawRect(Tone.bar, Offset(left, 0f), Size(w, size.height))
+                    drawRect(groove, Offset(left, 0f), Size(w, size.height))
+                    if (part > 0f) clipRect(left, 0f, left + w * part, size.height) {
+                        val a = if (i < done) 0.6f else 1f
+                        drawRect(material.bar, Offset(left, 0f), Size(w * part, size.height), alpha = a)
+                        drawGrain(material, Offset(left, 0f), Size(w * part, size.height), alpha = 0.45f * a)
+                        drawGlint(t, material.shine * a, band = 48.dp.toPx(), width = size.width)
+                    }
                 }
             }
         }

@@ -102,7 +102,11 @@ private fun seedDemo(c: Context, scenario: String) {
         "reached" -> { goal = 20_000; past + (12 to full) }
         "tilt" -> past + (12 to plus(full, -410, -655, -380, -720))
         "extreme" -> { profile = PlayerProfile("UnPseudoVraimentTresLong#99999", 9_999, -8_421); past + (12 to plus(full, 3_499, -3_499, 3_450, 0)) }
-        else -> past + (12 to full)
+        // "rs:42000" : la saison complète, décalée pour finir à ce score (matière de chaque ligue)
+        else -> scenario.removePrefix("rs:").toIntOrNull()?.let { end ->
+            goal = null
+            past + (12 to full.map { it.copy(rank = (it.rank + end - full.last().rank).coerceAtLeast(0)) })
+        } ?: (past + (12 to full))
     }
     File(c.filesDir, "rank_data.json").writeText(buildAllSeasonsJson(seasons))
     File(c.filesDir, "rank_data_backup.json").delete()

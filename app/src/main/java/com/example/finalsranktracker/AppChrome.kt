@@ -1,6 +1,6 @@
 package com.example.finalsranktracker
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +18,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +32,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.finalsranktracker.ui.*
+import kotlin.math.abs
 
 // ─────────────────────────────────────────────────────────────
 // Cadre de l'app : barre du haut (saison, réglages) et barre du bas (onglets, ajout)
@@ -90,11 +96,21 @@ internal fun TopBar(season: Int, allSeasons: Map<Int, List<RankEntry>>, syncing:
 internal fun BottomBar(current: AppTab, s: Strings, onTab: (AppTab) -> Unit, onAdd: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Tone.bar)) {
         Rule()
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(Ui.sm), horizontalArrangement = Arrangement.spacedBy(Ui.xs)) {
+        // Le carré blanc glisse d'un onglet à l'autre, au rythme de la page qui change
+        val slot by animateFloatAsState(current.ordinal.toFloat(), tween(Ui.SLIDE), label = "onglet")
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(Ui.sm).drawBehind {
+                val w = (size.width - 3 * Ui.xs.toPx()) / 4
+                drawRoundRect(Tone.active, Offset(slot * (w + Ui.xs.toPx()), 0f), Size(w, size.height), CornerRadius(4.dp.toPx()))
+            },
+            horizontalArrangement = Arrangement.spacedBy(Ui.xs)
+        ) {
             val item = Modifier.weight(1f)
-            BarItem(Icons.Filled.Home, s.tabHome, current == AppTab.HOME, item) { onTab(AppTab.HOME) }
-            BarItem(Glyph.stats, s.tabStats, current == AppTab.STATS, item) { onTab(AppTab.STATS) }
-            BarItem(Icons.AutoMirrored.Filled.List, s.tabHistory, current == AppTab.HISTORY, item) { onTab(AppTab.HISTORY) }
+            // Icône et libellé foncent à mesure que le carré passe dessous
+            val cover = { tab: AppTab -> (1f - abs(slot - tab.ordinal)).coerceIn(0f, 1f) }
+            BarItem(Icons.Filled.Home, s.tabHome, current == AppTab.HOME, cover(AppTab.HOME), item) { onTab(AppTab.HOME) }
+            BarItem(Glyph.stats, s.tabStats, current == AppTab.STATS, cover(AppTab.STATS), item) { onTab(AppTab.STATS) }
+            BarItem(Icons.AutoMirrored.Filled.List, s.tabHistory, current == AppTab.HISTORY, cover(AppTab.HISTORY), item) { onTab(AppTab.HISTORY) }
             Column(
                 item.height(56.dp).clip(Ui.cut).background(Tone.gold).clickable(onClickLabel = s.addMatchTitle, role = Role.Button, onClick = onAdd),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
@@ -107,11 +123,10 @@ internal fun BottomBar(current: AppTab, s: Strings, onTab: (AppTab) -> Unit, onA
 }
 
 @Composable
-private fun BarItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) Tone.active else Tone.bar, tween(Ui.FAST), label = "onglet")
-    val ink: Color = if (selected) Tone.ink else Tone.soft
+private fun BarItem(icon: ImageVector, label: String, selected: Boolean, cover: Float, modifier: Modifier, onClick: () -> Unit) {
+    val ink: Color = lerp(Tone.soft, Tone.ink, cover)
     Column(
-        modifier.height(56.dp).clip(Ui.radius).background(bg).selectable(selected, role = Role.Tab, onClick = onClick).padding(horizontal = Ui.xs),
+        modifier.height(56.dp).clip(Ui.radius).selectable(selected, role = Role.Tab, onClick = onClick).padding(horizontal = Ui.xs),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(icon, null, tint = ink, modifier = Modifier.size(24.dp))

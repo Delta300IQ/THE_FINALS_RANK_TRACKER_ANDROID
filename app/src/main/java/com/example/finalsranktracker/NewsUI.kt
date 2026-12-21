@@ -174,6 +174,7 @@ internal fun NewsScreen(initial: NewsPage, s: Strings, onRefreshed: (NewsPage) -
     }
 
     Box(Modifier.screen()) {
+        GameBackdrop()
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Ui.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconTile(Icons.AutoMirrored.Filled.ArrowBack, s.back, onClick = onClose)

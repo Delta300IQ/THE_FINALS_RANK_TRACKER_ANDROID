@@ -111,14 +111,14 @@ private fun DrawScope.drawYAxis(ticks: List<Pair<Int, String>>, lm: Float, ch: F
 }
 
 /**
- * RS match par match. [points] : historique ; [forecast] : estimation après le dernier match ; [goal] : RS visé.
+ * RS match par match. [points] : historique ; [forecast] : estimation après le dernier match.
  * Bougies pleines, vertes pour un gain, rouges pour une perte ; toucher un match donne l'écart avec son signe.
  */
 @Composable
 internal fun PerformanceChart(
     points: List<ChartPoint>, type: ChartType, selectedIndex: Int?, zoomScale: Float, s: Strings,
     onSelect: (Int) -> Unit, onPinch: (Float) -> Unit, modifier: Modifier = Modifier,
-    forecast: RsForecast? = null, goal: Int? = null
+    forecast: RsForecast? = null
 ) {
     if (points.isEmpty()) return
     rememberChartFont()
@@ -303,21 +303,6 @@ internal fun PerformanceChart(
                     if (ahead > 0) { if (ahead % step == 0) xLabel("+$ahead", x(i), Tone.gold) }
                     else if ((firstNo + i) % step == 0) xLabel("${firstNo + i}", x(i), Tone.soft)
                 }
-            }
-        }
-
-        // Objectif : ligne fixe, par-dessus, visible seulement si elle tombe dans la plage affichée
-        if (goal != null) Canvas(Modifier.fillMaxSize()) {
-            val ch = size.height - 22.dp.toPx()
-            val gy = yOf(goal.toFloat(), ch)
-            if (gy in 0f..ch) {
-                drawLine(Tone.active, Offset(lMargin.toPx(), gy), Offset(size.width, gy), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 5.dp.toPx())))
-                val label = s.goalTitle
-                val p = paint(Tone.ink, axisText.toPx(), Paint.Align.LEFT)
-                val w = p.measureText(label) + 10.dp.toPx(); val h = 18.dp.toPx()
-                val top = (gy - h / 2).coerceIn(0f, ch - h)
-                drawRect(Tone.active, Offset(lMargin.toPx(), top), Size(w, h))
-                drawIntoCanvas { it.nativeCanvas.drawText(label, lMargin.toPx() + 5.dp.toPx(), top + h / 2 - (p.fontMetrics.ascent + p.fontMetrics.descent) / 2, p) }
             }
         }
     }
