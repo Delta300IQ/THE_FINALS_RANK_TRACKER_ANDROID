@@ -9,11 +9,13 @@ All your data stays locally on your phone, no account needed, no ads, and no tra
 - **Bilingual** (French / English), follows your phone language by default
 - **Rank Tracking** — Log your Rank Score manually after every match or let the app do it automatically.
 - **Top 10,000 Auto-Import** — Automatically fetch and sync your match history and stats directly from the Top 10,000 leaderboard (powered by davg25.com).
-- **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line.
+- **Interactive Charts** — Visualize your progression with an interactive, zoomable chart. Choose your favorite style: Candlestick, Straight Line, or Curved Line. Rank thresholds are on the axis, and the Top 250, 100, 50, 10 and #1 scores when you're up there.
+- **Rank Materials** — Your rank name, score and progress bars are carved in your rank's own material: bronze, silver, gold, platinum, diamond and ruby.
+- **Ruby Top 500** — In Ruby, one big bar shows where you stand from #500 to #1, with your place and the RS left to reach #1.
 - **Rank Score Prediction** — See where your next 20 matches could take you, estimated from your own results and from how RS gains shrink as you climb.
 - **Detailed Statistics** — Average gain/loss, win rate, best/worst streaks, peak, lowest ranks and much more.
 - **Match Notes** — Tag matches with contextual notes (SoloQ, DuoQ, good/bad teammates, etc.) and analyze your average performance per tag.
-- **Goal Setter** — Define a target rank and get an estimate of how many matches remain, plus your chances of reaching it before the season ends.
+- **Goal Setter** — Define a target rank and get an estimate of how many matches and days remain, plus your chances of reaching it before the season ends. Ruby players aim for a place instead (Top 250, 100, 50, 10 or #1), and the estimate accounts for how fast that place climbs every day.
 - **Season Comparison** — Compare your performance across different seasons side-by-side.
 - **Performance by Time & Heatmap** — Discover whether you play better at night, in the morning, or on specific days of the week, complete with an interactive activity heatmap.
 - **Anti-Tilt Warning** — A friendly reminder to take a break when a losing streak is detected.
@@ -42,27 +44,27 @@ You need an Android phone running **Android 7.0 or newer**. The app is not on th
 If you encounter any issues reach out on discord: delta8771.
 
 # HOW TO USE
-The app has 3 tabs at the bottom: **Dashboard**, **Statistics** and **History**. The arrows at the top switch between seasons (the badge shows how many days are left in the current one), and the gear icon opens the settings.
+The app has 3 tabs at the bottom, **Home**, **Statistics** and **History**, plus the yellow **Match** button to add a match. The arrows at the top switch between seasons (with the days left in the current one), and the gear icon opens the settings.
 
 ### First launch
 You have two ways to start:
 - **You're in the Top 10,000:** tap **Import from Top 10,000** and enter your Embark name (e.g. `Balise#2431`) or paste your link from the leaderboard. The app fetches every season it finds.
-- **Otherwise:** tap the yellow **+** button, type your current Rank Score (the number shown in-game in the ranked menu) and tap **Start**.
+- **Otherwise:** tap the yellow **Match** button, type your current Rank Score (the number shown in-game in the ranked menu) and tap **Start**.
 
 ### After each match
-Tap the yellow **+** button, then either:
-- tap **Sync from leaderboard (Top 10k)** to grab your new score automatically, or
+Tap the yellow **Match** button, then either:
+- tap **Sync** to grab your new score from the Top 10,000 leaderboard automatically, or
 - type your new Rank Score and tap **Save**.
 
 Before saving you can pick **tags** (SoloQ, DuoQ, bad teammates…) to describe the match. Tap **+** in the tag list to create your own tags, and long-press a custom tag to delete it. The app warns you if the score changed by more than 3,500 RS, in case of a typo.
 
-> 💡 Top 10k players: turn on **Settings → Auto-update rank on startup** and your score is updated every time you open the app.
+> 💡 Top 10k players: turn on **Settings → Sync on startup** and your score is updated every time you open the app.
 
-### Dashboard
-- **Current rank** with your RS, progress to the next rank, win rate, win streak and match count.
+### Home
+- **Your rank** with your RS, progress to the next rank, win rate, streak and match count. In Ruby, the bar goes from #500 to #1.
 - **Session card**: how many RS you won or lost during your current or last gaming session.
-- **Rank goal**: pick a target rank and the app estimates how many matches you need to reach it and your chances of getting there before the season ends.
-- **Latest update**: a summary of the newest patch notes. Tap **See all the new stuff** to open the News screen with every section, image and clip, and older articles at the bottom.
+- **Rank goal**: pick a target rank and the app estimates how many matches (and days, at your usual pace) you need to reach it and your chances of getting there before the season ends. In Ruby, pick a place: Top 250, 100, 50, 10 or #1. Those scores rise every day, and the estimate takes it into account.
+- **News**: the latest patch notes. Tap the card to open the News screen with every section, image and clip, and older articles at the bottom.
 
 ### Statistics
 - **Chart** of your progression: switch between **7 days**, **30 days** and the whole **Season**, zoom in or out with the **−** and **+** buttons, swipe it sideways and tap a point to see that match.
@@ -74,17 +76,16 @@ Before saving you can pick **tags** (SoloQ, DuoQ, bad teammates…) to describe 
 - **Activity heatmap**: one square per day, green when you won RS, red when you lost. Swipe to see older months and tap a day to see its details.
 
 ### History
-Every match is listed here. Filter them **by date** or **by tag**, sort them, and tap a match to see its details, **edit** it or **delete** it.
+Every match is listed here, grouped by day. Use **Sort and filter** to sort them or filter them **by date** or **by tag**, and tap a match to see its details, **edit** it or **delete** it.
 
 ### Back up your data
 Your data only exists on your phone, so keep a backup:
-- **History tab → Your data → Export** saves everything as a `.json` file (or to the clipboard). **Import** restores it, for example on a new phone.
-- **Settings → Auto backup → Weekly backup**: choose a folder once (a Google Drive folder is the safest) and the app saves a backup there every week. Only the 4 latest are kept, so it never fills your storage.
+- **Settings → Data → Export my data** saves everything as a `.json` file. **Import a file** restores it, for example on a new phone.
+- **Settings → Data → Weekly backup**: choose a folder once (a Google Drive folder is the safest) and the app saves a backup there every week. Only the 4 latest are kept, so it never fills your storage.
 
 ### Settings
-- **Profile**: your Embark name, used for the Top 10k sync.
-- **Display**: turn the splash screen on or off, and pick the chart style (Candlestick, Straight line, Curved line).
-- **Language**: French or English (follows your phone by default).
+- **Profile**: your Embark name, used for the Top 10k sync, and **Sync on startup**.
+- **Display**: language (French or English, follows your phone by default), chart style (Candlestick, Straight line, Curved line) and splash screen.
 - **Notifications**: session recap (1 h after your last match) and end of season reminders. Android asks for permission the first time you turn one on.
 
 # FAQ
@@ -103,7 +104,7 @@ Discord: delta8771
 
 # Screenshots
 <p>
-<img src="screenshots/1_dashboard.webp" width="270" alt="Dashboard" />
+<img src="screenshots/1_dashboard.webp" width="270" alt="Home" />
 <img src="screenshots/2_statistics.webp" width="270" alt="Statistics" />
 <img src="screenshots/3_statistics_details.webp" width="270" alt="Detailed statistics" />
 </p>
@@ -113,6 +114,6 @@ Discord: delta8771
 <img src="screenshots/6_settings.webp" width="270" alt="Settings" />
 </p>
 <p>
-<img src="screenshots/7_news_card.webp" width="270" alt="Latest update on the dashboard" />
+<img src="screenshots/7_news_card.webp" width="270" alt="Pick a goal" />
 <img src="screenshots/8_news.webp" width="270" alt="News screen" />
 </p>
