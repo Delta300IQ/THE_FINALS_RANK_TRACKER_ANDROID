@@ -168,6 +168,16 @@ avec une estimation qui tient compte de la progression des autres joueurs ».
 - Vérifié sur le téléphone (démo 58 000 RS) : liste des 5 places, objectif Top 100 (26 % de chances), N°1 en anglais
   (hors de portée). Tests : 25 sur 25, dont 4 pour les objectifs de place.
 
+## Retouches accueil, objectif et graphique (21/12/2026)
+
+- Accueil : plus de libellé « Rang actuel » / « Rang final » ; nom du rang plus grand (36 sp, réduit s'il ne tient pas
+  à côté du logo) ; « RS » taillé dans la matière du rang comme le score.
+- Carte Objectif : une seule estimation, en jaune, « ~N matchs, soit ~X jours » (jours au rythme de jeu de la saison) ;
+  plus de fourchette ni de « peut-être bien plus » ; pourcentage de chances en blanc.
+- Graphique (Statistiques, saison en cours) : Top 250, 100, 50, 10 et N°1 sur l'axe vertical, au score actuel de ces
+  places, avec les rangs. Deux graduations trop proches gardent leur ligne mais une seule étiquette.
+- Vérifié sur le téléphone : démo Ruby 63 000 RS (accueil, objectif Top 50, graphique), Platinum I en anglais. Tests 25/25.
+
 ## Changements de comportement
 
 Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.

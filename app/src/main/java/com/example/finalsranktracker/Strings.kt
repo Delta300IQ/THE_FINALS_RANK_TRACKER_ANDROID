@@ -46,8 +46,6 @@ internal class Strings(r: Resources, val isEnglish: Boolean) {
     val mmDdYyyyHh: String = r.getString(R.string.mmDdYyyyHh)
 
     // Accueil
-    val currentRankLabel: String = r.getString(R.string.currentRankLabel)
-    val finalRank: String = r.getString(R.string.finalRank)
     val worldRank: String = r.getString(R.string.worldRank)
     val rsToRank: String = r.getString(R.string.rsToRank)
     val lastMatch: String = r.getString(R.string.lastMatch)
@@ -79,8 +77,9 @@ internal class Strings(r: Resources, val isEnglish: Boolean) {
     val rankGoalNotEnoughData: String = r.getString(R.string.rankGoalNotEnoughData)
     val rankGoalAlreadyMax: String = r.getString(R.string.rankGoalAlreadyMax)
     val goalRemaining: String = r.getString(R.string.goalRemaining)
-    val goalRange: String = r.getString(R.string.goalRange)
-    val goalRangeOpen: String = r.getString(R.string.goalRangeOpen)
+    val goalInMatches: String = r.getString(R.string.goalInMatches)
+    val goalInMatchesDay: String = r.getString(R.string.goalInMatchesDay)
+    val goalInMatchesDays: String = r.getString(R.string.goalInMatchesDays)
     val goalChance: String = r.getString(R.string.goalChance)
     val rubyCutoff: String = r.getString(R.string.rubyCutoff)
     val rubyToTop: String = r.getString(R.string.rubyToTop)

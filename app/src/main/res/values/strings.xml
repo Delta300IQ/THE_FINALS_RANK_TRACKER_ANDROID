@@ -38,8 +38,6 @@
     <string name="mmDdYyyyHh">MM/dd/yyyy HH:mm</string>
 
     <!-- Accueil -->
-    <string name="currentRankLabel">Current rank</string>
-    <string name="finalRank">Final rank</string>
     <string name="worldRank">World rank %1$s</string>
     <string name="rsToRank">%1$s RS to %2$s</string>
     <string name="lastMatch">last match</string>
@@ -71,8 +69,9 @@
     <string name="rankGoalNotEnoughData">Unable to estimate</string>
     <string name="rankGoalAlreadyMax">You are at max rank!</string>
     <string name="goalRemaining">%1$s RS to go</string>
-    <string name="goalRange">Most likely in ~%2$d matches (%1$d to %3$d)</string>
-    <string name="goalRangeOpen">Most likely in ~%1$d matches, maybe much more</string>
+    <string name="goalInMatches">Most likely in ~%1$d matches</string>
+    <string name="goalInMatchesDay">Most likely in ~%1$d matches, about 1 day</string>
+    <string name="goalInMatchesDays">Most likely in ~%1$d matches, about %2$d days</string>
     <string name="goalChance">%1$d%% chance before the season ends</string>
     <string name="rubyCutoff">500th player: %1$s RS</string>
     <string name="rubyToTop">%1$s RS to #1</string>

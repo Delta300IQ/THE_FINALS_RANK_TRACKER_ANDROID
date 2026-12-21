@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -141,8 +142,11 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(if (isOngoing(season)) s.currentRankLabel else s.finalRank, style = Ui.label, color = Tone.soft)
-            Text(localName.uppercase(), style = Ui.title.copy(brush = material.face), modifier = Modifier.rankSheen(material, localName) { glintAt(glint.value, 0f) }.padding(end = Ui.sm)) // Marge : l'italique déborde
+            // Nom du rang plus grand que les titres ; un nom long se réduit pour tenir à côté du logo
+            FitText(
+                localName.uppercase(), Ui.title.copy(fontSize = 36.sp, lineHeight = 40.sp), Tone.text,
+                Modifier.rankSheen(material, localName) { glintAt(glint.value, 0f) }.padding(end = Ui.sm), brush = material.face // Marge : l'italique déborde
+            )
             if (rankName == "Ruby" && globalRank != null && globalRank <= RUBY_PLACES) {
                 // Ruby : la place au classement mondial passe devant le RS (si le profil importé la donne dans les 500)
                 FitText("#" + formatNum(globalRank), Ui.hero, Tone.text, Modifier.rankSheen(material, "#$globalRank") { glintAt(glint.value, 0.15f) }, brush = material.face)
@@ -152,7 +156,10 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
                     formatNum(shownRank), Ui.hero, Tone.text, Modifier.weight(1f, fill = false).alignByBaseline().rankSheen(material, formatNum(shownRank)) { glintAt(glint.value, 0.15f) },
                     brush = material.face
                 )
-                Text(" RS", style = Ui.heading, color = Tone.soft, modifier = Modifier.alignByBaseline())
+                Text(
+                    "RS", style = Ui.heading.copy(brush = material.face),
+                    modifier = Modifier.alignByBaseline().padding(start = 6.dp).rankSheen(material, "RS") { glintAt(glint.value, 0.3f) }
+                )
             }
             if (lastDelta != null) Delta(lastDelta, Ui.heading, suffix = s.lastMatch)
         }
@@ -284,10 +291,10 @@ private fun GoalPanel(
     // Objectif de place : le score visé monte chaque jour avec le classement
     val track = rubyTrack
     val risePerDay = remember(goalPlace, track) { goalPlace?.let { placeRisePerDay(it, track) } }
+    val pace = remember(entries) { matchesPerDay(entries) }
     val forecast by produceState<GoalForecast?>(null, history, goal, rank, risePerDay) {
         value = null
         if (history != null && goal != null && goal > rank) value = withContext(Dispatchers.Default) {
-            val pace = matchesPerDay(entries)
             val left = daysUntilSeasonEnd(ctx, season)?.let { d -> pace?.let { (it * d).toInt() } }
             // Montée du classement ramenée à un match, au rythme de jeu du joueur
             val rise = if (risePerDay != null && pace != null) risePerDay / pace else 0.0
@@ -321,12 +328,16 @@ private fun GoalPanel(
                             history == null -> if (isOngoing(season)) s.forecastNotEnough else s.rankGoalNotEnoughData
                             f == null -> "…"
                             f.median == null -> s.goalUnlikely
-                            f.high != null -> s.goalRange.format(f.low ?: f.median, f.median, f.high)
-                            else -> s.goalRangeOpen.format(f.median)
+                            // Jours : matchs estimés au rythme de jeu de la saison
+                            else -> when (val days = pace?.let { kotlin.math.ceil(f.median / it).toInt().coerceAtLeast(1) }) {
+                                null -> s.goalInMatches.format(f.median)
+                                1 -> s.goalInMatchesDay.format(f.median)
+                                else -> s.goalInMatchesDays.format(f.median, days)
+                            }
                         },
-                        style = Ui.label, color = Tone.soft
+                        style = Ui.label, color = if (f == null) Tone.soft else Tone.gold
                     )
-                    chance?.let { Text(s.goalChance.format((it * 100).roundToInt()), style = Ui.label, color = Tone.soft) }
+                    chance?.let { Text(s.goalChance.format((it * 100).roundToInt()), style = Ui.label, color = Tone.text) }
                     if (goalPlace != null && risePerDay != null)
                         Text(s.placeRise.format(formatNum(goalPlace), formatNum(risePerDay.roundToInt())), style = Ui.label, color = Tone.soft)
                 }

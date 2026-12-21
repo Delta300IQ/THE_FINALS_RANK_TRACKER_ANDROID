@@ -89,10 +89,14 @@ internal fun niceStep(raw: Double): Int {
     return ceil(step).toInt()
 }
 
-/** Graduations de l'axe Y : rangs dès que deux seuils sont visibles, sinon valeurs rondes de RS. */
-private fun yTicks(lo: Float, hi: Float, isEnglish: Boolean): List<Pair<Int, String>> {
-    val tiers = RANK_TIERS.filter { it.first.toFloat() in lo..hi }
-    if (tiers.size >= 2) return tiers.map { it.first to getLocalizedRankName(it.second, isEnglish) }
+/**
+ * Graduations de l'axe Y : rangs (et places du top 500, [places]) dès que deux seuils sont visibles,
+ * sinon valeurs rondes de RS.
+ */
+private fun yTicks(lo: Float, hi: Float, isEnglish: Boolean, places: List<Pair<Int, String>> = emptyList()): List<Pair<Int, String>> {
+    val tiers = RANK_TIERS.map { it.first to getLocalizedRankName(it.second, isEnglish) } + places
+    val shown = tiers.filter { it.first.toFloat() in lo..hi }.sortedBy { it.first }
+    if (shown.size >= 2) return shown
     val step = niceStep((hi - lo) / 5.0)
     val first = ceil(lo / step).toInt() * step
     return generateSequence(first) { it + step }.takeWhile { it <= hi }.map { it to formatNum(it) }.toList()
@@ -118,7 +122,7 @@ private fun DrawScope.drawYAxis(ticks: List<Pair<Int, String>>, lm: Float, ch: F
 internal fun PerformanceChart(
     points: List<ChartPoint>, type: ChartType, selectedIndex: Int?, zoomScale: Float, s: Strings,
     onSelect: (Int) -> Unit, onPinch: (Float) -> Unit, modifier: Modifier = Modifier,
-    forecast: RsForecast? = null
+    forecast: RsForecast? = null, places: List<Pair<Int, String>> = emptyList()
 ) {
     if (points.isEmpty()) return
     rememberChartFont()
@@ -209,7 +213,7 @@ internal fun PerformanceChart(
             val lm = lMargin.toPx()
             val ch = size.height - 22.dp.toPx()
             val y = { v: Float -> yOf(v, ch) }
-            drawYAxis(yTicks(lo, hi, s.isEnglish), lm, ch, y)
+            drawYAxis(yTicks(lo, hi, s.isEnglish, places), lm, ch, y)
         }
 
         Box(Modifier.fillMaxSize().padding(start = lMargin).horizontalScroll(scroll)) {

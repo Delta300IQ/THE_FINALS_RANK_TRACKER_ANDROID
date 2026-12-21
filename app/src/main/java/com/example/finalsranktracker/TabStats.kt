@@ -117,13 +117,19 @@ private fun ChartSection(
     val minZoom = 20f / slots.coerceAtLeast(160)
     val zoomBy = { f: Float -> zoom = (zoom * f).coerceIn(minZoom, 2f) }
 
+    // Ruby : scores actuels du 250e, 100e, 50e, 10e et n°1 sur l'axe (classement de la saison en cours)
+    val board = rubyBoard
+    val places = remember(board, season, s) {
+        if (board == null || season != CURRENT_SEASON) emptyList()
+        else GOAL_PLACES.filter { it <= board.size }.map { board[it - 1] to s.placeGoalName(it) }
+    }
     ChartReadout(entries, points, selected, forecast, profile, s, onEdit = onEditMatch) { selected = null }
     if (points.isEmpty()) {
         Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) { Text(s.noDataPeriod, style = Ui.body, color = Tone.soft) }
     } else {
         PerformanceChart(
             points, chartType, selected, zoom, s, onSelect = { selected = if (selected == it) null else it },
-            onPinch = zoomBy, forecast = forecast
+            onPinch = zoomBy, forecast = forecast, places = places
         )
     }
     Spacer(Modifier.height(Ui.sm))
