@@ -50,6 +50,27 @@ internal var rubyKnown by mutableStateOf(false)
     private set
 internal val rubyRs: Int get() = RANK_TIERS.last().first
 
+/** Scores du n°1 au 500e, du plus haut au plus bas, lus avec le seuil ; null tant que le classement n'a pas été lu. */
+internal var rubyBoard by mutableStateOf<List<Int>?>(null)
+    private set
+
+internal fun useRubyBoard(board: List<Int>) {
+    if (board.isNotEmpty()) rubyBoard = board
+}
+
+/** Un joueur Ruby dans le top 500 : sa place (1 à 500), les RS qui le séparent du n°1, et la jauge (0 au 500e, 1 au n°1). */
+internal data class RubyStanding(val place: Int, val toTop: Int, val fraction: Float)
+
+/**
+ * La place du profil importé si elle est dans les 500 (c'est elle que montre l'accueil), sinon celle que donne le score
+ * parmi les 500 premiers du classement. Null tant que le classement n'a pas été lu.
+ */
+internal fun rubyStanding(rs: Int, knownPlace: Int?, board: List<Int>? = rubyBoard): RubyStanding? {
+    if (board.isNullOrEmpty()) return null
+    val place = (knownPlace?.takeIf { it in 1..RUBY_PLACES } ?: (1 + board.count { it > rs })).coerceIn(1, RUBY_PLACES)
+    return RubyStanding(place, (board.first() - rs).coerceAtLeast(0), (RUBY_PLACES - place) / (RUBY_PLACES - 1f))
+}
+
 /** Un objectif Ruby est enregistré avec la valeur de repli, comme dans les versions précédentes, puis suit le classement. */
 internal fun goalToSave(threshold: Int) = if (threshold == rubyRs) RUBY_FALLBACK else threshold
 internal fun goalRs(saved: Int, season: Int) = if (saved == RUBY_FALLBACK && isOngoing(season)) rubyRs else saved

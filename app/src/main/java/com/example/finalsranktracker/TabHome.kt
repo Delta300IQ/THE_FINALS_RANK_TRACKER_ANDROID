@@ -162,23 +162,39 @@ private fun RankHero(rank: Int, lastDelta: Int?, season: Int, profile: PlayerPro
         Spacer(Modifier.height(Ui.lg))
         LeagueGauge(rankName, pct, s.rsToRank.format(formatNum(remaining), getLocalizedRankName(next, s.isEnglish)), material) { glintAt(glint.value, 0.45f) }
     }
+    // Ruby : où le joueur se trouve dans le top 500, du 500e au n°1 (classement de la saison en cours seulement)
+    if (rankName == "Ruby" && season == CURRENT_SEASON) rubyStanding(rank, globalRank)?.let {
+        Spacer(Modifier.height(Ui.lg))
+        RubyGauge(it, s, material) { glintAt(glint.value, 0.45f) }
+    }
 }
 
 /** Les quatre paliers de la ligue (IV → I) : on voit le palier en cours et ce qui reste avant la ligue suivante. */
 @Composable
-private fun LeagueGauge(rankName: String, pct: Int, caption: String, material: RankMaterial, glint: () -> Float) {
-    val done = 4 - (rankName.substringAfter(" ").toIntOrNull() ?: 4)
-    val fill by animateFloatAsState(pct / 100f, tween(500), label = "palier")
+private fun LeagueGauge(rankName: String, pct: Int, caption: String, material: RankMaterial, glint: () -> Float) =
+    Gauge(4, 4 - (rankName.substringAfter(" ").toIntOrNull() ?: 4), pct / 100f, caption, percent(pct), material, glint)
+
+/** Ruby : une seule jauge, du 500e à gauche au n°1 à droite. Au 500e, un éclat reste visible. */
+@Composable
+private fun RubyGauge(st: RubyStanding, s: Strings, material: RankMaterial, glint: () -> Float) = Gauge(
+    1, 0, st.fraction.coerceAtLeast(0.02f), if (st.place == 1) s.rubyTop else s.rubyToTop.format(formatNum(st.toTop)),
+    s.rubyPlace.format(formatNum(st.place)), material, glint
+)
+
+/** Jauge creusée dans la carte : [segments] paliers, les [done] premiers pleins, le suivant rempli à [target]. */
+@Composable
+private fun Gauge(segments: Int, done: Int, target: Float, caption: String, right: String, material: RankMaterial, glint: () -> Float) {
+    val fill by animateFloatAsState(target, tween(500), label = "jauge")
     var px by remember { mutableStateOf(IntSize.Zero) }
-    val gap = with(LocalDensity.current) { 3.dp.toPx() }
+    val gap = if (segments > 1) with(LocalDensity.current) { 3.dp.toPx() } else 0f
     val corner = with(LocalDensity.current) { 4.dp.toPx() }
-    val carved = rememberCarvedBar(material, px, gap, corner)
+    val carved = rememberCarvedBar(material, px, segments, gap, corner)
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Canvas(Modifier.fillMaxWidth().height(12.dp).onSizeChanged { px = it }) {
-            val w = (size.width - 3 * gap) / 4
+            val w = (size.width - (segments - 1) * gap) / segments
             val groove = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.06f))
             val t = glint()
-            repeat(4) { i ->
+            repeat(segments) { i ->
                 val left = i * (w + gap)
                 val part = if (i < done) 1f else if (i == done) fill else 0f
                 clipPath(Path().apply { addRoundRect(RoundRect(left, 0f, left + w, size.height, CornerRadius(corner))) }) {
@@ -205,7 +221,7 @@ private fun LeagueGauge(rankName: String, pct: Int, caption: String, material: R
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(caption, style = Ui.label, color = Tone.text, modifier = Modifier.weight(1f))
-            Text(percent(pct), style = Ui.label, color = Tone.soft)
+            Text(right, style = Ui.label, color = Tone.soft)
         }
     }
 }

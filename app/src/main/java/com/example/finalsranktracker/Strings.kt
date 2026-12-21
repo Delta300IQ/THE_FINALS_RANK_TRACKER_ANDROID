@@ -83,6 +83,9 @@ internal class Strings(r: Resources, val isEnglish: Boolean) {
     val goalRangeOpen: String = r.getString(R.string.goalRangeOpen)
     val goalChance: String = r.getString(R.string.goalChance)
     val rubyCutoff: String = r.getString(R.string.rubyCutoff)
+    val rubyToTop: String = r.getString(R.string.rubyToTop)
+    val rubyTop: String = r.getString(R.string.rubyTop)
+    val rubyPlace: String = r.getString(R.string.rubyPlace)
     val rubyEstimate: String = r.getString(R.string.rubyEstimate)
     val goalUnlikely: String = r.getString(R.string.goalUnlikely)
 

@@ -74,6 +74,9 @@
     <string name="goalRangeOpen">Le plus probable : ~%1$d matchs, peut-être bien plus</string>
     <string name="goalChance">%1$d %% de chances avant la fin de saison</string>
     <string name="rubyCutoff">500e du classement : %1$s RS</string>
+    <string name="rubyToTop">%1$s RS avant le n°1</string>
+    <string name="rubyTop">Tu es n°1</string>
+    <string name="rubyPlace">#%1$s sur 500</string>
     <string name="rubyEstimate">Top 500 : environ %1$s RS</string>
     <string name="goalUnlikely">Hors de portée avec tes résultats actuels</string>
 

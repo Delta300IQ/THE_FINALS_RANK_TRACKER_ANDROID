@@ -2,6 +2,7 @@ package com.example.finalsranktracker
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** Le seuil Ruby suit le 500e joueur, sans changer les objectifs déjà enregistrés ni les autres rangs. */
@@ -48,5 +49,27 @@ class RubyTest {
         assertEquals(3_105, remaining)
         assertEquals(50, pct)
         assertEquals(null, getProgressToNextRank(53_709))
+    }
+
+    @Test fun `la jauge Ruby va du 500e au n°1`() {
+        val board = listOf(70_520, 65_000) + List(497) { 60_000 - it * 10 } + 53_846 // 500 scores, du n°1 au 500e
+        val third = rubyStanding(60_000, null, board)!!
+        assertEquals(3, third.place)
+        assertEquals(10_520, third.toTop)
+        assertEquals(497 / 499f, third.fraction, 1e-6f)
+        val last = rubyStanding(53_846, null, board)!!
+        assertEquals(500, last.place)
+        assertEquals(0f, last.fraction, 0f)
+        val first = rubyStanding(71_000, null, board)!!
+        assertEquals(1, first.place)
+        assertEquals(0, first.toTop)
+        assertEquals(1f, first.fraction, 0f)
+    }
+
+    @Test fun `la place du profil importe passe avant celle du score`() {
+        val board = listOf(70_520) + List(498) { 60_000 - it * 10 } + 53_846
+        assertEquals(240, rubyStanding(60_000, 240, board)!!.place)
+        assertEquals(2, rubyStanding(60_000, 4_218, board)!!.place) // Place hors du top 500 : ancienne, ignorée
+        assertNull(rubyStanding(60_000, null, null))
     }
 }

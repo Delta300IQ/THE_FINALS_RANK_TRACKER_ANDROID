@@ -143,6 +143,18 @@ procédurales, texture du logo, taille éclairée) ; la taille avec la face du l
   l'image relue du cache identique au calcul (écart 0 sur le rubis, 3 niveaux sur 255 sur l'or).
 - Fluidité des glissements d'onglet, version minifiée : médiane 14,5 et 14,6 ms contre 14,1 ms juste avant (même séance).
 
+## Jauge Ruby (21/12/2026)
+
+Demande : « une grande barre de progression au lieu de 4 pour le rang Ruby, qui montre où tu en es dans le top 500 par rapport au top 1 ».
+
+- Une seule jauge, du 500e à gauche au n°1 à droite ; dessous, « X RS avant le n°1 » (« Tu es n°1 » en tête) et « #place sur 500 ».
+- La place est celle du profil importé si elle est dans les 500 (le grand chiffre de l'accueil), sinon celle que donne le score parmi les
+  500 premiers. Ces 500 scores viennent de la même lecture que le seuil Ruby (aucune requête en plus) et sont gardés avec lui (`ruby_board`).
+  Une app qui vient d'une version sans eux relit le classement à la première occasion.
+- Saison en cours seulement : pour une saison passée, le classement lu ne correspond plus.
+- Vérifié sur le téléphone : place estimée (54 500 RS → #455, 16 075 RS avant le n°1 ce jour-là), place du profil (#240), n°1, anglais.
+  Tests : 21 sur 21, dont 2 pour la jauge.
+
 ## Changements de comportement
 
 Indispensables à la refonte ou corrections de défauts. Aucune fonction retirée.

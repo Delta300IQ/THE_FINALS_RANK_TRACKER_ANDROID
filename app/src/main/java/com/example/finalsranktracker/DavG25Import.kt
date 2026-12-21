@@ -212,12 +212,14 @@ internal fun parseDavG25JsonMultipleSeasons(jsonStr: String): ParsedDavG25Data {
 // Seuil du rang Ruby : RS du 500e joueur
 // ─────────────────────────────────────────────────────────────
 // GET …/api/vaiiya/leaderboard/ → [ {"id", "rank": 1, "points": 70520, …}, … ] trié par place (vérifié le 20/12/2026),
+// lu jusqu'au 500e : son score est le seuil, les 500 scores placent un joueur Ruby dans le top 500.
 // avec la saison dans l'en-tête "X-SeasonId". Aucune donnée du joueur n'est envoyée.
 private const val RUBY_MAX_AGE = 60 * 60 * 1000L
 
-/** S'arrête au 500e : environ 100 ko lus sur les 2 Mo du classement complet. */
-private fun readRubyRs(json: java.io.Reader): Int? {
+/** Scores du n°1 au 500e, dans l'ordre du classement. S'arrête au 500e : environ 100 ko lus sur les 2 Mo du classement complet. */
+private fun readRubyBoard(json: java.io.Reader): List<Int>? {
     val reader = android.util.JsonReader(json)
+    val board = ArrayList<Int>(RUBY_PLACES)
     reader.beginArray()
     while (reader.hasNext()) {
         var place = 0
@@ -229,7 +231,8 @@ private fun readRubyRs(json: java.io.Reader): Int? {
             else -> reader.skipValue()
         }
         reader.endObject()
-        if (place >= RUBY_PLACES) return points.takeIf { place == RUBY_PLACES }
+        board += points
+        if (place >= RUBY_PLACES) return board.takeIf { place == RUBY_PLACES }
     }
     return null
 }
@@ -238,9 +241,13 @@ private fun readRubyRs(json: java.io.Reader): Int? {
 internal suspend fun refreshRubyRs(c: Context) = withContext(Dispatchers.IO) {
     val prefs = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val known = prefs.getString(KEY_RUBY_RS, null)?.split(":")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 3 && it[0] == CURRENT_SEASON.toLong() }
+    // Scores du top 500 (jauge Ruby) : relus aussi si l'app vient d'une version qui ne les gardait pas
+    val board = prefs.getString(KEY_RUBY_BOARD, null)?.split(":")?.takeIf { it.size == 2 && it[0] == "$CURRENT_SEASON" }
+        ?.get(1)?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() }
     if (known != null) {
         setRubyRs(known[1].toInt())
-        if (System.currentTimeMillis() - known[2] in 0 until RUBY_MAX_AGE) return@withContext
+        if (board != null) useRubyBoard(board)
+        if (board != null && System.currentTimeMillis() - known[2] in 0 until RUBY_MAX_AGE) return@withContext
     }
     var conn: HttpURLConnection? = null
     try {
@@ -250,9 +257,14 @@ internal suspend fun refreshRubyRs(c: Context) = withContext(Dispatchers.IO) {
             setRequestProperty("Accept", "application/json")
         }
         if (conn.responseCode != 200 || conn.getHeaderField("X-SeasonId") != "s$CURRENT_SEASON") return@withContext
-        val rs = readRubyRs(conn.inputStream.bufferedReader()) ?: return@withContext
+        val read = readRubyBoard(conn.inputStream.bufferedReader()) ?: return@withContext
+        val rs = read.last()
         setRubyRs(rs)
-        prefs.edit().putString(KEY_RUBY_RS, "$CURRENT_SEASON:$rs:${System.currentTimeMillis()}").apply()
+        useRubyBoard(read)
+        prefs.edit()
+            .putString(KEY_RUBY_RS, "$CURRENT_SEASON:$rs:${System.currentTimeMillis()}")
+            .putString(KEY_RUBY_BOARD, "$CURRENT_SEASON:" + read.joinToString(","))
+            .apply()
     } catch (e: Exception) {
         // Pas de réseau ou format changé : le dernier seuil connu reste affiché
     } finally { conn?.disconnect() }

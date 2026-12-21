@@ -64,7 +64,7 @@ internal class GemLook(val dark: Int, val mid: Int, val hi: Int, val glow: Int, 
 private val carved = LruCache<String, ImageBitmap>(16)
 
 /** Version du calcul : la changer quand la taille change d'aspect, les images gardées sont alors refaites. */
-private const val CARVE_VERSION = 1
+private const val CARVE_VERSION = 2
 
 /** Images gardées sur le téléphone, dans le cache (jamais sauvegardé) ; les plus anciennes partent au-delà de 24. */
 private const val CARVE_FILES = 24
@@ -129,11 +129,11 @@ internal fun Modifier.rankSheen(m: RankMaterial, key: String, glint: () -> Float
         }
 }
 
-/** Les quatre paliers de la jauge, taillés pleins une fois pour toutes ; la jauge n'en montre que la partie remplie. */
+/** Les [segments] paliers de la jauge, taillés pleins une fois pour toutes ; la jauge n'en montre que la partie remplie. */
 @Composable
-internal fun rememberCarvedBar(m: RankMaterial, size: IntSize, gap: Float, corner: Float): ImageBitmap? {
+internal fun rememberCarvedBar(m: RankMaterial, size: IntSize, segments: Int, gap: Float, corner: Float): ImageBitmap? {
     val context = LocalContext.current.applicationContext
-    val name = "bar|${m.id}|$gap|$corner"
+    val name = "bar|${m.id}|$segments|$gap|$corner"
     var img by remember(name) { mutableStateOf(kept(context, name)) }
     LaunchedEffect(name, size) {
         if (size.width == 0 || size.height == 0 || img?.fits(size.width, size.height) == true) return@LaunchedEffect
@@ -141,8 +141,8 @@ internal fun rememberCarvedBar(m: RankMaterial, size: IntSize, gap: Float, corne
             val bmp = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bmp)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val w = (size.width - 3 * gap) / 4
-            repeat(4) { i -> val left = i * (w + gap); canvas.drawRoundRect(left, 0f, left + w, size.height.toFloat(), corner, corner, paint) }
+            val w = (size.width - (segments - 1) * gap) / segments
+            repeat(segments) { i -> val left = i * (w + gap); canvas.drawRoundRect(left, 0f, left + w, size.height.toFloat(), corner, corner, paint) }
             carveContent(context, bmp.asImageBitmap(), m.look, shadow = 0)
         } ?: return@LaunchedEffect
         img = made
@@ -272,9 +272,12 @@ internal class Carver(private val cov: IntArray, private val w: Int, private val
         }
     }
 
-    /** Texture de la pierre à la hauteur des lettres, répétée en miroir sur la largeur, plus vive que le logo. */
+    /**
+     * Texture de la pierre, plus vive que le logo : à la hauteur des lettres, et assez grande pour couvrir toute la largeur
+     * sans se répéter (une longue jauge en montre alors une bande agrandie). Au-delà, elle se répète en miroir.
+     */
     private fun textureRows(src: Bitmap, top: Int, bottom: Int): IntArray {
-        val th = max(2, ((bottom - top) * 1.25f).roundToInt())
+        val th = max(2, max(((bottom - top) * 1.25f).roundToInt(), (w * src.height + src.width - 1) / src.width))
         val tw = max(2, src.width * th / src.height)
         val scaled = Bitmap.createScaledBitmap(src, tw, th, true)
         val t = IntArray(tw * th)
